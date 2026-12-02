@@ -10,7 +10,7 @@ export interface TestUser {
 /** Compte jetable au nom unique (les scénarios partagent la même base). */
 export function newUser(prefix: string): TestUser {
   const id = randomUUID().slice(0, 8);
-  return { username: `${prefix}_${id}`, displayName: `${prefix[0]!.toUpperCase()}${prefix.slice(1)} ${id}`, password: `pw-${randomUUID()}` };
+  return { username: `${prefix}_${id}`, displayName: `${prefix[0]!.toUpperCase()}${prefix.slice(1)} ${id}`, password: `Pw-${randomUUID()}` };
 }
 
 /** Ouvre un navigateur isolé (cookies et stockage propres), comme une seconde personne. */

@@ -13,6 +13,28 @@
 
 _À rédiger._
 
+## Règles du mot de passe (inscription)
+
+> Code : `Password`, `PASSWORD_RULES` et `passwordChecks` dans [`packages/shared/src/auth.ts`](../../packages/shared/src/auth.ts) · tests : `contracts.test.ts`, `auth.test.ts` (API), `validation.test.ts` (web)
+
+Menace visée : un mot de passe trivial (`password`, `aaaaaaaa`) que le brute force ou la pulvérisation trouvent en quelques essais, malgré la limitation de débit ci-dessous.
+
+| Règle | Valeur |
+| --- | --- |
+| Longueur | 12 à 128 caractères (le maximum borne le coût d'Argon2id) |
+| Composition | au moins une minuscule, une majuscule, un chiffre et un caractère spécial |
+
+- **Source de vérité : l'API.** Le schéma `Password` (TypeBox) valide le corps de `POST /auth/register` ; un refus répond `400 VALIDATION_FAILED` avec une phrase en français, sans exposer l'expression régulière. Le formulaire réutilise le même schéma et coche chaque règle pendant la saisie ; il n'est pas une frontière de confiance.
+- **Comptes existants** : la connexion (`LoginRequest`) n'applique pas ces règles, un compte créé avant elles reste utilisable (testé). Le changement de mot de passe n'existe pas encore : il devra réutiliser `Password`.
+- **Hors périmètre** : la connexion Microsoft (pas de mot de passe chez ChatISEN, ADR-0020).
+- Démontré par les tests automatisés : un mot de passe qui manque une seule règle est refusé pour chacune des 5 règles, sans créer de compte ; une espace ou une lettre accentuée compte comme caractère spécial ; un ancien mot de passe faible permet toujours la connexion.
+
+**Limites**
+- Les règles de composition ne mesurent pas la robustesse réelle : `Motdepasse1!` passe. Le NIST SP 800-63B déconseille même ces règles au profit de la longueur et d'une **liste de mots de passe compromis**, qui n'est pas en place.
+- Les classes sont ASCII (le schéma est compilé sans le drapeau `u`) : `É` compte comme caractère spécial, pas comme majuscule.
+- Aucune vérification que le mot de passe ne contient pas le nom d'utilisateur ou l'adresse.
+- Les comptes existants ne sont pas forcés à changer leur mot de passe.
+
 ## Limitation de débit (issue #71)
 
 > Code : [`apps/api/src/plugins/rate-limit.ts`](../../apps/api/src/plugins/rate-limit.ts) · tests : `rate-limit.test.ts`

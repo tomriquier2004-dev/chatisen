@@ -1,6 +1,6 @@
 import { Value } from "@sinclair/typebox/value";
 import { describe, expect, it } from "vitest";
-import { ERROR_CODES, ErrorResponse, HealthLiveResponse } from "./index";
+import { ERROR_CODES, ErrorResponse, HealthLiveResponse, Password, passwordChecks } from "./index";
 import { CallAcceptedEvent, CallAckErrorCode, CallEndReason, CallEndedEvent, CallIdPayload, CallIncomingEvent, CallInviteAck, CallInvitePayload, RtcDescriptionPayload, RtcIceCandidatePayload, TurnCredentialsResponse } from "./calls";
 
 describe("ErrorResponse", () => {
@@ -73,5 +73,34 @@ describe("Call signaling contracts (issue #114)", () => {
     expect(Value.Check(TurnCredentialsResponse, { urls: ["turn:turn.example.test:3478?transport=udp"], username: "123:user", credential: "signature", ttl: 3600 })).toBe(true);
     expect(Value.Check(TurnCredentialsResponse, { urls: [], username: "123:user", credential: "signature", ttl: 3600 })).toBe(false);
     expect(Value.Check(TurnCredentialsResponse, { urls: ["turn:turn.example.test"], username: "123:user", credential: "signature", ttl: 3600, secret: "leak" })).toBe(false);
+  });
+});
+
+describe("Password (règles d'un nouveau mot de passe)", () => {
+  it.each(["Correct-horse-42", "Mot de passe 42", "Motdepassé2026", "Aa1!aaaaaaaa"])("accepte %s", (p) => {
+    expect(Value.Check(Password, p)).toBe(true);
+    expect(Object.values(passwordChecks(p)).every(Boolean)).toBe(true);
+  });
+
+  it.each([
+    ["Court-1a", "length"],
+    ["MOT-DE-PASSE-42", "lowercase"],
+    ["mot-de-passe-42", "uppercase"],
+    ["Mot-de-passe-long", "digit"],
+    ["MotDePasse2026", "special"],
+  ] as const)("refuse %s (règle %s) et l'indicateur la signale seule", (p, rule) => {
+    expect(Value.Check(Password, p)).toBe(false);
+    const failed = Object.entries(passwordChecks(p)).filter(([, ok]) => !ok).map(([id]) => id);
+    expect(failed).toEqual([rule]);
+  });
+
+  it("borne la longueur à 128 caractères (coût d'Argon2id)", () => {
+    const long = `Aa1!${"a".repeat(125)}`;
+    expect(Value.Check(Password, long)).toBe(false);
+    expect(passwordChecks(long).length).toBe(false);
+  });
+
+  it("trouve les classes après un retour à la ligne", () => {
+    expect(Value.Check(Password, "aaaaaaaaaaaa\nA1!")).toBe(true);
   });
 });
