@@ -52,7 +52,7 @@ resource "google_compute_firewall" "turn" {
   direction     = "INGRESS"
   priority      = 1000
   source_ranges = ["0.0.0.0/0"]
-  target_tags   = ["chatisen"]
+  target_tags   = ["chatisen-turn"]
 
   allow {
     protocol = "tcp"
