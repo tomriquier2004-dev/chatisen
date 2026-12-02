@@ -15,7 +15,9 @@ Cette pile prépare coturn pour la vue cible où le relais TURN est isolé de la
 ```bash
 cp .env.example .env
 openssl rand -base64 48 | tr -d '\n' > .turn_shared_secret
-chmod 600 .env .turn_shared_secret
+chmod 600 .env
+sudo chown root:65534 .turn_shared_secret   # lisible par l'utilisateur « nobody » du conteneur, pas par les autres
+sudo chmod 640 .turn_shared_secret
 ```
 
 Renseigner `TURN_REALM`, `TURN_EXTERNAL_IP` (IP publique statique), `TURN_INTERNAL_IP=172.30.0.10` (IP du conteneur TURN) et `TURN_METRICS_BIND_IP` (IP privée de la VM TURN ; garder `127.0.0.1` uniquement pour la vue J1 sur un seul hôte). Le chemin `TURN_SECRET_FILE=.turn_shared_secret` désigne le fichier secret local, ignoré par Git.
@@ -29,7 +31,7 @@ Le conteneur a l'adresse privée fixe `172.30.0.10`. `external-ip=PUBLIC/172.30.
 ## Démarrage et vérification
 
 ```bash
-sudo ./deploy.sh
+sudo bash deploy.sh
 sudo docker compose --env-file .env -f compose.yml ps
 sudo docker compose --env-file .env -f compose.yml logs --tail=100 coturn
 curl --fail "http://$TURN_METRICS_BIND_IP:9641/metrics" | head
