@@ -1,0 +1,47 @@
+# Bascule de l'API vers Cloud SQL (ADR-0017, ADR-0021, issue à lier) : à utiliser EN PLUS de compose.prod.yml.
+#   sudo docker compose -f compose.prod.yml -f compose.cloudsql.yml up -d
+# L'API et les sauvegardes passent par le Cloud SQL Auth Proxy : l'instance exige un certificat client
+# (TRUSTED_CLIENT_CERTIFICATE_REQUIRED, infra/terraform/sql.tf) ; le proxy en obtient un, éphémère, avec le compte
+# de service de la VM (rôle roles/cloudsql.client, scope cloud-platform). Aucune clé ni certificat sur le disque.
+# Le PostgreSQL local reste démarré : retour arrière = relancer sans ce fichier (voir infra/README.md).
+
+services:
+  cloudsql-proxy:
+    # Image alpine : elle contient wget pour le healthcheck. Épinglée par digest (publiée le 2026-11-11).
+    image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.0-alpine@sha256:1fd2b7e39c188b925734232d2014479d00fd832fbe337d471d0c01d960b8de81
+    restart: unless-stopped
+    command:
+      - --private-ip
+      # Écoute sur le réseau Docker interne seulement : aucun port publié sur l'hôte.
+      - --address=0.0.0.0
+      - --port=5432
+      - --health-check
+      - ${CLOUDSQL_INSTANCE:?CLOUDSQL_INSTANCE requis (<ID_PROJET>:europe-west1:chatisen-pg)}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    environment:
+      # Liaison API → proxy en clair sur le réseau Docker interne ; proxy → Cloud SQL en TLS avec certificat client.
+      DATABASE_URL: postgres://${CLOUDSQL_USER:-chatisen}:${CLOUDSQL_PASSWORD:?CLOUDSQL_PASSWORD requis (TF_VAR_db_password)}@cloudsql-proxy:5432/${CLOUDSQL_DB:-chatisen}
+    depends_on:
+      cloudsql-proxy:
+        condition: service_healthy
+
+  postgres-backup:
+    # Cloud SQL fait ses propres sauvegardes (7 jours) ; ce pg_dump chiffré en garde une copie indépendante.
+    environment:
+      PGHOST: cloudsql-proxy
+      PGUSER: ${CLOUDSQL_USER:-chatisen}
+      PGPASSWORD: ${CLOUDSQL_PASSWORD:?CLOUDSQL_PASSWORD requis (TF_VAR_db_password)}
+      PGDATABASE: ${CLOUDSQL_DB:-chatisen}
+    depends_on:
+      cloudsql-proxy:
+        condition: service_healthy

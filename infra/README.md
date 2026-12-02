@@ -234,6 +234,48 @@ Ouvrir ensuite `https://dc-ops.isen.fedyna.fr` : le cadenas doit être présent 
 sudo IMAGE_TAG=local docker compose -f compose.prod.yml -f compose.build.yml up -d --build
 ```
 
+## Basculer la base vers Cloud SQL
+
+Décision : [ADR-0017](../docs/adr/0017-base-de-donnees-cloud-sql.md). L'instance est créée par Terraform (`infra/terraform/sql.tf`) ; l'override [`compose/compose.cloudsql.yml`](compose/compose.cloudsql.yml) ajoute le **Cloud SQL Auth Proxy** et y branche l'API et les sauvegardes. **Pas encore testé sur la VM.**
+
+**Prérequis** : `terraform apply` de `sql.tf` et `iam.tf` fait (instance `RUNNABLE`, `ssl_mode` `TRUSTED_CLIENT_CERTIFICATE_REQUIRED`, rôle `roles/cloudsql.client` sur `chatisen-vm`, scope `cloud-platform` sur la VM) ; dans `.env` : `CLOUDSQL_INSTANCE` (`gcloud sql instances describe chatisen-pg --format="value(connectionName)"`) et `CLOUDSQL_PASSWORD` (la valeur de `TF_VAR_db_password`). La bascule coupe l'API quelques minutes : la faire hors démonstration.
+
+Toutes les commandes se lancent sur la VM, dans `chatisen/infra/compose`. Raccourcis : `P="-f compose.prod.yml"`, `C="-f compose.prod.yml -f compose.cloudsql.yml"`.
+
+1. Démarrer le proxy seul et vérifier qu'il est « healthy » :
+
+```bash
+sudo docker compose $C up -d cloudsql-proxy && sudo docker compose $C ps cloudsql-proxy
+```
+
+2. Arrêter l'API (plus aucune écriture), puis copier la base locale vers Cloud SQL :
+
+```bash
+sudo docker compose $P stop api
+sudo docker compose $P exec -T postgres pg_dump -U chatisen -d chatisen --no-owner --no-privileges \
+  | sudo docker run --rm -i --network chatisen_default -e PGPASSWORD="$(grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
+      postgres:16 psql "host=cloudsql-proxy user=chatisen dbname=chatisen" -v ON_ERROR_STOP=1 -q
+```
+
+3. Comparer les deux bases : les nombres doivent être identiques.
+
+```bash
+Q="select (select count(*) from users) u, (select count(*) from conversations) c, (select count(*) from messages) m;"
+sudo docker compose $P exec -T postgres psql -U chatisen -d chatisen -c "$Q"
+sudo docker run --rm --network chatisen_default -e PGPASSWORD="$(grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
+  postgres:16 psql "host=cloudsql-proxy user=chatisen dbname=chatisen" -c "$Q"
+```
+
+4. Redémarrer l'API sur Cloud SQL, puis vérifier `healthy`, `/api/v1/health/ready`, la connexion et l'historique d'une conversation :
+
+```bash
+sudo docker compose $C up -d && sudo docker compose $C ps
+```
+
+5. Prouver que la connexion directe est refusée et que l'instance n'a pas d'IP publique (preuves pour le rapport) : voir `infra/terraform/README.md`, section Cloud SQL, et `gcloud sql instances describe chatisen-pg --format="value(ipAddresses)"` (une seule adresse, de type `PRIVATE`).
+
+**Retour arrière** : `sudo docker compose $P up -d`. L'API revient au PostgreSQL local, qui est resté démarré ; les écritures faites entre-temps dans Cloud SQL ne sont pas recopiées. Le conteneur `postgres` local ne sera retiré de `compose.prod.yml` qu'après une période sans retour arrière, par une PR dédiée.
+
 ## Accéder à Grafana (quand il sera déployé)
 
 Grafana et Prometheus n'écoutent que sur `127.0.0.1` de la VM. Depuis ton PC, par tunnel SSH :
