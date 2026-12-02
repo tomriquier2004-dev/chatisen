@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.7.0...v0.8.0) (2026-12-02)
+
+
+### Fonctionnalités
+
+* **api:** enforce password composition rules on sign-up ([#202](https://github.com/tomriquier2004-dev/chatisen/issues/202)) ([b32b683](https://github.com/tomriquier2004-dev/chatisen/commit/b32b683dd3ba9d06aaef9d9f94049a717aee4a7c))
+
 ## [0.7.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.6.0...v0.7.0) (2026-12-02)
 
 
