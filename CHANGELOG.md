@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.7.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.6.0...v0.7.0) (2026-12-02)
+
+
+### Fonctionnalités
+
+* **observability:** alert on API outages ([#188](https://github.com/tomriquier2004-dev/chatisen/issues/188)) ([a0971af](https://github.com/tomriquier2004-dev/chatisen/commit/a0971afa3140611f1712d2eba6b005f42f5bf429))
+
+
+### Corrections
+
+* **coturn:** make the deployment work (tmpfs ownership, secret permissions, healthcheck, scrape protocol) ([#203](https://github.com/tomriquier2004-dev/chatisen/issues/203)) ([1ba2cc2](https://github.com/tomriquier2004-dev/chatisen/commit/1ba2cc25a283883ff2b1b298f6a7d9da62a00431))
+* **infra:** pass the Microsoft sign-in variables to the API in the production Compose ([#198](https://github.com/tomriquier2004-dev/chatisen/issues/198)) ([f7cc8ef](https://github.com/tomriquier2004-dev/chatisen/commit/f7cc8efb0044f4ffc9ef026d6e90dc9b9dcf09e0))
+* **infra:** refuse direct connections to Cloud SQL ([#189](https://github.com/tomriquier2004-dev/chatisen/issues/189)) ([4e28d61](https://github.com/tomriquier2004-dev/chatisen/commit/4e28d61bb3fd2e1b196abcdf395c9e534523ad84))
+
+
+### Documentation
+
+* **infra:** record the port 22 closure proof after removing default-allow-ssh ([#195](https://github.com/tomriquier2004-dev/chatisen/issues/195)) ([eca38b0](https://github.com/tomriquier2004-dev/chatisen/commit/eca38b0248114d1da83ec764ac9ecf78078e3d2d))
+* **reports:** record the infrastructure tests of 2026-12-02 and add the k6 load test script ([#200](https://github.com/tomriquier2004-dev/chatisen/issues/200)) ([f7d4798](https://github.com/tomriquier2004-dev/chatisen/commit/f7d47984c801a99581112dbe16475894ab40cdd1))
+* **reports:** record the switchover of the production database to Cloud SQL ([#196](https://github.com/tomriquier2004-dev/chatisen/issues/196)) ([94cb138](https://github.com/tomriquier2004-dev/chatisen/commit/94cb138b0ffaf75ff870aa9e8a0ff80ad8959d44))
+
 ## [0.6.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.5.0...v0.6.0) (2026-12-02)
 
 
