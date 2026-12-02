@@ -1,6 +1,15 @@
 groups:
   - name: chatisen-calls
     rules:
+      - alert: ApiUnavailable
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: "ChatISEN API metrics endpoint is unreachable"
+          description: "Check API container health, PostgreSQL/Redis dependencies and the observability Docker network."
       - alert: CoturnUnavailable
         expr: up{job="coturn"} == 0
         for: 1m

@@ -57,6 +57,14 @@ services:
       # Sur un hôte exposé, l'API refuse de démarrer sans secret TURN (32 caractères minimum, le même que coturn) ni URL TURN.
       TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?TURN_SHARED_SECRET requis (32 caractères minimum)}
       TURN_URLS: ${TURN_URLS:?TURN_URLS requis (stun:… et turn:…)}
+      # Connexion Microsoft (ADR-0020), facultative : sans valeur, Compose reprend la variable du .env
+      # et ne la définit pas dans le conteneur si elle en est absente (connexion désactivée).
+      # Ne jamais laisser une ligne vide « MICROSOFT_…= » dans le .env : l'API refuserait de démarrer.
+      MICROSOFT_CLIENT_ID:
+      MICROSOFT_CLIENT_SECRET:
+      MICROSOFT_REDIRECT_URI:
+      MICROSOFT_TENANT:
+      MICROSOFT_ALLOWED_TENANTS:
     depends_on:
       postgres:
         condition: service_healthy

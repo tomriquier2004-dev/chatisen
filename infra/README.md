@@ -202,7 +202,7 @@ Périmètre validé avec Tom : la CI **construit et publie les images** dans GHC
 cd chatisen/infra/compose && cp .env.example .env && chmod 600 .env
 ```
 
-Renseigner dans `.env` : `POSTGRES_PASSWORD` (`openssl rand -hex 24`, sans caractère spécial), `JWT_SECRET` (`openssl rand -base64 48`), `TURN_SHARED_SECRET` (`openssl rand -hex 32` ; **le même** que celui de coturn, à remplacer quand coturn est déployé, #117) et `TURN_URLS` (déjà renseignée dans `.env.example`), `BACKUP_AGE_RECIPIENT` (clé **publique** age ; la clé privée n'est jamais sur la VM) et `IMAGE_TAG` (`sha-<12 premiers caractères du commit>` déployé, relevé dans l'onglet Packages ou dans le journal du workflow `Images`).
+Renseigner dans `.env` : `POSTGRES_PASSWORD` (`openssl rand -hex 24`, sans caractère spécial), `JWT_SECRET` (`openssl rand -base64 48`), `TURN_SHARED_SECRET` (`openssl rand -hex 32` ; **le même** que celui de coturn, à remplacer quand coturn est déployé, #117) et `TURN_URLS` (déjà renseignée dans `.env.example`), `BACKUP_AGE_RECIPIENT` (clé **publique** age ; la clé privée n'est jamais sur la VM) et `IMAGE_TAG` (`sha-<12 premiers caractères du commit>` déployé, relevé dans l'onglet Packages ou dans le journal du workflow `Images`). Facultatif : la connexion Microsoft (ADR-0020) n'est active que si `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` et `MICROSOFT_REDIRECT_URI` sont présentes ensemble dans `.env` (à décommenter depuis `.env.example`, jamais laissées vides) ; vérification : `curl -s https://dc-ops.isen.fedyna.fr/api/v1/auth/providers` doit répondre `"microsoft":true`.
 
 2. Télécharger les images, puis démarrer :
 
@@ -236,16 +236,18 @@ sudo IMAGE_TAG=local docker compose -f compose.prod.yml -f compose.build.yml up 
 
 ## Basculer la base vers Cloud SQL
 
-Décision : [ADR-0017](../docs/adr/0017-base-de-donnees-cloud-sql.md). L'instance est créée par Terraform (`infra/terraform/sql.tf`) ; l'override [`compose/compose.cloudsql.yml`](compose/compose.cloudsql.yml) ajoute le **Cloud SQL Auth Proxy** et y branche l'API et les sauvegardes. **Pas encore testé sur la VM.**
+Décision : [ADR-0017](../docs/adr/0017-base-de-donnees-cloud-sql.md). L'instance est créée par Terraform (`infra/terraform/sql.tf`) ; l'override [`compose/compose.cloudsql.yml`](compose/compose.cloudsql.yml) ajoute le **Cloud SQL Auth Proxy** et y branche l'API et les sauvegardes. **Fait sur la VM le 2026-12-02** ([rapport](../docs/reports/bascule-cloudsql-2026-12-02.md)) : depuis, toute commande `docker compose` de la VM doit inclure `-f compose.cloudsql.yml`, sinon l'API repart sur l'ancienne base locale.
 
 **Prérequis** : `terraform apply` de `sql.tf` et `iam.tf` fait (instance `RUNNABLE`, `ssl_mode` `TRUSTED_CLIENT_CERTIFICATE_REQUIRED`, rôle `roles/cloudsql.client` sur `chatisen-vm`, scope `cloud-platform` sur la VM) ; dans `.env` : `CLOUDSQL_INSTANCE` (`gcloud sql instances describe chatisen-pg --format="value(connectionName)"`) et `CLOUDSQL_PASSWORD` (la valeur de `TF_VAR_db_password`). La bascule coupe l'API quelques minutes : la faire hors démonstration.
 
-Toutes les commandes se lancent sur la VM, dans `chatisen/infra/compose`. Raccourcis : `P="-f compose.prod.yml"`, `C="-f compose.prod.yml -f compose.cloudsql.yml"`. Si la VM tourne aussi avec la supervision (`sudo docker compose ls` montre `compose.observability.yml`), ajouter `-f compose.observability.yml` à `P` et à `C`, sinon l'API sort du réseau de Prometheus.
+Toutes les commandes se lancent sur la VM, dans le dossier `infra/compose` du clone de déploiement (`sudo docker compose ls` donne son chemin). Raccourcis : `P="-f compose.prod.yml"`, `C="-f compose.prod.yml -f compose.cloudsql.yml"` ; ils sont perdus si la session SSH se reconnecte : les redéfinir, ou écrire les commandes en entier. Le `.env` est en `600` : le lire avec `sudo`. Si la VM tourne aussi avec la supervision (`sudo docker compose ls` montre `compose.observability.yml`), ajouter `-f compose.observability.yml` à `P` et à `C`, sinon l'API sort du réseau de Prometheus.
 
-1. Démarrer le proxy seul et vérifier qu'il est « healthy » :
+1. Démarrer le proxy seul, vérifier qu'il est « healthy », puis **tester le mot de passe du `.env` avant de couper l'API** (attendu : `1`) :
 
 ```bash
 sudo docker compose $C up -d cloudsql-proxy && sudo docker compose $C ps cloudsql-proxy
+sudo docker run --rm --network chatisen_default -e PGPASSWORD="$(sudo grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
+  postgres:16 psql "host=cloudsql-proxy user=chatisen dbname=chatisen" -c "select 1;"
 ```
 
 2. Arrêter l'API (plus aucune écriture), puis copier la base locale vers Cloud SQL :
@@ -253,7 +255,7 @@ sudo docker compose $C up -d cloudsql-proxy && sudo docker compose $C ps cloudsq
 ```bash
 sudo docker compose $P stop api
 sudo docker compose $P exec -T postgres pg_dump -U chatisen -d chatisen --no-owner --no-privileges \
-  | sudo docker run --rm -i --network chatisen_default -e PGPASSWORD="$(grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
+  | sudo docker run --rm -i --network chatisen_default -e PGPASSWORD="$(sudo grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
       postgres:16 psql "host=cloudsql-proxy user=chatisen dbname=chatisen" -v ON_ERROR_STOP=1 -q
 ```
 
@@ -262,7 +264,7 @@ sudo docker compose $P exec -T postgres pg_dump -U chatisen -d chatisen --no-own
 ```bash
 Q="select (select count(*) from users) u, (select count(*) from conversations) c, (select count(*) from messages) m;"
 sudo docker compose $P exec -T postgres psql -U chatisen -d chatisen -c "$Q"
-sudo docker run --rm --network chatisen_default -e PGPASSWORD="$(grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
+sudo docker run --rm --network chatisen_default -e PGPASSWORD="$(sudo grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
   postgres:16 psql "host=cloudsql-proxy user=chatisen dbname=chatisen" -c "$Q"
 ```
 
@@ -321,7 +323,7 @@ La configuration reproductible, le fichier de paramètres et les étapes de test
 
 ## Prometheus et Grafana
 
-La stack de supervision est versionnée dans [`infra/observability/`](observability/compose.yml). Elle comprend Prometheus, Grafana provisionné, le tableau de bord `ChatISEN — appels et TURN` et les alertes `CoturnUnavailable` et `CallNegotiationFailureRateHigh`.
+La stack de supervision est versionnée dans [`infra/observability/`](observability/compose.yml). Elle comprend Prometheus, Grafana provisionné, le tableau de bord `ChatISEN — appels et TURN` et les alertes `ApiUnavailable`, `CoturnUnavailable` et `CallNegotiationFailureRateHigh`.
 
 Préparer le réseau privé et la stack :
 
@@ -377,3 +379,21 @@ Le test doit être réalisé en dehors d'un appel réel. Consigner la date, le t
 5. Valider un nouvel appel depuis deux réseaux distincts et vérifier `candidateType=relay` dans `getStats()`. Ne pas basculer TURN sur 443 : ce port reste réservé à Caddy.
 
 Les appels P2P déjà établis peuvent continuer pendant une panne TURN ; les nouveaux appels derrière des NAT restrictifs risquent d'échouer. Si la VM ou son IP est perdue, restaurer l'IP statique avant de modifier `TURN_URLS` côté API.
+
+
+### Runbook court : API indisponible
+
+1. Dans Prometheus, ouvrir `Status → Targets` et vérifier la cible `api`. Une cible `DOWN` indique que Prometheus ne joint plus `api:3000/metrics` ; cela peut venir de l'API ou du réseau Docker de supervision.
+2. Sur la VM applicative, vérifier l'état des services et les journaux :
+   ```bash
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml ps
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml logs --tail=200 api
+   ```
+3. Vérifier les dépendances PostgreSQL et Redis, puis la sonde de disponibilité dans les journaux / l'état du conteneur. Ne pas redémarrer PostgreSQL ni supprimer de volume pour traiter une simple panne API.
+4. Si l'API est bloquée et que les dépendances sont saines, recréer uniquement le service API :
+   ```bash
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml up -d --no-deps --force-recreate api
+   ```
+5. Vérifier que le conteneur redevient `healthy`, que la cible `api` repasse `UP` dans Prometheus et que `ApiUnavailable` disparaît. Si l'alerte persiste, vérifier que l'API est bien raccordée au réseau externe `chatisen-observability`.
+
+Ce redémarrage peut interrompre les connexions Socket.IO en cours ; les clients doivent se reconnecter. Les compteurs process-local de l'API repartent de zéro après redémarrage, tandis que les mesures de qualité persistées dans PostgreSQL restent disponibles.
