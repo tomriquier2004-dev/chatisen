@@ -240,7 +240,7 @@ Décision : [ADR-0017](../docs/adr/0017-base-de-donnees-cloud-sql.md). L'instanc
 
 **Prérequis** : `terraform apply` de `sql.tf` et `iam.tf` fait (instance `RUNNABLE`, `ssl_mode` `TRUSTED_CLIENT_CERTIFICATE_REQUIRED`, rôle `roles/cloudsql.client` sur `chatisen-vm`, scope `cloud-platform` sur la VM) ; dans `.env` : `CLOUDSQL_INSTANCE` (`gcloud sql instances describe chatisen-pg --format="value(connectionName)"`) et `CLOUDSQL_PASSWORD` (la valeur de `TF_VAR_db_password`). La bascule coupe l'API quelques minutes : la faire hors démonstration.
 
-Toutes les commandes se lancent sur la VM, dans `chatisen/infra/compose`. Raccourcis : `P="-f compose.prod.yml"`, `C="-f compose.prod.yml -f compose.cloudsql.yml"`.
+Toutes les commandes se lancent sur la VM, dans `chatisen/infra/compose`. Raccourcis : `P="-f compose.prod.yml"`, `C="-f compose.prod.yml -f compose.cloudsql.yml"`. Si la VM tourne aussi avec la supervision (`sudo docker compose ls` montre `compose.observability.yml`), ajouter `-f compose.observability.yml` à `P` et à `C`, sinon l'API sort du réseau de Prometheus.
 
 1. Démarrer le proxy seul et vérifier qu'il est « healthy » :
 
