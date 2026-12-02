@@ -39,6 +39,10 @@ Tarifs relevés : règles de transfert, les cinq premières, 0,025 $ par heure (
 3. **Aucun état Terraform, secret ni identifiant en clair dans le dépôt** (il est public) : `.gitignore` exclut déjà `*.tfstate` et `.terraform/` ; les valeurs propres au projet passent par des variables.
 4. **Points ouverts, à trancher avant le premier `apply`** : emplacement de l'état (bucket GCS ou fichier local), import des ressources créées à la main ou recréation, authentification de la CI.
 
+## Mise en œuvre (2026-12-02)
+
+Terraform est en service (état dans un bucket Cloud Storage, imports appliqués, Cloud SQL et VM TURN créés). **Le load balancer n'a pas été créé** : la VM TURN a sa propre IP statique, ce qui correspond à l'option D ci-dessus (sans sous-domaine : l'API annonce l'IP). L'hypothèse « coturn derrière un load balancer passthrough » n'a donc pas été testée.
+
 ## Conséquences
 
 - **Coût fixe** : environ 0,60 $ par jour (18 $ pour 720 heures) pour la règle de transfert. Il court **VM éteintes** : la règle « éteinte, la VM ne coûte que son disque et son IP » de `infra/README.md` ne vaut plus tant que le load balancer existe. Le traitement des données n'égalerait ce coût fixe qu'au-delà d'environ 1 100 Gio par mois. Jusqu'au 11 décembre, l'ordre de grandeur est de 9 $, à relever dans le rapport de facturation.

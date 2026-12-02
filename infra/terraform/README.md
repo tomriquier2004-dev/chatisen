@@ -9,6 +9,8 @@ Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (s
 ## Règles
 
 - Aucun identifiant de projet, IP, état ni secret dans le dépôt (il est public). Ils passent par `terraform.tfvars` (ignoré par Git) ou `-backend-config`.
+- **Ne jamais commiter un plan** (`tfplan`, `*.tfplan`) : il embarque l'état complet (identifiant du projet, adresses IP). Ils sont ignorés par Git depuis le 2026-12-02, après qu'un plan a été ajouté par erreur à une PR (relevé en relecture). Pas de `git add -A` dans ce dossier.
+- **Le `plan` complet demande `TF_VAR_db_password`** (utilisateur Cloud SQL, attribut en écriture seule) : mettre n'importe quelle valeur dans la variable d'environnement, elle n'écrase pas le vrai mot de passe tant que `db_password_version` ne change pas. Sinon, limiter le plan et l'`apply` aux ressources voulues avec `-target`, comme pour la VM TURN.
 - Authentification par le compte Google de la personne qui lance Terraform : `gcloud auth application-default login`. Jamais de clé JSON de compte de service.
 - Une fois une ressource reprise par Terraform, on ne la modifie plus dans la console : le changement passe par une PR, sinon le code et GCP divergent.
 - Ne jamais lancer `apply` si `plan` annonce `destroy` ou `must be replaced` sur la VM ou l'IP : remplacer l'IP casse le DNS de l'école.

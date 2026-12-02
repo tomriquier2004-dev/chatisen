@@ -25,6 +25,10 @@ La réponse de l'encadrant dans `docs/prof-qa.md` mentionne un free tier Oracle 
 6. Épingler l'image de base `coturn/coturn:4.6.2`. Les fichiers `infra/coturn/` définissent la configuration, le secret monté et l'entrypoint Compose ; ils attendent une IP publique et une adresse privée fixes.
 7. Mesurer le coût de la VM, du disque, de l'IP et du trafic sortant avant mise en service. Arrêter la VM hors des campagnes de test si le fournisseur le permet.
 
+## Mise en œuvre (2026-12-02)
+
+VM `chatisen-turn` (`e2-small`) créée par Terraform (PR #186) avec une IP statique dédiée ; coturn déployé avec `infra/coturn/` (PR #203 pour les correctifs) ; STUN, relais UDP et TCP, refus des identifiants invalides, quotas et pairs privés testés ([rapport](../reports/tests-turn-2026-12-02.md)). Le TLS (5349) n'est pas activé, comme prévu. Écart avec la décision 2 : seul le tcp 9641 n'a pas de règle dédiée (couvert par `default-allow-internal`).
+
 ## Conséquences et limites
 
 - Une VM séparée augmente le coût et ajoute un composant réseau à superviser, mais isole le relais média et permet une règle de pare-feu dédiée.

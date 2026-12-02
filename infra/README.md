@@ -11,8 +11,10 @@ Mode d'emploi de l'hôte de déploiement et du contenu de `infra/`. Décisions :
 | IP publique | adresse statique réservée `chatisen-ip` (région `europe-west1`) |
 | Nom de domaine | `dc-ops.isen.fedyna.fr` (un seul nom, pas de sous-domaine) |
 | Étiquette réseau | `chatisen` (les règles de pare-feu applicatives ciblent cette étiquette) |
+| VM TURN | `chatisen-turn`, même zone, `e2-small`, Debian 12, 20 Go, IP statique dédiée `chatisen-turn-ip`, étiquette `chatisen-turn` ; créée par Terraform le 2026-12-02 (`infra/terraform/turn.tf`), coturn dessus (voir « Coturn sur une VM dédiée ») |
+| Base de données | Cloud SQL `chatisen-pg` (PostgreSQL 16, `db-f1-micro`, IP privée), utilisée par l'API depuis le basculement de Theo (voir « Basculer la base vers Cloud SQL ») ; le PostgreSQL du Compose reste démarré comme filet de sécurité |
 
-**La VM est éteinte par défaut.** On l'allume pour travailler et on l'éteint ensuite : un calendrier d'instance l'arrête aussi chaque nuit à 00h00 (Paris). Éteinte, elle ne coûte que son disque et son IP. Cette règle vaut pour la vue J1 : le load balancer de la vue cible, une fois créé, est facturé tant qu'il existe, VM éteintes ou non (voir [`architecture.md`](../docs/architecture.md) § 8.3 et l'[ADR-0018](../docs/adr/0018-terraform-et-load-balancer-gcp.md)).
+**La VM est éteinte par défaut.** On l'allume pour travailler et on l'éteint ensuite : un calendrier d'instance l'arrête aussi chaque nuit à 00h00 (Paris), **les deux VM** (web et TURN). Éteinte, une VM ne coûte que son disque et son IP. Cloud SQL, lui, reste facturé tant qu'il est allumé. Le load balancer de la vue cible n'est **pas créé** ; s'il l'était, il serait facturé VM éteintes ou non (voir [`architecture.md`](../docs/architecture.md) § 8.3 et l'[ADR-0018](../docs/adr/0018-terraform-et-load-balancer-gcp.md)). **Éteinte, la VM TURN fait échouer les appels qui ont besoin du relais** : l'allumer avant un test d'appel ou une démonstration.
 
 ## Obtenir l'accès (une seule fois)
 
@@ -71,6 +73,7 @@ Sur la VM, les commandes Docker de ce document s'écrivent avec `sudo` (`sudo do
 - **Éteinte, la VM coûte encore** son disque et son IP statique, sur le crédit. L'arrêt économise le calcul seulement. Le load balancer de la vue cible, lui, est facturé tant qu'il existe (0,025 $ par heure d'après la page de tarifs de GCP, à confirmer dans le calculateur).
 - **Arrêt automatique de 00h00** : il a été configuré par Sha et reste à vérifier le premier soir (ADR-0012). Pour une séance qui dépasse minuit (mesures, répétition de démo), suspendre le calendrier d'instance dans la console avant la séance (Compute Engine, calendriers d'instance : l'intitulé exact est à vérifier), puis le réactiver. Après un arrêt automatique, rallumer la VM à la main.
 - Une VM éteinte ne fait ni sauvegarde, ni collecte de métriques, ni déploiement : l'allumer avant toute séance de mesure ou de déploiement.
+- La VM TURN (`e2-small`) et Cloud SQL (`db-f1-micro`) consomment aussi le crédit ; leurs tarifs n'ont pas été relevés dans ce document (à lire dans la console).
 
 ## Ports
 
@@ -83,14 +86,14 @@ gcloud compute firewall-rules list --format="table(name,direction,sourceRanges.l
 | Port | Protocole | Règle GCP | Usage | État |
 | --- | --- | --- | --- | --- |
 | 80, 443 | TCP | `chatisen-web` | Caddy : HTTP (redirection, validation du certificat) et HTTPS | ouvert à Internet |
-| 3478 | UDP et TCP | `chatisen-turn` | coturn | ouvert, rien n'écoute avant le déploiement de coturn |
+| 3478 | UDP et TCP | `chatisen-turn` (étiquette de la **VM TURN**) | coturn | ouvert ; coturn écoute depuis le 2026-12-02 (STUN prouvé depuis Internet) |
 | 5349 | TCP | _retiré de `chatisen-turn` par Terraform_ | coturn en TLS | fermé (ADR-0016) |
-| 49152-49252 | UDP | `chatisen-turn` | relais média de coturn | ouvert, rien n'écoute avant coturn |
+| 49152-49252 | UDP | `chatisen-turn` (VM TURN) | relais média de coturn | ouvert ; UDP 49200 reçu sur la VM TURN, 49300 non ([rapport](../docs/reports/tests-turn-2026-12-02.md)) |
 | 22 | TCP | `chatisen-ssh-iap` | SSH (OS Login, clé) par IAP | restreint à `35.235.240.0/20` ; `default-allow-ssh` supprimée le 2026-11-26 ([rapport](../docs/reports/ssh-iap-et-rollback-2026-11-26.md)) |
 | ICMP | | `default-allow-icmp` | ping | ouvert |
 | tout | TCP/UDP | `default-allow-internal` | réseau interne `10.128.0.0/9` | interne seulement |
 | 3389 | TCP | _supprimée le 25/11/2026_ | RDP | fermé |
-| 9641 | TCP | `chatisen-turn-metrics` (à créer pour la vue cible) | Prometheus → coturn `/metrics` | VPC privé, source limitée à la VM web ; J1 reste sur le réseau Docker |
+| 9641 | TCP | aucune règle dédiée : couvert par `default-allow-internal` | Prometheus (VM web) → coturn `/metrics` (IP privée de la VM TURN) | VPC privé ; fermé depuis Internet (vérifié) ; une règle `chatisen-turn-metrics` limitée à la VM web reste à créer |
 
 Jamais exposés à Internet : PostgreSQL (5432), Redis (6379), l'API (3000), Prometheus, Grafana, Loki et les métriques coturn (9641, privées uniquement). Un nouveau port s'ouvre seulement avec une mise à jour de ce tableau et de l'ADR concerné.
 
@@ -190,6 +193,8 @@ Le test des ports UDP du relais TURN (49152-49252) se fera avec coturn déployé
 
 ## Déployer le squelette (J1)
 
+> **État de la production au 2026-12-02** : depuis le basculement sur Cloud SQL, toutes les commandes `docker compose` de la VM web utilisent **les trois fichiers** `-f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml` ; sans le troisième, l'API repart sur le PostgreSQL local. Le `.env` contient aussi les variables `CLOUDSQL_*` et `MICROSOFT_*`. Le dépôt de la VM doit être sur **le même commit** que les images (`IMAGE_TAG`). Les commandes ci-dessous décrivent le squelette J1 seul (`compose.prod.yml`) ; pour la production actuelle, y ajouter les deux autres fichiers.
+
 Périmètre validé avec Tom : la CI **construit et publie les images** dans GHCR (workflow `images.yml`), et la VM est déployée **à la main** avec `docker compose`. Le déploiement automatique (F09) viendra après J1. Décision : [ADR-0022](../docs/adr/0022-registre-ghcr-et-deploiement-manuel-j1.md).
 
 **Testé** : en local, en HTTP (`SITE_ADDRESS=:80`), avec les images construites par `compose.build.yml` : les quatre services passent à « healthy », la page et `/api/v1/health/ready` répondent par Caddy, l'inscription et la connexion réussissent, `/metrics` n'est pas servi, et seul Caddy publie des ports. **Pas encore testé sur la VM** : le certificat HTTPS, le téléchargement des images depuis GHCR et les sauvegardes chiffrées.
@@ -278,7 +283,7 @@ sudo docker compose $C up -d && sudo docker compose $C ps
 
 **Retour arrière** : `sudo docker compose $P up -d`. L'API revient au PostgreSQL local, qui est resté démarré ; les écritures faites entre-temps dans Cloud SQL ne sont pas recopiées. Le conteneur `postgres` local ne sera retiré de `compose.prod.yml` qu'après une période sans retour arrière, par une PR dédiée.
 
-## Accéder à Grafana (quand il sera déployé)
+## Accéder à Grafana (par tunnel SSH)
 
 Grafana et Prometheus n'écoutent que sur `127.0.0.1` de la VM. Depuis ton PC, par tunnel SSH :
 
@@ -307,13 +312,14 @@ puis ouvrir `http://localhost:3000`. Pour la soutenance, préparer le tunnel à 
 | --- | --- |
 | `backup/` | Sauvegardes PostgreSQL chiffrées (age) et test de restauration |
 | `caddy/` | `Caddyfile` (production) et `Caddyfile.ports-test` (test sans application) |
-| `compose/` | `compose.dev.yml` (données de développement) et `compose.ports-test.yml` (test du point d'entrée) |
+| `compose/` | `compose.prod.yml` (production), `compose.cloudsql.yml` (API sur Cloud SQL), `compose.observability.yml` (API sur le réseau de supervision), `compose.build.yml` (construction locale ou de secours), `compose.dev.yml` (données de développement) et `compose.ports-test.yml` (test du point d'entrée) |
 | `github/` | Rulesets du dépôt décrits en code |
 | `coturn/` | Configuration et Compose du relais TURN dédié |
 | `observability/` | Prometheus, Grafana, dashboard et règles d'alerte |
-| `terraform/` | Ressources GCP décrites en code (ADR-0018) : reprise des ressources existantes, non appliquée |
+| `terraform/` | Ressources GCP décrites en code (ADR-0018) : VM web et ressources reprises, Cloud SQL, VM TURN (`turn.tf`), pare-feu ; état dans un bucket Cloud Storage |
+| `loadtest/` | Scripts k6 du test de charge et du profil d'usage réaliste ([rapport](../docs/reports/charge-k6-2026-12-02.md)) |
 
-Restent à finaliser : workflow de déploiement applicatif, provisionnement de la VM coturn après validation humaine, et test opérationnel des alertes sur l'infrastructure cible.
+Restent à finaliser : le déploiement applicatif automatique (aujourd'hui manuel, ADR-0022), le load balancer de la vue cible (non créé) et les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
 
 ## Coturn sur une VM dédiée
 
