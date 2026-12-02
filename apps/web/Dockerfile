@@ -24,4 +24,7 @@ COPY apps/web apps/web
 RUN pnpm --filter @chatisen/web build
 
 FROM ${CADDY_IMAGE} AS runtime
+# Correctifs de sécurité Alpine à la construction (OpenSSL, issue #177) : l'image de base est épinglée par condensat,
+# donc ses paquets ne bougent qu'à chaque mise à jour du condensat par Dependabot.
+RUN apk upgrade --no-cache
 COPY --from=build /repo/apps/web/dist /srv/web
