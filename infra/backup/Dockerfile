@@ -2,7 +2,10 @@
 # Même version majeure que le serveur : pg_dump doit être >= à la version du serveur.
 FROM postgres:16-bookworm
 
+# « upgrade » applique les correctifs de sécurité Debian publiés depuis la construction de l'image de base
+# (le scan Trivy bloque les failles HIGH qui ont un correctif, issue #177).
 RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
   && apt-get install -y --no-install-recommends age \
   && rm -rf /var/lib/apt/lists/*
 
