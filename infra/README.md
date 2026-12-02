@@ -123,7 +123,7 @@ gcloud compute ssh chatisen-prod --zone=europe-west1-b --tunnel-through-iap
 
 5. Fait le 26/11/2026 : `default-allow-ssh` est supprimée. Ne pas la recréer, ni à la main ni dans Terraform.
 
-Puis prouver la fermeture depuis un réseau qui laisse sortir le port 22 (la section ci-dessous distingue « filtré » et « refusé »), et consigner la sortie dans `docs/reports/`. Ensuite, ajouter `--tunnel-through-iap` aux commandes `gcloud compute ssh` de ce document. Le bouton « SSH » de la console devrait continuer de fonctionner, car il se connecte depuis des adresses de Google : à vérifier après la fermeture.
+Fermeture prouvée le 26/11/2026 ([rapport](../docs/reports/ssh-iap-et-rollback-2026-11-26.md)) : depuis un réseau qui laisse sortir le port 22 (`github.com:22` ouvert), nmap voit le port 22 de la VM `filtered` (le pare-feu ne répond pas) ; les `closed` vus sur d'autres ports venaient du réseau de test (voir le rapport). Les commandes `gcloud compute ssh` de ce document passent par `--tunnel-through-iap`. Reste à vérifier : le bouton « SSH » de la console, qui devrait fonctionner car il se connecte depuis des adresses de Google.
 
 ## Tester les ports et le TLS du point d'entrée (sans application)
 
@@ -236,16 +236,18 @@ sudo IMAGE_TAG=local docker compose -f compose.prod.yml -f compose.build.yml up 
 
 ## Basculer la base vers Cloud SQL
 
-Décision : [ADR-0017](../docs/adr/0017-base-de-donnees-cloud-sql.md). L'instance est créée par Terraform (`infra/terraform/sql.tf`) ; l'override [`compose/compose.cloudsql.yml`](compose/compose.cloudsql.yml) ajoute le **Cloud SQL Auth Proxy** et y branche l'API et les sauvegardes. **Pas encore testé sur la VM.**
+Décision : [ADR-0017](../docs/adr/0017-base-de-donnees-cloud-sql.md). L'instance est créée par Terraform (`infra/terraform/sql.tf`) ; l'override [`compose/compose.cloudsql.yml`](compose/compose.cloudsql.yml) ajoute le **Cloud SQL Auth Proxy** et y branche l'API et les sauvegardes. **Fait sur la VM le 2026-12-02** ([rapport](../docs/reports/bascule-cloudsql-2026-12-02.md)) : depuis, toute commande `docker compose` de la VM doit inclure `-f compose.cloudsql.yml`, sinon l'API repart sur l'ancienne base locale.
 
 **Prérequis** : `terraform apply` de `sql.tf` et `iam.tf` fait (instance `RUNNABLE`, `ssl_mode` `TRUSTED_CLIENT_CERTIFICATE_REQUIRED`, rôle `roles/cloudsql.client` sur `chatisen-vm`, scope `cloud-platform` sur la VM) ; dans `.env` : `CLOUDSQL_INSTANCE` (`gcloud sql instances describe chatisen-pg --format="value(connectionName)"`) et `CLOUDSQL_PASSWORD` (la valeur de `TF_VAR_db_password`). La bascule coupe l'API quelques minutes : la faire hors démonstration.
 
-Toutes les commandes se lancent sur la VM, dans `chatisen/infra/compose`. Raccourcis : `P="-f compose.prod.yml"`, `C="-f compose.prod.yml -f compose.cloudsql.yml"`. Si la VM tourne aussi avec la supervision (`sudo docker compose ls` montre `compose.observability.yml`), ajouter `-f compose.observability.yml` à `P` et à `C`, sinon l'API sort du réseau de Prometheus.
+Toutes les commandes se lancent sur la VM, dans le dossier `infra/compose` du clone de déploiement (`sudo docker compose ls` donne son chemin). Raccourcis : `P="-f compose.prod.yml"`, `C="-f compose.prod.yml -f compose.cloudsql.yml"` ; ils sont perdus si la session SSH se reconnecte : les redéfinir, ou écrire les commandes en entier. Le `.env` est en `600` : le lire avec `sudo`. Si la VM tourne aussi avec la supervision (`sudo docker compose ls` montre `compose.observability.yml`), ajouter `-f compose.observability.yml` à `P` et à `C`, sinon l'API sort du réseau de Prometheus.
 
-1. Démarrer le proxy seul et vérifier qu'il est « healthy » :
+1. Démarrer le proxy seul, vérifier qu'il est « healthy », puis **tester le mot de passe du `.env` avant de couper l'API** (attendu : `1`) :
 
 ```bash
 sudo docker compose $C up -d cloudsql-proxy && sudo docker compose $C ps cloudsql-proxy
+sudo docker run --rm --network chatisen_default -e PGPASSWORD="$(sudo grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
+  postgres:16 psql "host=cloudsql-proxy user=chatisen dbname=chatisen" -c "select 1;"
 ```
 
 2. Arrêter l'API (plus aucune écriture), puis copier la base locale vers Cloud SQL :
@@ -253,7 +255,7 @@ sudo docker compose $C up -d cloudsql-proxy && sudo docker compose $C ps cloudsq
 ```bash
 sudo docker compose $P stop api
 sudo docker compose $P exec -T postgres pg_dump -U chatisen -d chatisen --no-owner --no-privileges \
-  | sudo docker run --rm -i --network chatisen_default -e PGPASSWORD="$(grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
+  | sudo docker run --rm -i --network chatisen_default -e PGPASSWORD="$(sudo grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
       postgres:16 psql "host=cloudsql-proxy user=chatisen dbname=chatisen" -v ON_ERROR_STOP=1 -q
 ```
 
@@ -262,7 +264,7 @@ sudo docker compose $P exec -T postgres pg_dump -U chatisen -d chatisen --no-own
 ```bash
 Q="select (select count(*) from users) u, (select count(*) from conversations) c, (select count(*) from messages) m;"
 sudo docker compose $P exec -T postgres psql -U chatisen -d chatisen -c "$Q"
-sudo docker run --rm --network chatisen_default -e PGPASSWORD="$(grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
+sudo docker run --rm --network chatisen_default -e PGPASSWORD="$(sudo grep ^CLOUDSQL_PASSWORD= .env | cut -d= -f2-)" \
   postgres:16 psql "host=cloudsql-proxy user=chatisen dbname=chatisen" -c "$Q"
 ```
 
