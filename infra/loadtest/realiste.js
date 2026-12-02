@@ -1,3 +1,4 @@
+/* global __ENV, __VU */
 // Profil d'usage réaliste (issue #24) : une classe connectée en même temps.
 // Chaque utilisateur garde une WebSocket ouverte, envoie un message toutes les 15 à 25 s, relit sa liste de
 // conversations toutes les 5 s et son historique toutes les 30 s. Comptes à mots de passe déterministes :

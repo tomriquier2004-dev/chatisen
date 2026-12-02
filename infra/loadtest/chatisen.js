@@ -1,3 +1,4 @@
+/* global __ENV, __VU */
 // Test de charge ChatISEN (issue #24) : lectures REST par paliers, connexions (Argon2id) à part, puis messagerie Socket.IO.
 // Le générateur tourne HORS de l'hôte testé (voir infra/loadtest/README.md).
 //   k6 run -e BASE_URL=https://dc-ops.isen.fedyna.fr -e USERS=40 infra/loadtest/chatisen.js

@@ -19,3 +19,7 @@ docker run --rm -v "${PWD}/infra/loadtest:/s" grafana/k6 run -e USERS=40 -e BASE
 ## Profil réaliste
 
 [`realiste.js`](realiste.js) : une classe de 40 connectés (message toutes les 15 à 25 s, liste des conversations toutes les 5 s). Avec `-e REUSE=1`, il réutilise les comptes déjà créés et les connecte un par un, ce qui permet de le lancer **avec la limitation de débit active**. Les comptes sont `k6r_<RUN_ID>_<n>`, mot de passe `K6-<RUN_ID>-pw-<n>`.
+
+## Dépendance distante
+
+Les scripts importent `k6-utils` 1.4.0 depuis `https://jslib.k6.io` (version fixée, **sans vérification d'intégrité**). Pour s'en passer, copier le fichier dans le dépôt et l'importer en local.
