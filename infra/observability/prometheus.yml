@@ -13,6 +13,8 @@ scrape_configs:
       - targets: ["api:3000"]
   - job_name: coturn
     metrics_path: /metrics
+    # L'exporteur de coturn envoie un Content-Type vide, que Prometheus 3 refuse sans cette valeur de repli.
+    fallback_scrape_protocol: PrometheusText0.0.4
     file_sd_configs:
       - files:
           - /etc/prometheus/targets/coturn.yml

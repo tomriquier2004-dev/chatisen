@@ -17,6 +17,9 @@ secrets/
 # Infra locale
 *.tfstate
 *.tfstate.*
+# Un plan Terraform embarque l'état complet (identifiant de projet, adresses IP) : jamais dans le dépôt public.
+tfplan
+*.tfplan
 .terraform/
 *.tfvars
 !*.tfvars.example
