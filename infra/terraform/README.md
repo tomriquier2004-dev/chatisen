@@ -4,6 +4,8 @@ Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (s
 
 **État (26/11/2026)** : `terraform plan` contre le projet affiche « 5 to import, 0 to add, 0 to change, 0 to destroy » ; `compute.tf` décrit les ressources existantes.
 
+**VM TURN (02/12/2026)** : `turn.tf` décrit la VM dédiée à coturn (`chatisen-turn`, `e2-small`, IP statique `chatisen-turn-ip`, étiquette `chatisen-turn`), ajoutée au code avant sa création. La règle `chatisen-turn` ne vise plus la VM web, et l'accès SSH par IAP couvre les deux étiquettes. `terraform output turn_external_ip` et `turn_internal_ip` donnent les adresses à reporter dans `infra/coturn/.env` (jamais dans le dépôt).
+
 ## Règles
 
 - Aucun identifiant de projet, IP, état ni secret dans le dépôt (il est public). Ils passent par `terraform.tfvars` (ignoré par Git) ou `-backend-config`.

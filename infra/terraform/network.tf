@@ -52,7 +52,7 @@ resource "google_compute_firewall" "ssh_iap" {
   direction     = "INGRESS"
   priority      = 1000
   source_ranges = ["35.235.240.0/20"]
-  target_tags   = ["chatisen"]
+  target_tags   = ["chatisen", "chatisen-turn"]
 
   allow {
     protocol = "tcp"
