@@ -279,7 +279,7 @@ La configuration reproductible, le fichier de paramètres et les étapes de test
 
 ## Prometheus et Grafana
 
-La stack de supervision est versionnée dans [`infra/observability/`](observability/compose.yml). Elle comprend Prometheus, Grafana provisionné, le tableau de bord `ChatISEN — appels et TURN` et les alertes `CoturnUnavailable` et `CallNegotiationFailureRateHigh`.
+La stack de supervision est versionnée dans [`infra/observability/`](observability/compose.yml). Elle comprend Prometheus, Grafana provisionné, le tableau de bord `ChatISEN — appels et TURN` et les alertes `ApiUnavailable`, `CoturnUnavailable` et `CallNegotiationFailureRateHigh`.
 
 Préparer le réseau privé et la stack :
 
@@ -335,3 +335,21 @@ Le test doit être réalisé en dehors d'un appel réel. Consigner la date, le t
 5. Valider un nouvel appel depuis deux réseaux distincts et vérifier `candidateType=relay` dans `getStats()`. Ne pas basculer TURN sur 443 : ce port reste réservé à Caddy.
 
 Les appels P2P déjà établis peuvent continuer pendant une panne TURN ; les nouveaux appels derrière des NAT restrictifs risquent d'échouer. Si la VM ou son IP est perdue, restaurer l'IP statique avant de modifier `TURN_URLS` côté API.
+
+
+### Runbook court : API indisponible
+
+1. Dans Prometheus, ouvrir `Status → Targets` et vérifier la cible `api`. Une cible `DOWN` indique que Prometheus ne joint plus `api:3000/metrics` ; cela peut venir de l'API ou du réseau Docker de supervision.
+2. Sur la VM applicative, vérifier l'état des services et les journaux :
+   ```bash
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml ps
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml logs --tail=200 api
+   ```
+3. Vérifier les dépendances PostgreSQL et Redis, puis la sonde de disponibilité dans les journaux / l'état du conteneur. Ne pas redémarrer PostgreSQL ni supprimer de volume pour traiter une simple panne API.
+4. Si l'API est bloquée et que les dépendances sont saines, recréer uniquement le service API :
+   ```bash
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml up -d --no-deps --force-recreate api
+   ```
+5. Vérifier que le conteneur redevient `healthy`, que la cible `api` repasse `UP` dans Prometheus et que `ApiUnavailable` disparaît. Si l'alerte persiste, vérifier que l'API est bien raccordée au réseau externe `chatisen-observability`.
+
+Ce redémarrage peut interrompre les connexions Socket.IO en cours ; les clients doivent se reconnecter. Les compteurs process-local de l'API repartent de zéro après redémarrage, tandis que les mesures de qualité persistées dans PostgreSQL restent disponibles.
