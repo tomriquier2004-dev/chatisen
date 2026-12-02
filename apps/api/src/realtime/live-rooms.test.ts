@@ -25,8 +25,18 @@ beforeAll(async () => {
   b = await startInstance(config, { db: testDb.db });
 });
 
-afterEach(() => {
-  for (const s of sockets.splice(0)) s.close();
+afterEach(async () => {
+  // Attend la déconnexion locale de chaque client avant de fermer les serveurs Socket.IO
+  // et leurs connexions Redis dans afterAll.
+  await Promise.all(sockets.splice(0).map((socket) => new Promise<void>((resolve) => {
+    if (!socket.connected) {
+      socket.close();
+      resolve();
+      return;
+    }
+    socket.once("disconnect", () => resolve());
+    socket.close();
+  })));
 });
 
 afterAll(async () => {
