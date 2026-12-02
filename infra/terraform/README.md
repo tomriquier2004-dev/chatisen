@@ -1,8 +1,10 @@
 # Terraform : ressources GCP de ChatISEN
 
-Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (statut « proposé »). Cette première version **reprend sans les modifier** les ressources créées à la main le 23 novembre 2026 ([ADR-0012](../../docs/adr/0012-deploiement-et-hebergement.md)) : VM `chatisen-prod`, IP `chatisen-ip`, règles `chatisen-web` et `chatisen-turn`, calendrier `arret-nuit-minuit`. Elle décrit aussi les règles `default-*` du réseau, le compte de service `chatisen-vm`, la règle `chatisen-ssh-iap` et l'API IAP (`network.tf`, `iam.tf`). Cloud SQL, la VM TURN, les rôles des comptes de service et le load balancer viendront dans des PR suivantes.
+Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (statut « proposé »). Cette première version **reprend sans les modifier** les ressources créées à la main le 23 novembre 2026 ([ADR-0012](../../docs/adr/0012-deploiement-et-hebergement.md)) : VM `chatisen-prod`, IP `chatisen-ip`, règles `chatisen-web` et `chatisen-turn`, calendrier `arret-nuit-minuit`. Elle décrit aussi les règles `default-*` du réseau, le compte de service `chatisen-vm`, la règle `chatisen-ssh-iap` et l'API IAP (`network.tf`, `iam.tf`). Elle crée l'instance Cloud SQL ([ADR-0017](../../docs/adr/0017-base-de-donnees-cloud-sql.md), `sql.tf`). La VM TURN, les rôles des comptes de service et le load balancer viendront dans des PR suivantes.
 
 **État (26/11/2026)** : `terraform plan` contre le projet affiche « 5 to import, 0 to add, 0 to change, 0 to destroy » ; `compute.tf` décrit les ressources existantes.
+
+**VM TURN (02/12/2026)** : `turn.tf` décrit la VM dédiée à coturn (`chatisen-turn`, `e2-small`, IP statique `chatisen-turn-ip`, étiquette `chatisen-turn`), ajoutée au code avant sa création. La règle `chatisen-turn` ne vise plus la VM web, et l'accès SSH par IAP couvre les deux étiquettes. `terraform output turn_external_ip` et `turn_internal_ip` donnent les adresses à reporter dans `infra/coturn/.env` (jamais dans le dépôt).
 
 ## Règles
 
@@ -20,6 +22,8 @@ Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (s
 | Projet de quota des identifiants, activation des APIs | `roles/serviceusage.serviceUsageAdmin` |
 | Créer et modifier les règles de pare-feu | `roles/compute.securityAdmin` |
 | Lire le compte de service de la VM (import) | `roles/iam.serviceAccountViewer` |
+| Créer Cloud SQL et son accès privé (`sql.tf`) | `roles/cloudsql.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` |
+| Donner un rôle au compte de la VM (`iam.tf`) | `roles/resourcemanager.projectIamAdmin` |
 | Se connecter par le tunnel IAP | `roles/iap.tunnelResourceAccessor`, `roles/compute.osLogin`, et `roles/iam.serviceAccountUser` sur le compte `chatisen-vm` |
 
 Ils sont accordés par un administrateur IAM du projet (console : IAM et administration, IAM, Accorder l'accès).
@@ -49,6 +53,27 @@ Ils sont accordés par un administrateur IAM du projet (console : IAM et adminis
 8. Rejouer `terraform plan` jusqu'à lire **`0 to add, 0 to change, 0 to destroy`** (hors imports), puis `No changes` après l'`apply`. C'est la preuve attendue (ADR-0018, « Ressources existantes importées, `terraform plan` sans changement »).
 9. `terraform apply` : avec des imports seuls, il n'écrit que l'état dans le bucket, rien sur GCP.
 10. Relire `git diff` : ni IP, ni identifiant de projet, ni `.tfstate`, ni `terraform.tfvars`.
+
+## Cloud SQL (`sql.tf`)
+
+- Instance `chatisen-pg`, PostgreSQL 16, `db-f1-micro`, zonale en `europe-west1-b`, **IP privée seulement** (accès privé aux services sur le réseau `default`), TLS avec certificat client obligatoire (`TRUSTED_CLIENT_CERTIFICATE_REQUIRED`), sauvegarde quotidienne à 02:00 UTC gardée 7 jours, `deletion_protection`.
+- Mot de passe de l'utilisateur `chatisen` : jamais dans un fichier. Il passe par la variable d'environnement `TF_VAR_db_password` ; c'est un attribut *write-only*, absent du plan et de l'état. Terraform l'exige à chaque `plan` et `apply` (sinon : « all of password_wo,password_wo_version must be specified »). Il n'est envoyé à GCP qu'à la création et quand `db_password_version` change : ensuite, une valeur quelconque suffit pour un `plan`. Pour le changer : nouvelle valeur et `db_password_version` + 1.
+  ```powershell
+  $env:TF_VAR_db_password = -join ((48..57 + 97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ })
+  ```
+  Le même mot de passe va ensuite dans le `.env` de la VM (`DATABASE_URL`), pas ailleurs.
+- Coût : l'instance est facturée tant qu'elle tourne, même sans trafic. Pour l'arrêter : `terraform apply -var="sql_activation_policy=NEVER"` ; pour la relancer, `ALWAYS`. Le stockage reste facturé à l'arrêt.
+- Connexion : uniquement par le [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/sql-proxy), qui s'authentifie avec le compte de service `chatisen-vm` (rôle `roles/cloudsql.client`, `iam.tf`) et chiffre la liaison avec un certificat client éphémère. Une connexion directe, même en TLS, est refusée grâce à `connector_enforcement = REQUIRED`. Mesuré le 2026-12-02 : avec `TRUSTED_CLIENT_CERTIFICATE_REQUIRED` seul, un `psql` direct sans certificat client depuis la VM était accepté (`select 1` → `1`) ; ne pas retirer ce réglage. Après application (2026-12-02) : test 1 → `timeout expired` (connect_timeout=10) ; test 2 via le proxy → `1`.
+- Vérifier depuis la VM (tunnel IAP) :
+  ```bash
+  # 1. Connexion directe sans certificat client : doit être refusée.
+  sudo docker run --rm -it postgres:16 psql "host=<IP_PRIVEE> user=chatisen dbname=chatisen sslmode=require connect_timeout=10" -c "select 1;"
+  # 2. Par le proxy : doit répondre 1.
+  sudo docker run -d --rm --name sql-proxy --network host gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.0-alpine@sha256:1fd2b7e39c188b925734232d2014479d00fd832fbe337d471d0c01d960b8de81 --private-ip <ID_PROJET>:europe-west1:chatisen-pg
+  sudo docker run --rm -it --network host postgres:16 psql "host=127.0.0.1 user=chatisen dbname=chatisen sslmode=disable" -c "select 1;"
+  sudo docker stop sql-proxy
+  ```
+  `<IP_PRIVEE>` : `terraform output sql_private_ip`. `sslmode=disable` ne concerne que le trajet local vers le proxy ; le proxy chiffre la liaison vers Cloud SQL.
 
 ## Vérifications
 

@@ -5,5 +5,7 @@
 # entrée HTML forgée ; correctif en x/net 0.62.0, pas encore repris par une version de Caddy (2.11.9 est la
 # dernière au 2026-11-25). Notre configuration n'interprète aucun HTML fourni par un client : Caddy sert des
 # fichiers statiques et relaie /api et /socket.io (ni directive « templates », ni « browse »).
-# Ajoutée le 2026-11-25, à revoir le 2026-12-02 : retirer dès qu'une version de Caddy corrige la faille.
+# Ajoutée le 2026-11-25. Revue du 2026-12-02 : Caddy 2.11.9 (publiée le 2026-11-05) reste la dernière version ; le
+# correctif (x/net 0.62.0) est dans la branche principale de Caddy mais dans aucune version publiée. Exception donc
+# prolongée, et à revoir le 2026-12-09 (soutenance le 2026-12-11) : retirer dès qu'une version de Caddy corrige la faille.
 CVE-2026-78661
