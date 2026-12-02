@@ -67,7 +67,7 @@ Ils sont accordés par un administrateur IAM du projet (console : IAM et adminis
   # 1. Connexion directe sans certificat client : doit être refusée.
   sudo docker run --rm -it postgres:16 psql "host=<IP_PRIVEE> user=chatisen dbname=chatisen sslmode=require" -c "select 1;"
   # 2. Par le proxy : doit répondre 1.
-  sudo docker run -d --rm --name sql-proxy --network host gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.1 --private-ip <ID_PROJET>:europe-west1:chatisen-pg
+  sudo docker run -d --rm --name sql-proxy --network host gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.0-alpine@sha256:1fd2b7e39c188b925734232d2014479d00fd832fbe337d471d0c01d960b8de81 --private-ip <ID_PROJET>:europe-west1:chatisen-pg
   sudo docker run --rm -it --network host postgres:16 psql "host=127.0.0.1 user=chatisen dbname=chatisen sslmode=disable" -c "select 1;"
   sudo docker stop sql-proxy
   ```
