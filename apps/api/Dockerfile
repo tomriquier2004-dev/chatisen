@@ -35,6 +35,12 @@ RUN --mount=type=cache,target=/pnpm/store \
 # --- Exécution : image Node nue, sans npm ni pnpm, exécutée sans privilèges --------------------------
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production
+# Correctifs de sécurité Debian publiés depuis la construction de l'image de base : le scan Trivy bloque les
+# failles HIGH qui ont un correctif (issue #177). Limite : la construction dépend de l'état des dépôts Debian,
+# jusqu'à ce que Dependabot propose un condensat de base à jour.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 # Ni npm ni corepack à l'exécution : seul « node » sert. Leurs dépendances embarquées (brace-expansion,
 # pacote, picomatch…) font échouer le scan Trivy sans jamais être utilisées par l'API.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
