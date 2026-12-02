@@ -61,7 +61,7 @@ Ils sont accordés par un administrateur IAM du projet (console : IAM et adminis
   ```
   Le même mot de passe va ensuite dans le `.env` de la VM (`DATABASE_URL`), pas ailleurs.
 - Coût : l'instance est facturée tant qu'elle tourne, même sans trafic. Pour l'arrêter : `terraform apply -var="sql_activation_policy=NEVER"` ; pour la relancer, `ALWAYS`. Le stockage reste facturé à l'arrêt.
-- Connexion : uniquement par le [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/sql-proxy), qui s'authentifie avec le compte de service `chatisen-vm` (rôle `roles/cloudsql.client`, `iam.tf`) et chiffre la liaison avec un certificat client éphémère. Une connexion directe, même en TLS, est refusée.
+- Connexion : uniquement par le [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/sql-proxy), qui s'authentifie avec le compte de service `chatisen-vm` (rôle `roles/cloudsql.client`, `iam.tf`) et chiffre la liaison avec un certificat client éphémère. Une connexion directe, même en TLS, doit être refusée grâce à `connector_enforcement = REQUIRED` (à prouver avec le test 1 ci-dessous). Mesuré le 2026-12-02 : avec `TRUSTED_CLIENT_CERTIFICATE_REQUIRED` seul, un `psql` direct sans certificat client depuis la VM était accepté (`select 1` → `1`) ; ne pas retirer ce réglage.
 - Vérifier depuis la VM (tunnel IAP) :
   ```bash
   # 1. Connexion directe sans certificat client : doit être refusée.
