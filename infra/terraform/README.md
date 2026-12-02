@@ -62,7 +62,7 @@ Ils sont accordés par un administrateur IAM du projet (console : IAM et adminis
   $env:TF_VAR_db_password = -join ((48..57 + 97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ })
   ```
   Le même mot de passe va ensuite dans le `.env` de la VM (`DATABASE_URL`), pas ailleurs.
-- Coût : l'instance est facturée tant qu'elle tourne, même sans trafic. Pour l'arrêter : `terraform apply -var="sql_activation_policy=NEVER"` ; pour la relancer, `ALWAYS`. Le stockage reste facturé à l'arrêt.
+- Coût : l'instance est facturée tant qu'elle tourne, même sans trafic. Pour l'arrêter : `terraform apply -var="sql_activation_policy=NEVER"` ; pour la relancer, `ALWAYS`. Le stockage reste facturé à l'arrêt. **Depuis le 2026-12-02, c'est la base de production : l'arrêter coupe le site.**
 - Connexion : uniquement par le [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/sql-proxy), qui s'authentifie avec le compte de service `chatisen-vm` (rôle `roles/cloudsql.client`, `iam.tf`) et chiffre la liaison avec un certificat client éphémère. Une connexion directe, même en TLS, est refusée grâce à `connector_enforcement = REQUIRED`. Mesuré le 2026-12-02 : avec `TRUSTED_CLIENT_CERTIFICATE_REQUIRED` seul, un `psql` direct sans certificat client depuis la VM était accepté (`select 1` → `1`) ; ne pas retirer ce réglage. Après application (2026-12-02) : test 1 → `timeout expired` (connect_timeout=10) ; test 2 via le proxy → `1`.
 - Vérifier depuis la VM (tunnel IAP) :
   ```bash
