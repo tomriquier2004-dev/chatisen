@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.6.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.5.0...v0.6.0) (2026-12-02)
+
+
+### Fonctionnalités
+
+* **infra:** add a Compose override to run the API on Cloud SQL ([#180](https://github.com/tomriquier2004-dev/chatisen/issues/180)) ([1281c92](https://github.com/tomriquier2004-dev/chatisen/commit/1281c92d77d8c5a63fd915ace9a4ff4ada086ef0))
+* **infra:** add Cloud SQL instance with private IP ([#175](https://github.com/tomriquier2004-dev/chatisen/issues/175)) ([836067a](https://github.com/tomriquier2004-dev/chatisen/commit/836067ae5df24208a22df8cde5f4c1b0a1e78abc))
+* **infra:** add Terraform skeleton importing existing GCP resources ([#161](https://github.com/tomriquier2004-dev/chatisen/issues/161)) ([64a3be8](https://github.com/tomriquier2004-dev/chatisen/commit/64a3be876b9634a456f9c6ef51125793575232a9))
+* **infra:** describe the dedicated coturn VM in Terraform ([#186](https://github.com/tomriquier2004-dev/chatisen/issues/186)) ([bb1a3bf](https://github.com/tomriquier2004-dev/chatisen/commit/bb1a3bf45c5487fe52f3ed5d913014a5459451e4))
+* **infra:** link the API to the observability network on the VM ([#167](https://github.com/tomriquier2004-dev/chatisen/issues/167)) ([2605a70](https://github.com/tomriquier2004-dev/chatisen/commit/2605a70c7918acd076b29af6f0d6289f65fc4613))
+* **infra:** manage default firewall rules, IAP SSH and the VM service account ([#171](https://github.com/tomriquier2004-dev/chatisen/issues/171)) ([36a3f5a](https://github.com/tomriquier2004-dev/chatisen/commit/36a3f5a25d6189a0cd5acdc9868b3f0b5c898cfa))
+
+
+### Corrections
+
+* **ci:** exempt Dependabot PRs from PR hygiene by author instead of actor ([#139](https://github.com/tomriquier2004-dev/chatisen/issues/139)) ([ad70134](https://github.com/tomriquier2004-dev/chatisen/commit/ad7013422681ea8c9ee67077a9a508c9d48f85e1)), closes [#138](https://github.com/tomriquier2004-dev/chatisen/issues/138)
+* **infra:** apply security updates to the api, web and backup images ([#178](https://github.com/tomriquier2004-dev/chatisen/issues/178)) ([7491c1d](https://github.com/tomriquier2004-dev/chatisen/commit/7491c1dccc21364f3277536c74bcbba5586d9181))
+* **infra:** pass the TURN secret and URLs to the API in the production Compose ([#159](https://github.com/tomriquier2004-dev/chatisen/issues/159)) ([5abdda2](https://github.com/tomriquier2004-dev/chatisen/commit/5abdda23dd9acdc95e2bc79b8a733b2ec3c0548a))
+
+
+### Documentation
+
+* **adr:** record that the J1 images are published and public ([#155](https://github.com/tomriquier2004-dev/chatisen/issues/155)) ([86a314f](https://github.com/tomriquier2004-dev/chatisen/commit/86a314f348e7109551f6ca263693fc08c472aabf))
+* **architecture:** complete the architecture document requested by the supervisor ([#173](https://github.com/tomriquier2004-dev/chatisen/issues/173)) ([84ce24e](https://github.com/tomriquier2004-dev/chatisen/commit/84ce24e48d131c67a53826ee50bfcf0b5fceef31))
+* **architecture:** record Cloud NAT as the outbound path in the validated target view ([#145](https://github.com/tomriquier2004-dev/chatisen/issues/145)) ([198bcd6](https://github.com/tomriquier2004-dev/chatisen/commit/198bcd659b3f92a4e9daf7a6856daf2fde2e997d))
+* **deliverables:** set status to in progress where evidence exists ([#157](https://github.com/tomriquier2004-dev/chatisen/issues/157)) ([df6b30c](https://github.com/tomriquier2004-dev/chatisen/commit/df6b30c708b8bfa3f297dde47360c5d513c4e666))
+* **reports:** inventory the GCP resources created by hand ([#165](https://github.com/tomriquier2004-dev/chatisen/issues/165)) ([51feb0b](https://github.com/tomriquier2004-dev/chatisen/commit/51feb0b21f03da9ea69bd33f0bf00b742816ee91))
+* **reports:** record the J1 deployment proofs and update ADR-0022 and the supervisor notes ([#163](https://github.com/tomriquier2004-dev/chatisen/issues/163)) ([590b06d](https://github.com/tomriquier2004-dev/chatisen/commit/590b06d94c5d8c38ce7242cb912ea7683e5c375d))
+* **reports:** record the SSH via IAP, closed ports and rollback proofs ([#169](https://github.com/tomriquier2004-dev/chatisen/issues/169)) ([d7a8430](https://github.com/tomriquier2004-dev/chatisen/commit/d7a84305bd0ddf1e7d4966e2dd1dfced96bb610f))
+
 ## [0.5.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.4.0...v0.5.0) (2026-11-26)
 
 
