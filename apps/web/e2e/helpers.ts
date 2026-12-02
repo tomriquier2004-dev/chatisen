@@ -10,7 +10,7 @@ export interface TestUser {
 /** Compte jetable au nom unique (les scénarios partagent la même base). */
 export function newUser(prefix: string): TestUser {
   const id = randomUUID().slice(0, 8);
-  return { username: `${prefix}_${id}`, displayName: `${prefix[0]!.toUpperCase()}${prefix.slice(1)} ${id}`, password: `pw-${randomUUID()}` };
+  return { username: `${prefix}_${id}`, displayName: `${prefix[0]!.toUpperCase()}${prefix.slice(1)} ${id}`, password: `Pw-${randomUUID()}` };
 }
 
 /** Ouvre un navigateur isolé (cookies et stockage propres), comme une seconde personne. */
@@ -25,7 +25,7 @@ export async function register(page: Page, user: TestUser): Promise<void> {
   await page.getByLabel("Nom d'utilisateur").fill(user.username);
   await page.getByLabel("Adresse e-mail").fill(`${user.username}@example.test`);
   await page.getByLabel("Nom affiché").fill(user.displayName);
-  await page.getByLabel("Mot de passe").fill(user.password);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByRole("button", { name: "+ Créer une conversation" })).toBeVisible();
 }
@@ -33,7 +33,7 @@ export async function register(page: Page, user: TestUser): Promise<void> {
 export async function login(page: Page, user: TestUser): Promise<void> {
   await page.goto("/");
   await page.getByLabel("Nom d'utilisateur").fill(user.username);
-  await page.getByLabel("Mot de passe").fill(user.password);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page.getByRole("button", { name: "+ Créer une conversation" })).toBeVisible();
 }

@@ -957,7 +957,7 @@ Le modèle de menaces détaillé (STRIDE) et les exigences `SEC-xx` sont dans le
 | Menace | Protection prévue | Limite assumée |
 | --- | --- | --- |
 | Interception réseau | TLS partout (Caddy) ; WSS ; média chiffré **DTLS-SRTP** (imposé par WebRTC) | Le relais TURN voit les métadonnées (IP, volume), pas le contenu |
-| Vol de mot de passe | Argon2id ; rate limiting sur `/auth/*` (`@fastify/rate-limit`, compteurs dans Redis) | Pas de MFA dans le périmètre Core |
+| Vol de mot de passe | Argon2id ; rate limiting sur `/auth/*` (`@fastify/rate-limit`, compteurs dans Redis) ; règles de composition à l'inscription (12 caractères, 4 classes) | Pas de MFA dans le périmètre Core ; pas de liste de mots de passe compromis ; les comptes créés avant les règles gardent leur mot de passe |
 | Usurpation par connexion externe | Connexion Microsoft : PKCE, `state` en cookie signé, `nonce`, validation complète du jeton ID ; identité `tid:oid` ; pas de liaison sur une adresse non vérifiée (ADR-0020) | Dépendance à Microsoft pour les comptes sans mot de passe ; secret client à renouveler avant expiration |
 | Vol de session | Access token court en mémoire ; refresh token en cookie `httpOnly` avec rotation et détection de réutilisation | Un XSS peut encore utiliser le token tant que la page est ouverte |
 | Accès à une conversation d'autrui (IDOR) | Vérification d'appartenance **côté serveur** sur chaque route et chaque événement ; rooms choisies par le serveur et mises à jour en direct quand un membre est ajouté ou retiré (§ 5.3) | Si Redis perd un `socketsLeave`, un membre retiré peut encore recevoir des messages jusqu'à l'expiration de son access token (15 min max) |

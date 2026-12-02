@@ -1,7 +1,8 @@
 import { Value } from "@sinclair/typebox/value";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AuthResponse, ErrorResponse } from "@chatisen/shared";
+import { AuthResponse, ErrorResponse, PASSWORD_POLICY_MESSAGE } from "@chatisen/shared";
 import { createTestApp, refreshCookieOf, registerUser, type TestApp } from "../../test/app";
+import { hashPassword } from "./passwords";
 import { hashRefreshToken, TokenService } from "./tokens";
 
 let t: TestApp;
@@ -22,7 +23,7 @@ describe("POST /auth/register", () => {
     const res = await t.app.inject({
       method: "POST",
       url: "/api/v1/auth/register",
-      payload: { username: "alice_reg", email: "alice.reg@example.test", password: "correct horse", displayName: "Alice" },
+      payload: { username: "alice_reg", email: "alice.reg@example.test", password: "Correct-horse-42", displayName: "Alice" },
     });
     expect(res.statusCode).toBe(201);
     expect(Value.Check(AuthResponse, res.json())).toBe(true);
@@ -39,7 +40,7 @@ describe("POST /auth/register", () => {
     const res = await t.app.inject({
       method: "POST",
       url: "/api/v1/auth/register",
-      payload: { username: "ALICE_REG", email: "other@example.test", password: "correct horse", displayName: "A" },
+      payload: { username: "ALICE_REG", email: "other@example.test", password: "Correct-horse-42", displayName: "A" },
     });
     expect(res.statusCode).toBe(409);
     expect(res.json().error.code).toBe("USERNAME_TAKEN");
@@ -49,7 +50,7 @@ describe("POST /auth/register", () => {
     const res = await t.app.inject({
       method: "POST",
       url: "/api/v1/auth/register",
-      payload: { username: "someone_else", email: "Alice.Reg@example.test", password: "correct horse", displayName: "A" },
+      payload: { username: "someone_else", email: "Alice.Reg@example.test", password: "Correct-horse-42", displayName: "A" },
     });
     expect(res.statusCode).toBe(409);
     expect(res.json().error.code).toBe("EMAIL_TAKEN");
@@ -65,9 +66,58 @@ describe("POST /auth/register", () => {
     expect(Value.Check(ErrorResponse, res.json())).toBe(true);
     expect(res.json().error.code).toBe("VALIDATION_FAILED");
   });
+
+  // Une règle manquante à la fois : chaque mot de passe ne viole qu'une seule règle.
+  it.each([
+    ["trop court", "Court-1a"],
+    ["sans minuscule", "MOT-DE-PASSE-42"],
+    ["sans majuscule", "mot-de-passe-42"],
+    ["sans chiffre", "Mot-de-passe-long"],
+    ["sans caractère spécial", "MotDePasse2026"],
+  ])("refuse un mot de passe %s, avec un message clair", async (_case, password) => {
+    const res = await t.app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      payload: { username: "weak_pw", email: "weak.pw@example.test", password, displayName: "W" },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toMatchObject({ code: "VALIDATION_FAILED", message: PASSWORD_POLICY_MESSAGE });
+    const created = await t.testDb.db.selectFrom("users").select("id").where("username", "=", "weak_pw").executeTakeFirst();
+    expect(created).toBeUndefined();
+  });
+
+  it("accepte une espace ou une lettre accentuée comme caractère spécial", async () => {
+    for (const [i, password] of ["Mot de passe 42", "Motdepassé2026"].entries()) {
+      const res = await t.app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        payload: { username: `special_${i}`, email: `special.${i}@example.test`, password, displayName: "S" },
+      });
+      expect(res.statusCode).toBe(201);
+    }
+  });
 });
 
 describe("POST /auth/login", () => {
+  it("connecte un compte créé avant les règles de mot de passe", async () => {
+    // Les règles ne s'appliquent qu'aux nouveaux mots de passe : un ancien compte reste utilisable.
+    await t.testDb.db
+      .insertInto("users")
+      .values({
+        username: "legacy_pw",
+        email: "legacy.pw@example.test",
+        password_hash: await hashPassword("ancien"),
+        display_name: "Legacy",
+      })
+      .execute();
+    const res = await t.app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      payload: { username: "legacy_pw", password: "ancien" },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+
   it("connecte avec le bon mot de passe", async () => {
     const u = await registerUser(t.app, "login");
     const res = await t.app.inject({

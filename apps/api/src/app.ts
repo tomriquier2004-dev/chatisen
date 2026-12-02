@@ -6,6 +6,8 @@ import {
   ErrorResponse,
   HealthLiveResponse,
   HealthReadyResponse,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_POLICY_MESSAGE,
   type ErrorCode,
 } from "@chatisen/shared";
 import cookie from "@fastify/cookie";
@@ -52,6 +54,12 @@ function errorBody(code: ErrorCode, message: string, requestId: string): ErrorRe
 }
 
 /** Correspondance statut HTTP → code d'erreur (architecture § 5.1, issue #60). */
+/** Échec d'une règle de composition ou de longueur minimale d'un nouveau mot de passe (le schéma de login n'en a pas). */
+function isPasswordPolicyError(v: { instancePath?: string; keyword: string; params: Record<string, unknown> }): boolean {
+  if (v.instancePath !== "/password") return false;
+  return v.keyword === "pattern" || (v.keyword === "minLength" && v.params.limit === PASSWORD_MIN_LENGTH);
+}
+
 export function codeForStatus(status: number): { code: ErrorCode; message: string } {
   switch (status) {
     case 401:
@@ -96,7 +104,9 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
       return reply.code(error.statusCode).send(errorBody(error.code, error.message, request.id));
     }
     if (error.validation) {
-      return reply.code(400).send(errorBody("VALIDATION_FAILED", error.message, request.id));
+      // Règles du mot de passe : une phrase claire plutôt que l'expression régulière du schéma.
+      const message = error.validation.some(isPasswordPolicyError) ? PASSWORD_POLICY_MESSAGE : error.message;
+      return reply.code(400).send(errorBody("VALIDATION_FAILED", message, request.id));
     }
     const status = error.statusCode ?? 500;
     if (status >= 500) {

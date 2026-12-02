@@ -52,7 +52,7 @@ export interface RegisteredUser extends AuthResponse {
 /** Inscrit un utilisateur au nom unique et renvoie ses tokens. */
 export async function registerUser(app: FastifyInstance, prefix = "user"): Promise<RegisteredUser> {
   const suffix = randomUUID().slice(0, 8);
-  const password = `pw-${randomUUID()}`;
+  const password = `Pw-${randomUUID()}`;
   const res = await app.inject({
     method: "POST",
     url: "/api/v1/auth/register",

@@ -59,7 +59,7 @@ describe("POST /auth/register", () => {
         method: "POST",
         url: "/api/v1/auth/register",
         remoteAddress: address,
-        payload: { username: `u_${s}`, email: `${s}@example.test`, password: "correct horse", displayName: "U" },
+        payload: { username: `u_${s}`, email: `${s}@example.test`, password: "Correct-horse-42", displayName: "U" },
       });
     };
     for (let i = 0; i < RATE_RULES.registerPerIp.limit; i++) expect((await register()).statusCode).toBe(201);
@@ -74,7 +74,7 @@ describe("GET /users?query=", () => {
       method: "POST",
       url: "/api/v1/auth/register",
       remoteAddress: ip(),
-      payload: { username: `searcher_${randomUUID().slice(0, 6)}`, email: `${randomUUID()}@example.test`, password: "correct horse", displayName: "S" },
+      payload: { username: `searcher_${randomUUID().slice(0, 6)}`, email: `${randomUUID()}@example.test`, password: "Correct-horse-42", displayName: "S" },
     });
     const token = res.json().accessToken as string;
     const search = () =>

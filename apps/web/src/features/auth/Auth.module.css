@@ -105,6 +105,42 @@
   color: var(--color-text-secondary);
 }
 
+/* Règles du mot de passe : texte secondaire (contraste AA) ; seule l'icône passe au vert une fois la règle respectée. */
+.rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ruleIcon {
+  width: 1em;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.ruleOk .ruleIcon {
+  color: var(--color-status-success);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .fieldError,
 .formError {
   margin: 0;
