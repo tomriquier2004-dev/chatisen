@@ -57,7 +57,7 @@ Conséquence pratique : un test de charge depuis une seule IP bute sur ces limit
 
 ## 6. Données créées par les tests
 
-Des comptes de test `infratest_*` ont été créés en production par ces tests (dont un avec le mot de passe faible ci-dessus). **Ils sont à supprimer** (suppression non faite : action destructive en production, à valider).
+Des comptes de test `infratest_*` ont été créés en production par ces tests (dont un avec le mot de passe faible ci-dessus). Ils ont été **supprimés le jour même** avec l'accord de Sha, avec les comptes du test de charge (voir [`charge-k6-2026-12-02.md`](charge-k6-2026-12-02.md)).
 
 ## Points à traiter, par ordre
 
@@ -66,4 +66,4 @@ Des comptes de test `infratest_*` ont été créés en production par ces tests 
 3. En-têtes `Content-Security-Policy`, `X-Frame-Options`, HSTS plus long.
 4. Réponse 413 pour les corps trop gros (limite à tester au niveau de Caddy).
 5. Mettre à jour `engine.io-client` quand une version corrigée existe (`ws`).
-6. Supprimer les comptes `infratest_*`.
+6. ~~Supprimer les comptes `infratest_*`~~ : fait.
