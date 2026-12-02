@@ -63,7 +63,9 @@ Des comptes de test `infratest_*` ont été créés en production par ces tests 
 
 1. Politique de mot de passe (liste de mots courants ou longueur de 12) : décision du back.
 2. Mises à jour de sécurité de la VM TURN et `unattended-upgrades`.
-3. En-têtes `Content-Security-Policy`, `X-Frame-Options`, HSTS plus long.
-4. Réponse 413 pour les corps trop gros (limite à tester au niveau de Caddy).
+3. ~~En-têtes `Content-Security-Policy`, `X-Frame-Options`, HSTS plus long~~ : corrigé dans `infra/caddy/Caddyfile` (issue #205) ; `Permissions-Policy` reste absent.
+4. ~~Réponse 413 pour les corps trop gros~~ : limite de 64 Ko sur `/api/*` dans Caddy (issue #205).
+
+> **Vérification des points 3 et 4** (2026-12-02, en local, hors production) : Caddy 2.11.9 en conteneur avec le build du client et une fausse API. Les en-têtes sont renvoyés ; un corps de 1 Ko passe (200), un corps de 2 Mo reçoit 413 (en `Content-Length` comme en chunked) ; le client se charge, change de thème et affiche les règles du mot de passe sans violation CSP, alors qu'un script en ligne, un style en ligne et un appel vers un autre domaine sont bloqués. **Limites** : testé en HTTP (HSTS ignoré par le navigateur dans ce cas), avec une fausse API (ni WebSocket réel, ni appel audio/vidéo, ni connexion Microsoft exercés) ; à reconstater en production après déploiement.
 5. Mettre à jour `engine.io-client` quand une version corrigée existe (`ws`).
 6. ~~Supprimer les comptes `infratest_*`~~ : fait.
