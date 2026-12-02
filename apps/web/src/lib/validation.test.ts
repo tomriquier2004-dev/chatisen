@@ -5,7 +5,7 @@ import { fieldErrors } from "./validation";
 const messages = {
   username: "nom invalide",
   email: "adresse invalide",
-  password: "mot de passe trop court",
+  password: "mot de passe trop faible",
   displayName: "nom affiché invalide",
 };
 
@@ -14,7 +14,7 @@ describe("fieldErrors", () => {
     expect(
       fieldErrors(
         RegisterRequest,
-        { username: "alice_1", email: "alice@example.test", password: "correct horse", displayName: "Alice" },
+        { username: "alice_1", email: "alice@example.test", password: "Correct-horse-42", displayName: "Alice" },
         messages,
       ),
     ).toEqual({});
@@ -33,6 +33,16 @@ describe("fieldErrors", () => {
         { username: "alice", email: "alice@example.test", password: "court", displayName: "Alice" },
         messages,
       ),
-    ).toEqual({ password: "mot de passe trop court" });
+    ).toEqual({ password: "mot de passe trop faible" });
+  });
+
+  it("signale un mot de passe assez long mais sans majuscule ni caractère spécial", () => {
+    expect(
+      fieldErrors(
+        RegisterRequest,
+        { username: "alice", email: "alice@example.test", password: "motdepasse2026", displayName: "Alice" },
+        messages,
+      ),
+    ).toEqual({ password: "mot de passe trop faible" });
   });
 });

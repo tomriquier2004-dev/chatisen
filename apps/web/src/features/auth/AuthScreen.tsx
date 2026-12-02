@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import type { InputHTMLAttributes } from "preact";
-import { LoginRequest, RegisterRequest } from "@chatisen/shared";
+import type { ComponentChildren, InputHTMLAttributes } from "preact";
+import { LoginRequest, PASSWORD_POLICY_MESSAGE, PASSWORD_RULES, passwordChecks, RegisterRequest } from "@chatisen/shared";
 import { api } from "../../app/services";
 import { ApiError } from "../../lib/errors";
 import { fieldErrors } from "../../lib/validation";
@@ -14,7 +14,7 @@ const REGISTER_FIELDS = {
   username: "3 à 32 caractères : lettres, chiffres, « _ », « . » ou « - ».",
   email: "Adresse e-mail invalide.",
   displayName: "Entre 1 et 64 caractères.",
-  password: "8 caractères minimum (128 maximum).",
+  password: PASSWORD_POLICY_MESSAGE,
 };
 
 /** Erreurs de l'API rattachées à un champ du formulaire d'inscription. */
@@ -164,7 +164,9 @@ function RegisterForm() {
       <Field id="reg-username" label="Nom d'utilisateur" autocomplete="username" value={values.username} onInput={set("username")} error={errors.username} hint={REGISTER_FIELDS.username} />
       <Field id="reg-email" label="Adresse e-mail" type="email" autocomplete="email" value={values.email} onInput={set("email")} error={errors.email} />
       <Field id="reg-display" label="Nom affiché" autocomplete="nickname" value={values.displayName} onInput={set("displayName")} error={errors.displayName} />
-      <Field id="reg-password" label="Mot de passe" type="password" autocomplete="new-password" value={values.password} onInput={set("password")} error={errors.password} hint={REGISTER_FIELDS.password} />
+      <Field id="reg-password" label="Mot de passe" type="password" autocomplete="new-password" value={values.password} onInput={set("password")} error={errors.password} describedBy="reg-password-rules">
+        <PasswordRules id="reg-password-rules" password={values.password} />
+      </Field>
       <FormError message={error} />
       <button class={styles.primary} type="submit" disabled={busy}>
         {busy ? "Création…" : "Créer mon compte"}
@@ -182,11 +184,14 @@ interface FieldProps {
   autocomplete?: "username" | "current-password" | "new-password" | "email" | "nickname";
   error?: string | undefined;
   hint?: string;
+  /** Élément supplémentaire qui décrit le champ (ex. les règles du mot de passe). */
+  describedBy?: string;
+  children?: ComponentChildren;
 }
 
 /** Champ étiqueté ; l'erreur et l'aide sont reliées au champ pour les lecteurs d'écran. */
-function Field({ id, label, value, onInput, type = "text", autocomplete, error, hint }: FieldProps) {
-  const describedBy = [error ? `${id}-error` : null, hint && !error ? `${id}-hint` : null].filter(Boolean).join(" ");
+function Field({ id, label, value, onInput, type = "text", autocomplete, error, hint, describedBy: extra, children }: FieldProps) {
+  const describedBy = [error ? `${id}-error` : null, hint && !error ? `${id}-hint` : null, extra ?? null].filter(Boolean).join(" ");
   // Les types de Preact distinguent chaque valeur de `type` ; un seul objet d'attributs garde le composant simple.
   const inputProps = {
     id,
@@ -213,7 +218,32 @@ function Field({ id, label, value, onInput, type = "text", autocomplete, error, 
           {hint}
         </p>
       ) : null}
+      {children}
     </div>
+  );
+}
+
+/**
+ * Règles du mot de passe, cochées au fil de la saisie (mêmes règles que l'API, `@chatisen/shared`).
+ * L'état est aussi donné en texte (« respecté » / « manquant ») : la couleur et l'icône seules ne suffisent pas.
+ */
+function PasswordRules({ id, password }: { id: string; password: string }) {
+  const checks = passwordChecks(password);
+  return (
+    <ul id={id} class={styles.rules} aria-label="Règles du mot de passe">
+      {PASSWORD_RULES.map((rule) => {
+        const ok = checks[rule.id];
+        return (
+          <li key={rule.id} class={ok ? `${styles.rule} ${styles.ruleOk}` : styles.rule} data-ok={ok}>
+            <span class={styles.ruleIcon} aria-hidden="true">
+              {ok ? "✓" : "○"}
+            </span>
+            {rule.label}
+            <span class={styles.visuallyHidden}>{ok ? " : respecté" : " : manquant"}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
