@@ -15,3 +15,7 @@ docker run --rm -v "${PWD}/infra/loadtest:/s" grafana/k6 run -e USERS=40 -e BASE
 - Le test crée des comptes `k6u_*` et des messages en production : à supprimer ensuite.
 
 **État : exécuté deux fois le 2026-12-02** ; résultats, limites et suites dans [`docs/reports/charge-k6-2026-12-02.md`](../../docs/reports/charge-k6-2026-12-02.md).
+
+## Profil réaliste
+
+[`realiste.js`](realiste.js) : une classe de 40 connectés (message toutes les 15 à 25 s, liste des conversations toutes les 5 s). Avec `-e REUSE=1`, il réutilise les comptes déjà créés et les connecte un par un, ce qui permet de le lancer **avec la limitation de débit active**. Les comptes sont `k6r_<RUN_ID>_<n>`, mot de passe `K6-<RUN_ID>-pw-<n>`.
