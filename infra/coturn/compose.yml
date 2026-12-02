@@ -22,12 +22,15 @@ services:
     secrets:
       - turn_shared_secret
     tmpfs:
-      - /run/coturn:rw,noexec,nosuid,size=1m
+      # L'image exécute coturn en utilisateur « nobody » (65534) : sans uid/gid, le tmpfs appartient à root et
+      # l'entrypoint ne peut pas y écrire sa configuration.
+      - /run/coturn:rw,noexec,nosuid,size=1m,uid=65534,gid=65534,mode=0700
     volumes:
       - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
       - ./entrypoint.sh:/etc/coturn/entrypoint.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:9641/metrics >/dev/null"]
+      # L'image ne contient ni wget ni curl : test de connexion TCP avec bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9641"]
       interval: 30s
       timeout: 5s
       retries: 3
