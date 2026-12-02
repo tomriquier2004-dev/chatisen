@@ -25,7 +25,7 @@ export async function register(page: Page, user: TestUser): Promise<void> {
   await page.getByLabel("Nom d'utilisateur").fill(user.username);
   await page.getByLabel("Adresse e-mail").fill(`${user.username}@example.test`);
   await page.getByLabel("Nom affiché").fill(user.displayName);
-  await page.getByLabel("Mot de passe").fill(user.password);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByRole("button", { name: "+ Créer une conversation" })).toBeVisible();
 }
@@ -33,7 +33,7 @@ export async function register(page: Page, user: TestUser): Promise<void> {
 export async function login(page: Page, user: TestUser): Promise<void> {
   await page.goto("/");
   await page.getByLabel("Nom d'utilisateur").fill(user.username);
-  await page.getByLabel("Mot de passe").fill(user.password);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page.getByRole("button", { name: "+ Créer une conversation" })).toBeVisible();
 }
