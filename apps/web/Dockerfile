@@ -24,4 +24,7 @@ COPY apps/web apps/web
 RUN pnpm --filter @chatisen/web build
 
 FROM ${CADDY_IMAGE} AS runtime
+# Correctifs de sécurité Alpine publiés depuis la construction de l'image de base (OpenSSL) : le scan Trivy
+# bloque les failles HIGH qui ont un correctif (issue #177).
+RUN apk upgrade --no-cache
 COPY --from=build /repo/apps/web/dist /srv/web
