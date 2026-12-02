@@ -37,6 +37,10 @@
 - **Inchangé** : Redis reste sur la VM (rien de durable, ADR-0006) ; le développement local et la CI gardent un PostgreSQL jetable (Compose, services de la CI) : Cloud SQL ne sert qu'en déploiement. Le code ne change pas, seule `DATABASE_URL` change.
 - **J1 (27 novembre)** : si l'instance n'est pas créée et validée d'ici là, J1 garde le PostgreSQL du Compose et la bascule se fait ensuite par `pg_dump` / `pg_restore`, hors d'une répétition de démo.
 
+## Mise en œuvre (2026-12-02)
+
+Instance `chatisen-pg` créée par Terraform (PR #175), API branchée par le Cloud SQL Auth Proxy (PR #180, `compose.cloudsql.yml`) ; la production tourne sur Cloud SQL, le PostgreSQL local restant démarré comme filet de sécurité. Mesures de charge avec cette configuration : [`charge-k6-2026-12-02.md`](../reports/charge-k6-2026-12-02.md) (le pool de 10 connexions de l'API est le goulot probable).
+
 ## Conséquences
 
 ### Coût estimé (à vérifier)
