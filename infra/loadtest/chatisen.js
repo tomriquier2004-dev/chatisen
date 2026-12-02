@@ -1,4 +1,4 @@
-// Test de charge ChatISEN (issue #24) : lecture REST puis messagerie Socket.IO, avec montée en charge par paliers.
+// Test de charge ChatISEN (issue #24) : lectures REST par paliers, connexions (Argon2id) à part, puis messagerie Socket.IO.
 // Le générateur tourne HORS de l'hôte testé (voir infra/loadtest/README.md).
 //   k6 run -e BASE_URL=https://dc-ops.isen.fedyna.fr -e USERS=40 infra/loadtest/chatisen.js
 import http from "k6/http";
@@ -19,23 +19,19 @@ const acked = new Counter("chat_messages_acked");
 const delivered = new Counter("chat_messages_delivered");
 const wsFailed = new Rate("chat_ws_failed");
 
-const full = {
-  rest_read: {
-    executor: "ramping-arrival-rate", startRate: 5, timeUnit: "1s", preAllocatedVUs: 50, maxVUs: 500,
-    stages: [
-      { target: 20, duration: "45s" }, { target: 50, duration: "45s" }, { target: 100, duration: "45s" },
-      { target: 150, duration: "45s" }, { target: 200, duration: "45s" }, { target: 300, duration: "45s" },
-    ],
-    exec: "restRead", startTime: "0s",
-  },
-  chat: {
-    executor: "ramping-vus", startVUs: 0, exec: "chat", startTime: "5m",
-    stages: [
-      { target: 10, duration: "45s" }, { target: 30, duration: "45s" }, { target: 60, duration: "45s" },
-      { target: 100, duration: "45s" }, { target: 150, duration: "45s" }, { target: 0, duration: "15s" },
-    ],
-  },
-};
+const STEPS = [20, 50, 100, 150, 200, 300]; // itérations par seconde, 3 requêtes chacune
+const full = {};
+STEPS.forEach((rate, k) => {
+  full[`r${rate}`] = {
+    executor: "constant-arrival-rate", rate, timeUnit: "1s", duration: "40s", preAllocatedVUs: 60, maxVUs: 400,
+    exec: "restRead", startTime: `${k * 40}s`, tags: { step: String(rate) },
+  };
+});
+// Connexions (Argon2id) mesurées à part, après les lectures.
+full.login = { executor: "ramping-arrival-rate", startRate: 2, timeUnit: "1s", preAllocatedVUs: 30, maxVUs: 200, startTime: "270s", exec: "login",
+  stages: [{ target: 10, duration: "30s" }, { target: 20, duration: "30s" }, { target: 40, duration: "30s" }] };
+// Messagerie : 100 clients, une fois les files vidées.
+full.chat = { executor: "constant-vus", vus: 100, duration: "60s", exec: "chat", startTime: "400s" };
 const smoke = {
   rest_read: { executor: "constant-arrival-rate", rate: 5, timeUnit: "1s", duration: "20s", preAllocatedVUs: 5, exec: "restRead" },
   chat: { executor: "constant-vus", vus: 4, duration: "25s", exec: "chat", startTime: "22s" },
@@ -43,12 +39,12 @@ const smoke = {
 
 export const options = {
   scenarios: PROFILE === "smoke" ? smoke : full,
-  thresholds: {
-    "http_req_failed{scenario:rest_read}": [{ threshold: "rate<0.01", abortOnFail: false }],
-    "http_req_duration{scenario:rest_read}": [{ threshold: "p(95)<800", abortOnFail: false }],
+  thresholds: Object.assign({
     chat_ack_latency_ms: [{ threshold: "p(95)<1000", abortOnFail: false }],
     chat_ws_failed: [{ threshold: "rate<0.02", abortOnFail: false }],
-  },
+    "http_req_duration{scenario:login}": ["p(95)<2000"],
+    "http_req_failed{scenario:login}": ["rate<0.01"],
+  }, ...(PROFILE === "smoke" ? [] : STEPS.map((r) => ({ [`http_req_duration{scenario:r${r}}`]: ["p(95)<800"], [`http_req_failed{scenario:r${r}}`]: ["rate<0.01"] })))),
   summaryTrendStats: ["avg", "min", "med", "p(90)", "p(95)", "p(99)", "max"],
 };
 
@@ -61,7 +57,8 @@ export function setup() {
     const password = `K6-${uuidv4()}-pw`;
     const r = http.post(`${BASE}/api/v1/auth/register`, JSON.stringify({ username, email: `${username}@example.invalid`, password, displayName: `k6 ${i}` }), json);
     if (r.status !== 201) throw new Error(`inscription ${i} : ${r.status} ${r.body}`);
-    users.push({ id: r.json("user.id"), username, password });
+    const l = http.post(`${BASE}/api/v1/auth/login`, JSON.stringify({ username, password }), json);
+    users.push({ id: r.json("user.id"), username, password, token: l.json("accessToken") });
   }
   // Rafraîchi à chaque itération : le jeton d'accès dure 15 minutes.
   for (let i = 0; i + 1 < USERS; i += 2) {
@@ -73,25 +70,15 @@ export function setup() {
   return { users };
 }
 
-function token(u) {
+export function login(data) {
+  const u = data.users[Math.floor(Math.random() * data.users.length)];
   const r = http.post(`${BASE}/api/v1/auth/login`, JSON.stringify({ username: u.username, password: u.password }), json);
-  return r.status === 200 ? r.json("accessToken") : null;
-}
-
-const tokens = {}; // un jeton par VU et par utilisateur, réutilisé tant qu'il est frais
-function tokenFor(u, now) {
-  const t = tokens[u.username];
-  if (t && now - t.at < 10 * 60 * 1000) return t.v;
-  const v = token(u);
-  if (v) tokens[u.username] = { v, at: now };
-  return v;
+  check(r, { "login 200": (x) => x.status === 200 });
 }
 
 export function restRead(data) {
   const u = data.users[Math.floor(Math.random() * data.users.length)];
-  const t = tokenFor(u, Date.now());
-  if (!t) return;
-  const h = { headers: { Authorization: `Bearer ${t}` } };
+  const h = { headers: { Authorization: `Bearer ${u.token}` } };
   const res = http.batch([
     ["GET", `${BASE}/api/v1/users/me`, null, h],
     ["GET", `${BASE}/api/v1/conversations`, null, h],
@@ -105,7 +92,7 @@ export function chat(data) {
   const idx = (__VU - 1) % data.users.length;
   const u = data.users[idx];
   if (!u.conv) { sleep(1); return; }
-  const t = tokenFor(u, Date.now());
+  const t = u.token;
   if (!t) { wsFailed.add(1); sleep(1); return; }
   let opened = false, nextId = 1; const pending = {};
   const res = ws.connect(WS_URL, {}, (socket) => {
