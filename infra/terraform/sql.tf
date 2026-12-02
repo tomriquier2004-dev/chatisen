@@ -49,6 +49,11 @@ resource "google_sql_database_instance" "main" {
     disk_type         = "PD_SSD"
     disk_size         = 10
 
+    # Seuls le Cloud SQL Auth Proxy et les connecteurs Google sont acceptés (certificat client + identité IAM).
+    # Mesuré le 2026-12-02 : TRUSTED_CLIENT_CERTIFICATE_REQUIRED seul laissait passer un psql direct sans
+    # certificat client ; ce réglage le refuse (test 1 du README, 2026-12-02).
+    connector_enforcement = "REQUIRED"
+
     location_preference {
       zone = var.zone
     }
