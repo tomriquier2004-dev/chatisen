@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadConfig, secureCookies } from "./config";
+import { ConfigError, loadConfig, microsoftConfig, secureCookies } from "./config";
 
 describe("loadConfig", () => {
   it("applique les valeurs par défaut de développement", () => {
@@ -9,6 +9,9 @@ describe("loadConfig", () => {
       JWT_SECRET: config.JWT_SECRET,
       ACCESS_TOKEN_TTL_SECONDS: 900,
       REFRESH_TOKEN_TTL_DAYS: 30,
+      TURN_CREDENTIAL_TTL_SECONDS: 3600,
+      CALL_RING_TIMEOUT_SECONDS: 30,
+      CALL_DISCONNECT_GRACE_SECONDS: 10,
       NODE_ENV: "development",
       API_HOST: "127.0.0.1",
       API_PORT: 3000,
@@ -18,6 +21,7 @@ describe("loadConfig", () => {
       REDIS_URL: "redis://127.0.0.1:6379",
       RATE_LIMIT_ENABLED: true,
       TRUST_PROXY: false,
+      MICROSOFT_TENANT: "common",
       devDefaultsUsed: ["DATABASE_URL", "JWT_SECRET", "REDIS_URL"],
     });
   });
@@ -48,6 +52,8 @@ describe("loadConfig", () => {
     const explicit = {
       JWT_SECRET: "x".repeat(48),
       DATABASE_URL: "postgres://chatisen:secret@db:5432/chatisen",
+      TURN_SHARED_SECRET: "turn-secret-".repeat(4),
+      TURN_URLS: "turn:turn.example.test:3478?transport=udp",
     };
 
     it("refuse de démarrer sur une adresse non locale avec la clé JWT ou la base de développement", () => {
@@ -60,6 +66,11 @@ describe("loadConfig", () => {
       expect(loadConfig({ API_HOST: "0.0.0.0", ...explicit }).API_HOST).toBe("0.0.0.0");
     });
 
+    it("refuse un secret TURN absent ou de développement sur un hôte exposé", () => {
+      expect(() => loadConfig({ API_HOST: "0.0.0.0", ...explicit, TURN_SHARED_SECRET: undefined })).toThrow(/TURN_SHARED_SECRET/);
+      expect(() => loadConfig({ API_HOST: "0.0.0.0", ...explicit, TURN_SHARED_SECRET: "development".repeat(3) })).toThrow(/TURN_SHARED_SECRET/);
+    });
+
     it("garde les valeurs de développement sur une adresse locale", () => {
       for (const host of ["127.0.0.1", "localhost", "::1"]) {
         expect(loadConfig({ API_HOST: host }).devDefaultsUsed).toContain("JWT_SECRET");
@@ -68,7 +79,12 @@ describe("loadConfig", () => {
   });
 
   describe("cookie Secure", () => {
-    const explicit = { JWT_SECRET: "x".repeat(48), DATABASE_URL: "postgres://u:p@db/x" };
+    const explicit = {
+      JWT_SECRET: "x".repeat(48),
+      DATABASE_URL: "postgres://u:p@db/x",
+      TURN_SHARED_SECRET: "turn-secret-".repeat(4),
+      TURN_URLS: "turn:turn.example.test:3478",
+    };
 
     it("est désactivé seulement en development ou test sur une adresse locale", () => {
       expect(secureCookies(loadConfig({}))).toBe(false);
@@ -90,5 +106,45 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ DATABASE_URL: "mysql://user:s3cret@db/x" })).toThrow(
       expect.objectContaining({ message: expect.not.stringContaining("s3cret") }),
     );
+  });
+
+  describe("connexion Microsoft (ADR-0020)", () => {
+    const ms = {
+      MICROSOFT_CLIENT_ID: "11111111-2222-3333-4444-555555555555",
+      MICROSOFT_CLIENT_SECRET: "not-a-real-secret",
+      MICROSOFT_REDIRECT_URI: "https://chatisen.example/api/v1/auth/microsoft/callback",
+    };
+
+    it("est désactivée sans configuration", () => {
+      expect(microsoftConfig(loadConfig({}))).toBeNull();
+    });
+
+    it("est activée avec les trois variables, autorité common par défaut", () => {
+      expect(microsoftConfig(loadConfig(ms))).toEqual({
+        clientId: ms.MICROSOFT_CLIENT_ID,
+        clientSecret: ms.MICROSOFT_CLIENT_SECRET,
+        redirectUri: ms.MICROSOFT_REDIRECT_URI,
+        tenant: "common",
+      });
+    });
+
+    it("refuse une configuration partielle sans répéter le secret", () => {
+      const partial = { MICROSOFT_CLIENT_ID: ms.MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET: ms.MICROSOFT_CLIENT_SECRET };
+      expect(() => loadConfig(partial)).toThrow(/MICROSOFT_REDIRECT_URI/);
+      expect(() => loadConfig(partial)).toThrow(expect.objectContaining({ message: expect.not.stringContaining("not-a-real-secret") }));
+    });
+
+    it("refuse une URI de redirection qui ne pointe pas vers le callback", () => {
+      expect(() => loadConfig({ ...ms, MICROSOFT_REDIRECT_URI: "https://evil.example/" })).toThrow(ConfigError);
+    });
+
+    it("lit la liste de tenants autorisés", () => {
+      const tenants = "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE,9188040d-6c67-4c5b-b112-36a304b66dad";
+      expect(microsoftConfig(loadConfig({ ...ms, MICROSOFT_ALLOWED_TENANTS: tenants }))?.allowedTenants).toEqual([
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "9188040d-6c67-4c5b-b112-36a304b66dad",
+      ]);
+      expect(() => loadConfig({ ...ms, MICROSOFT_ALLOWED_TENANTS: "isen.fr" })).toThrow(ConfigError);
+    });
   });
 });

@@ -1,5 +1,68 @@
 # Changelog
 
+## [0.6.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.5.0...v0.6.0) (2026-12-02)
+
+
+### Fonctionnalités
+
+* **infra:** add a Compose override to run the API on Cloud SQL ([#180](https://github.com/tomriquier2004-dev/chatisen/issues/180)) ([1281c92](https://github.com/tomriquier2004-dev/chatisen/commit/1281c92d77d8c5a63fd915ace9a4ff4ada086ef0))
+* **infra:** add Cloud SQL instance with private IP ([#175](https://github.com/tomriquier2004-dev/chatisen/issues/175)) ([836067a](https://github.com/tomriquier2004-dev/chatisen/commit/836067ae5df24208a22df8cde5f4c1b0a1e78abc))
+* **infra:** add Terraform skeleton importing existing GCP resources ([#161](https://github.com/tomriquier2004-dev/chatisen/issues/161)) ([64a3be8](https://github.com/tomriquier2004-dev/chatisen/commit/64a3be876b9634a456f9c6ef51125793575232a9))
+* **infra:** describe the dedicated coturn VM in Terraform ([#186](https://github.com/tomriquier2004-dev/chatisen/issues/186)) ([bb1a3bf](https://github.com/tomriquier2004-dev/chatisen/commit/bb1a3bf45c5487fe52f3ed5d913014a5459451e4))
+* **infra:** link the API to the observability network on the VM ([#167](https://github.com/tomriquier2004-dev/chatisen/issues/167)) ([2605a70](https://github.com/tomriquier2004-dev/chatisen/commit/2605a70c7918acd076b29af6f0d6289f65fc4613))
+* **infra:** manage default firewall rules, IAP SSH and the VM service account ([#171](https://github.com/tomriquier2004-dev/chatisen/issues/171)) ([36a3f5a](https://github.com/tomriquier2004-dev/chatisen/commit/36a3f5a25d6189a0cd5acdc9868b3f0b5c898cfa))
+
+
+### Corrections
+
+* **ci:** exempt Dependabot PRs from PR hygiene by author instead of actor ([#139](https://github.com/tomriquier2004-dev/chatisen/issues/139)) ([ad70134](https://github.com/tomriquier2004-dev/chatisen/commit/ad7013422681ea8c9ee67077a9a508c9d48f85e1)), closes [#138](https://github.com/tomriquier2004-dev/chatisen/issues/138)
+* **infra:** apply security updates to the api, web and backup images ([#178](https://github.com/tomriquier2004-dev/chatisen/issues/178)) ([7491c1d](https://github.com/tomriquier2004-dev/chatisen/commit/7491c1dccc21364f3277536c74bcbba5586d9181))
+* **infra:** pass the TURN secret and URLs to the API in the production Compose ([#159](https://github.com/tomriquier2004-dev/chatisen/issues/159)) ([5abdda2](https://github.com/tomriquier2004-dev/chatisen/commit/5abdda23dd9acdc95e2bc79b8a733b2ec3c0548a))
+
+
+### Documentation
+
+* **adr:** record that the J1 images are published and public ([#155](https://github.com/tomriquier2004-dev/chatisen/issues/155)) ([86a314f](https://github.com/tomriquier2004-dev/chatisen/commit/86a314f348e7109551f6ca263693fc08c472aabf))
+* **architecture:** complete the architecture document requested by the supervisor ([#173](https://github.com/tomriquier2004-dev/chatisen/issues/173)) ([84ce24e](https://github.com/tomriquier2004-dev/chatisen/commit/84ce24e48d131c67a53826ee50bfcf0b5fceef31))
+* **architecture:** record Cloud NAT as the outbound path in the validated target view ([#145](https://github.com/tomriquier2004-dev/chatisen/issues/145)) ([198bcd6](https://github.com/tomriquier2004-dev/chatisen/commit/198bcd659b3f92a4e9daf7a6856daf2fde2e997d))
+* **deliverables:** set status to in progress where evidence exists ([#157](https://github.com/tomriquier2004-dev/chatisen/issues/157)) ([df6b30c](https://github.com/tomriquier2004-dev/chatisen/commit/df6b30c708b8bfa3f297dde47360c5d513c4e666))
+* **reports:** inventory the GCP resources created by hand ([#165](https://github.com/tomriquier2004-dev/chatisen/issues/165)) ([51feb0b](https://github.com/tomriquier2004-dev/chatisen/commit/51feb0b21f03da9ea69bd33f0bf00b742816ee91))
+* **reports:** record the J1 deployment proofs and update ADR-0022 and the supervisor notes ([#163](https://github.com/tomriquier2004-dev/chatisen/issues/163)) ([590b06d](https://github.com/tomriquier2004-dev/chatisen/commit/590b06d94c5d8c38ce7242cb912ea7683e5c375d))
+* **reports:** record the SSH via IAP, closed ports and rollback proofs ([#169](https://github.com/tomriquier2004-dev/chatisen/issues/169)) ([d7a8430](https://github.com/tomriquier2004-dev/chatisen/commit/d7a84305bd0ddf1e7d4966e2dd1dfced96bb610f))
+
+## [0.5.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.4.0...v0.5.0) (2026-11-26)
+
+
+### Fonctionnalités
+
+* **api:** add Microsoft Entra ID sign-in ([#137](https://github.com/tomriquier2004-dev/chatisen/issues/137)) ([05f6988](https://github.com/tomriquier2004-dev/chatisen/commit/05f69888f99bb89503a89061501bf0bd87c2ee08))
+* **calls:** implement 1-1 WebRTC calls and quality observability ([#124](https://github.com/tomriquier2004-dev/chatisen/issues/124)) ([58d81b7](https://github.com/tomriquier2004-dev/chatisen/commit/58d81b7bd7adac271f22e9701131f6e08cf7b87c))
+
+
+### Documentation
+
+* **adr:** propose ADR-0017 Cloud SQL for PostgreSQL and record prof guidance ([#135](https://github.com/tomriquier2004-dev/chatisen/issues/135)) ([68ab3ea](https://github.com/tomriquier2004-dev/chatisen/commit/68ab3ea501ce7d4b558093151574ae4d828eda64))
+* **adr:** propose ADR-0018 and align ADR-0012, ADR-0016, README and report ([#131](https://github.com/tomriquier2004-dev/chatisen/issues/131)) ([ff122f4](https://github.com/tomriquier2004-dev/chatisen/commit/ff122f40557a57fbbd139db394b57bb273afe1cc))
+* **adr:** propose ADR-0021 IAM identities instead of Secret Manager ([#141](https://github.com/tomriquier2004-dev/chatisen/issues/141)) ([a4c3070](https://github.com/tomriquier2004-dev/chatisen/commit/a4c30703731ea76f5e6949e12726309786ba13c7))
+* **architecture:** add network flows, J1 and target views, align coturn and hosting ([#126](https://github.com/tomriquier2004-dev/chatisen/issues/126)) ([e81dcaa](https://github.com/tomriquier2004-dev/chatisen/commit/e81dcaaf38bf43073498898010935309d6cd0b78))
+* **architecture:** record load balancer and Terraform decisions ([#130](https://github.com/tomriquier2004-dev/chatisen/issues/130)) ([727299e](https://github.com/tomriquier2004-dev/chatisen/commit/727299e88f1f1984e4dacb7ead651fd28ac13660))
+
+## [0.4.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.3.0...v0.4.0) (2026-11-25)
+
+
+### Fonctionnalités
+
+* **appels:** add quality anomaly analysis PoC ([#110](https://github.com/tomriquier2004-dev/chatisen/issues/110)) ([9ae32b5](https://github.com/tomriquier2004-dev/chatisen/commit/9ae32b571ab5d0857bd0b408128f9f20de2a47ac))
+* **appels:** secure call quality sample ingestion ([#109](https://github.com/tomriquier2004-dev/chatisen/issues/109)) ([9312280](https://github.com/tomriquier2004-dev/chatisen/commit/9312280de2891dd250bdf1030c121104fa5ce19c))
+* **infra:** add Caddy entry point, ports test and VM runbook ([#106](https://github.com/tomriquier2004-dev/chatisen/issues/106)) ([b488544](https://github.com/tomriquier2004-dev/chatisen/commit/b4885446bce018acb2654d44505a4a8557b45bc2))
+* **web:** add a light/dark theme toggle that follows the system by default ([#104](https://github.com/tomriquier2004-dev/chatisen/issues/104)) ([100b03c](https://github.com/tomriquier2004-dev/chatisen/commit/100b03cef0f87f4d26dd91c31b2723bfc89dff2b))
+
+
+### Documentation
+
+* **appels:** add WebRTC and Socket.IO ADRs ([#108](https://github.com/tomriquier2004-dev/chatisen/issues/108)) ([f6306cc](https://github.com/tomriquier2004-dev/chatisen/commit/f6306cc285772991260e7c1cd91161bce7915ab2))
+* **infra:** record ports and TLS proofs, document IAP SSH restriction ([#113](https://github.com/tomriquier2004-dev/chatisen/issues/113)) ([c39b4e0](https://github.com/tomriquier2004-dev/chatisen/commit/c39b4e02dbba6546ad8eed0f9ad08677468b5608))
+
 ## [0.3.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.2.0...v0.3.0) (2026-11-23)
 
 

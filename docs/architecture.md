@@ -7,6 +7,21 @@
 
 ---
 
+## Lecture rapide : correspondance avec le document demandé par l'encadrant
+
+| Demande de l'encadrant | Où dans ce document | État |
+| --- | --- | --- |
+| Diagramme de classes du domaine | [§ 4.1](#41-diagramme-de-classes-du-domaine) | rédigé à partir du code |
+| Schéma d'architecture générale | [§ 1](#1-vue-densemble) et [§ 2](#2-composants) | rédigé |
+| Découpage en micro-services ou monolithe modulaire, défini et justifié | [§ 13.1](#131-décision-et-justification), [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | rédigé, ADR « proposé », à relire par le back |
+| Pour chaque module : interfaces d'exploitation (OpenAPI 3.0) | [§ 13.4](#134-interfaces-openapi-30-par-module), [`docs/api/openapi/`](api/openapi/) | une spécification par module et une complète, **générées du code** et validées ; événements Socket.IO en [§ 5.2](#52-événements-socketio) |
+| Pour chaque module : décomposition hexagonale | [§ 13.3](#133-décomposition-hexagonale-par-module) | état actuel et cible, un diagramme par module |
+| Pour chaque module : interfaces avec les autres modules | [§ 13.2](#132-interfaces-entre-modules) | rédigé, avec les écarts constatés |
+| Diagramme de déploiement | [§ 8.3](#83-flux-réseau-frontières-de-confiance-vues-j1-et-cible) | rédigé (vues J1 et cible) |
+| MCD des bases de données | [§ 4.2](#42-modèle-conceptuel-de-données-mcd) ; modèle physique en [§ 4.3](#43-modèle-relationnel-tables-postgresql) | rédigé en formalisme Merise ; à valider avec l'encadrant |
+
+---
+
 ## 1. Vue d'ensemble
 
 ChatISEN est une application web composée d'un **client navigateur** (SPA Preact), d'une **API Fastify** qui sert à la fois le REST et le temps réel (Socket.IO), d'une **base PostgreSQL** pour les données durables, de **Redis** pour l'état partagé entre instances, et d'un serveur **coturn** (STUN/TURN) pour que les flux voix/vidéo WebRTC traversent les NAT.
@@ -104,22 +119,238 @@ Règle : **`apps/web` et `apps/api` ne dépendent jamais l'un de l'autre**, uniq
 
 ## 4. Modèle de données
 
+### 4.1 Diagramme de classes du domaine
+
+Le domaine de ChatISEN tient en trois groupes : l'**identité** (utilisateurs, sessions, identités externes), la **messagerie** (conversations, membres, messages) et les **appels** (appels, participants, mesures de qualité). Le diagramme est établi à partir des types de `apps/api/src/db/schema.ts` et des règles des services ; les opérations sont les comportements portés aujourd'hui par les services de chaque module (§ 13). Les versions de présentation de tous les diagrammes de ce document (classes, MCD, hexagonal par module, architecture) sont dans [`docs/diagrams/chatisen-architecture.drawio`](diagrams/chatisen-architecture.drawio) (une page par diagramme, à ouvrir avec draw.io).
+
+Les trois groupes sont dessinés séparément pour rester lisibles. `User` est répété comme référence dans chaque groupe.
+
+**Identité**
+
+```mermaid
+classDiagram
+    direction LR
+    class User {
+        +UUID id
+        +String username
+        +String email
+        +String passwordHash
+        +String displayName
+        +Date createdAt
+        +authenticate(password) bool
+    }
+    class Session {
+        +UUID id
+        +String refreshTokenHash
+        +UUID familyId
+        +Date expiresAt
+        +Date revokedAt
+        +rotate() Session
+        +revoke()
+    }
+    class UserIdentity {
+        +String provider
+        +String subject
+        +Date createdAt
+    }
+    class TurnCredentials {
+        <<value object>>
+        +String username
+        +String credential
+        +List urls
+        +int ttlSeconds
+    }
+    User "1" --> "0..*" Session : possède
+    User "1" --> "0..*" UserIdentity : est lié à
+    User ..> TurnCredentials : obtient
+```
+
+**Messagerie**
+
+```mermaid
+classDiagram
+    direction LR
+    class Conversation {
+        +UUID id
+        +ConversationType type
+        +String title
+        +String privateKey
+        +int lastSeq
+        +Date createdAt
+        +addMember(actor, user, role)
+        +changeRole(actor, user, role)
+        +removeMember(actor, user)
+        +nextSeq() int
+    }
+    class ConversationMember {
+        +MemberRole role
+        +int lastReadSeq
+        +Date joinedAt
+        +markRead(seq)
+    }
+    class Message {
+        +UUID id
+        +int seq
+        +UUID clientMsgId
+        +String body
+        +Date createdAt
+    }
+    class User
+    class ConversationType {
+        <<enumeration>>
+        private
+        group
+    }
+    class MemberRole {
+        <<enumeration>>
+        owner
+        admin
+        member
+    }
+    Conversation "1" *-- "1..50" ConversationMember : contient
+    Conversation "1" *-- "0..*" Message : contient
+    User "1" --> "0..*" ConversationMember : participe
+    User "1" --> "0..*" Message : envoie
+    Conversation ..> ConversationType
+    ConversationMember ..> MemberRole
+```
+
+**Appels**
+
+```mermaid
+classDiagram
+    direction LR
+    class Call {
+        +UUID id
+        +CallMedia media
+        +Date startedAt
+        +Date endedAt
+        +CallEndReason endReason
+        +accept(user)
+        +reject(user)
+        +hangup(user)
+        +expireIfRinging()
+    }
+    class CallParticipant {
+        +Date joinedAt
+        +Date leftAt
+    }
+    class CallQualitySample {
+        +Date ts
+        +float rttMs
+        +float jitterMs
+        +float packetLossPct
+        +int bitrateKbps
+        +IceCandidateType candidateType
+    }
+    class Conversation
+    class User
+    class CallMedia {
+        <<enumeration>>
+        audio
+        video
+    }
+    class CallEndReason {
+        <<enumeration>>
+        hangup
+        rejected
+        timeout
+        busy
+        removed
+        disconnected
+        failed
+    }
+    class IceCandidateType {
+        <<enumeration>>
+        host
+        srflx
+        relay
+    }
+    Conversation "1" --> "0..*" Call : héberge
+    User "1" --> "0..*" Call : initie
+    Call "1" *-- "1..2" CallParticipant : réunit
+    User "1" --> "0..*" CallParticipant : participe
+    CallParticipant "1" *-- "0..*" CallQualitySample : produit
+    Call ..> CallMedia
+    Call ..> CallEndReason
+    CallQualitySample ..> IceCandidateType
+```
+
+Règles que le diagramme ne dessine pas :
+
+- **Conversation privée** : exactement deux membres, tous deux `member`, unicité de la paire garantie par `private_key` (paire d'identifiants triée). **Groupe** : de 1 à 50 membres (`MAX_GROUP_MEMBERS`), un `owner` au minimum ; seul le propriétaire nomme un `admin` ou change un rôle ; un `admin` ne retire que des `member` ; si le dernier propriétaire part, le membre le plus ancien (admins d'abord) le devient.
+- **Message** : corps de 1 à 4 000 caractères ; `seq` croissant par conversation, `(conversation_id, client_msg_id)` unique (idempotence, [ADR-0008](adr/0008-ordre-idempotence-messages.md)) ; `last_read_seq` ne recule jamais.
+- **Appel** : réservé aux **conversations privées** (1-1) ; un appelé déjà en appel donne la fin `busy` ; une sonnerie sans réponse donne `timeout`. Seul un participant actif envoie des mesures, et l'utilisateur est déduit du jeton, jamais du corps de la requête.
+- **Compte Microsoft** : `passwordHash` vaut `NULL` et l'identité est retrouvée par `(provider, subject)` = `("microsoft", "tid:oid")` ([ADR-0020](adr/0020-connexion-microsoft-entra-id.md)).
+- **TurnCredentials** n'est pas stocké : valeur calculée par `/turn/credentials` (`username` = `expiration:userId`, `credential` = HMAC-SHA1 du secret partagé).
+
+### 4.2 Modèle conceptuel de données (MCD)
+
+Formalisme **Merise** : les rectangles sont des entités (l'identifiant est précédé de `#`), les ovales des associations, et chaque patte porte la cardinalité **(min, max)** de l'entité dans l'association. L'association « EST MEMBRE » est porteuse de propriétés (rôle, dernier numéro lu, date d'entrée), comme « PARTICIPE » (arrivée et départ d'un appel). Les identifiants techniques sont des UUID.
+
+```mermaid
+flowchart LR
+    U["UTILISATEUR<br/>#id<br/>nom d'utilisateur (unique)<br/>adresse e-mail (unique)<br/>mot de passe haché (facultatif)<br/>nom affiché<br/>date de création"]
+    SES["SESSION<br/>#id<br/>jeton de refresh haché<br/>famille de jetons<br/>expiration, révocation"]
+    IDE["IDENTITÉ EXTERNE<br/>#fournisseur, #sujet<br/>date de création"]
+    C["CONVERSATION<br/>#id<br/>type (privée, groupe)<br/>titre (groupe)<br/>clé de paire (privée)<br/>dernier numéro d'ordre<br/>date de création"]
+    M["MESSAGE<br/>#id<br/>numéro d'ordre (par conversation)<br/>identifiant client (idempotence)<br/>corps, date de création"]
+    A["APPEL<br/>#id<br/>média (audio, vidéo)<br/>début, fin, motif de fin"]
+    Q["ÉCHANTILLON DE QUALITÉ<br/>#id<br/>horodatage, RTT, gigue<br/>perte, débit<br/>type de candidat ICE"]
+
+    R1(["POSSÈDE"])
+    R2(["S'AUTHENTIFIE PAR"])
+    R3(["EST MEMBRE<br/>rôle, dernier n° lu, date d'entrée"])
+    R4(["CONTIENT"])
+    R5(["ÉCRIT"])
+    R6(["HÉBERGE"])
+    R7(["INITIE"])
+    R8(["PARTICIPE<br/>arrivée, départ"])
+    R9(["MESURE"])
+    R10(["CONCERNE"])
+
+    U ---|"0,n"| R1 ---|"1,1"| SES
+    U ---|"0,n"| R2 ---|"1,1"| IDE
+    U ---|"0,n"| R3 ---|"1,50 (privée : 2)"| C
+    C ---|"0,n"| R4 ---|"1,1"| M
+    U ---|"0,n"| R5 ---|"1,1"| M
+    C ---|"0,n"| R6 ---|"1,1"| A
+    U ---|"0,n"| R7 ---|"1,1"| A
+    U ---|"0,n"| R8 ---|"1,2"| A
+    U ---|"0,n"| R9 ---|"1,1"| Q
+    A ---|"0,n"| R10 ---|"1,1"| Q
+```
+
+Contraintes que le MCD ne porte pas (appliquées par le code ou la base) : un échantillon n'est accepté que d'un utilisateur qui **participe** à l'appel concerné (clé étrangère composite vers PARTICIPE) ; une conversation privée a exactement deux membres ; `(numéro d'ordre, conversation)` et `(identifiant client, conversation)` sont uniques. Le **MLD/MPD** qui en découle est donné ci-dessous.
+
+### 4.3 Modèle relationnel (tables PostgreSQL)
+
 ```mermaid
 erDiagram
     USERS ||--o{ SESSIONS : "possède"
+    USERS ||--o{ USER_IDENTITIES : "est lié à"
     USERS ||--o{ CONVERSATION_MEMBERS : "est membre"
     CONVERSATIONS ||--o{ CONVERSATION_MEMBERS : "contient"
     CONVERSATIONS ||--o{ MESSAGES : "contient"
     USERS ||--o{ MESSAGES : "envoie"
     CONVERSATIONS ||--o{ CALLS : "héberge"
-    CALLS ||--o{ CALL_QUALITY_SAMPLES : "mesure"
+    USERS ||--o{ CALLS : "initie"
+    CALLS ||--o{ CALL_PARTICIPANTS : "réunit"
+    USERS ||--o{ CALL_PARTICIPANTS : "participe"
+    CALL_PARTICIPANTS ||--o{ CALL_QUALITY_SAMPLES : "produit"
 
     USERS {
         uuid id PK
         citext username UK
         citext email UK
-        text password_hash "Argon2id"
+        text password_hash "Argon2id, NULL si compte Microsoft (ADR-0020)"
         text display_name
+        timestamptz created_at
+    }
+    USER_IDENTITIES {
+        text provider PK "microsoft"
+        text subject PK "tid:oid"
+        uuid user_id FK
         timestamptz created_at
     }
     SESSIONS {
@@ -134,6 +365,7 @@ erDiagram
         uuid id PK
         text type "private | group"
         text title "null si private"
+        text private_key UK "paire d'identifiants triée, conversations privées"
         bigint last_seq
         timestamptz created_at
     }
@@ -162,6 +394,12 @@ erDiagram
         timestamptz ended_at
         text end_reason
     }
+    CALL_PARTICIPANTS {
+        uuid call_id PK, FK
+        uuid user_id PK, FK
+        timestamptz joined_at
+        timestamptz left_at
+    }
     CALL_QUALITY_SAMPLES {
         bigserial id PK
         uuid call_id FK
@@ -181,14 +419,15 @@ Points de conception :
 - **Idempotence** : contrainte `UNIQUE (conversation_id, client_msg_id)`. Un client qui renvoie un message après une coupure obtient le message déjà stocké, pas un doublon (FR-17, FR-18).
 - **Conversation privée** : une conversation `private` a exactement deux membres ; l'unicité de la paire est garantie applicativement (ou par une colonne `private_key` = paire d'ids triée, `UNIQUE`).
 - **Lu / non lu** : `last_read_seq` par membre suffit à calculer les non-lus sans table supplémentaire.
-- **`CALL_QUALITY_SAMPLES`** alimente directement le travail Data / IA (latence, jitter, perte, type de candidat ICE). Si le volume devient gênant, ces échantillons peuvent être déplacés vers un stockage séparé ; à mesurer avant d'optimiser.
+- **`CALL_PARTICIPANTS`** identifie les participants réels d'un appel ; être membre de la conversation ne suffit pas à envoyer des mesures pour cet appel. Une ligne est conservée après le départ (`left_at`) pour garder l'historique des échantillons.
+- **`CALL_QUALITY_SAMPLES`** est lié à la paire (`call_id`, `user_id`) de `CALL_PARTICIPANTS` par une clé étrangère composite. L'API déduit `user_id` du JWT, n'accepte pas d'identité dans le corps, valide l'horodatage ISO-8601 envoyé avec chaque échantillon (fenêtre de 10 minutes, tolérance future de 30 secondes), borne les valeurs et limite les lots à 60 échantillons / 30 requêtes par minute / utilisateur. Cette table alimente le travail Data / IA (latence, jitter, perte, débit et type de candidat ICE). Si le volume devient gênant, ces échantillons peuvent être déplacés vers un stockage séparé ; à mesurer avant d'optimiser.
 - Index principal : `messages (conversation_id, seq DESC)` — c'est la requête d'historique paginé.
 
 ---
 
 ## 5. Contrats d'interface
 
-Tous les schémas sont définis **une seule fois** dans `packages/shared` et importés des deux côtés. Fastify valide chaque requête et chaque réponse contre son schéma ; les handlers Socket.IO valident chaque payload entrant.
+Tous les schémas sont définis **une seule fois** dans `packages/shared` et importés des deux côtés. La spécification **OpenAPI 3.0** de chaque module est générée à partir de ces schémas et des routes réellement enregistrées ([§ 13.4](#134-interfaces-openapi-30-par-module), [`docs/api/openapi/`](api/openapi/)). Fastify valide chaque requête et chaque réponse contre son schéma ; les handlers Socket.IO valident chaque payload entrant.
 
 ### 5.1 REST (`/api/v1`)
 
@@ -198,14 +437,20 @@ Tous les schémas sont définis **une seule fois** dans `packages/shared` et imp
 | POST | `/auth/login` | Connexion → access token + cookie refresh | FR-01, FR-04 |
 | POST | `/auth/refresh` | Rotation du refresh token | FR-04 |
 | POST | `/auth/logout` | Révocation de la session | FR-04 |
-| GET | `/users/me` · PATCH `/users/me` | Profil | FR-02 |
+| GET | `/auth/providers` | Fournisseurs de connexion activés (`microsoft: true/false`) | FR-01 |
+| GET | `/auth/microsoft/start` | Redirection vers Microsoft (PKCE, `state`, `nonce` en cookie signé) | FR-01 (ADR-0020) |
+| GET | `/auth/microsoft/callback` | Retour de Microsoft → session ChatISEN, redirection vers `/` ou `/?authError=` | FR-01, FR-04 (ADR-0020) |
+| GET | `/users/me` | Profil de l'utilisateur courant (la modification du profil, `PATCH /users/me`, n'est pas implémentée) | FR-02 |
 | GET | `/users?query=` | Recherche d'utilisateurs | FR-02 |
 | GET | `/conversations` | Conversations de l'utilisateur + non-lus | FR-06 |
 | POST | `/conversations` | Créer une conversation privée ou de groupe | FR-06, FR-16 |
-| POST · DELETE | `/conversations/:id/members[/:userId]` | Gérer les membres (rôle requis) | FR-03, FR-16 |
+| GET | `/conversations/:id` | Détail d'une conversation | FR-06 |
+| POST | `/conversations/:id/members` | Ajouter un membre (propriétaire ou admin) | FR-03, FR-16 |
+| PATCH | `/conversations/:id/members/:userId` | Changer le rôle d'un membre (propriétaire) | FR-16 |
+| DELETE | `/conversations/:id/members/:userId` | Retirer un membre ou quitter | FR-03, FR-16 |
 | GET | `/conversations/:id/messages?before=<seq>&limit=` | Historique paginé | FR-08 |
 | GET | `/turn/credentials` | Identifiants TURN éphémères | FR-09, FR-10 |
-| POST | `/calls/:id/quality` | Envoi groupé d'échantillons `getStats` | FR-13 |
+| POST | `/calls/:id/quality` | Envoi groupé d'échantillons `getStats` par un participant actif (1 à 60 échantillons, 30 lots/minute/utilisateur) | FR-13, NFR-04 |
 | GET | `/health/live` · `/health/ready` | Sondes de santé (ready = PG + Redis joignables) | NFR-03, NFR-06 |
 | GET | `/metrics` | Exposition Prometheus (réseau interne uniquement) | NFR-06 |
 
@@ -307,6 +552,7 @@ sequenceDiagram
 ```
 
 - **Rotation avec détection de réutilisation** : si un refresh token déjà révoqué est présenté, toute la famille de sessions (`family_id`) est révoquée — signe de vol de token.
+- **Connexion Microsoft** ([ADR-0020](adr/0020-connexion-microsoft-entra-id.md)) : flux Authorization Code + PKCE côté API ; le jeton ID est validé par l'API, puis la session est **la même** que ci-dessus (cookie de refresh posé au retour, le client appelle `/auth/refresh`). Compte retrouvé par `tid:oid`, lié par adresse seulement si Microsoft la garantit (`xms_edov`).
 - **Socket.IO et expiration** : le JWT est vérifié au handshake ; le serveur programme une déconnexion à l'expiration (`exp`). Le client rafraîchit puis se reconnecte avec le nouveau token, ce qui réutilise le mécanisme de reconnexion (§ 6.3).
 
 ### 6.2 Envoi d'un message
@@ -378,7 +624,7 @@ sequenceDiagram
 ```
 
 - **Identifiants TURN éphémères** : coturn en mode `use-auth-secret` ; l'API génère `username = <expiration>:<userId>` et `credential = HMAC-SHA1(secret, username)`, avec une durée de vie courte. Aucun mot de passe TURN statique n'est exposé au client.
-- coturn est configuré pour écouter en **UDP 3478, TCP 3478 et TLS 443/5349** : sur un réseau d'école ou d'entreprise qui filtre l'UDP, TURN sur TLS 443 reste la dernière option qui passe (risque R4).
+- coturn écoute en **UDP 3478 et TCP 3478**, avec une plage de relais UDP **49152-49252** ([ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md) § 5). Il n'y a **pas de TURN sur TLS 443** : Caddy occupe ce port, et le TLS sur 5349 n'est pas retenu pour la première version (le média WebRTC reste chiffré par DTLS-SRTP, mais les messages TURN eux-mêmes ne le sont pas). Un réseau qui ne laisse passer que le 443 bloquera donc les appels relayés : c'est le risque R4, à mesurer depuis le réseau de la salle de démo.
 - **Micro / caméra** (FR-11) : activation / désactivation via `track.enabled`, sans renégociation. **Partage d'écran** (FR-15) : `getDisplayMedia()` puis `RTCRtpSender.replaceTrack()` sur la piste vidéo, sans renégociation non plus.
 
 ---
@@ -405,7 +651,7 @@ flowchart TB
     subgraph Host["Hôte (VM)"]
         subgraph Public["Ports publics"]
             CADDY["caddy<br/>:443 / :80"]
-            COTURN["coturn<br/>3478 UDP/TCP, 5349 TLS<br/>+ plage relais UDP 49152-49200"]
+            COTURN["coturn<br/>3478 UDP/TCP<br/>+ plage relais UDP 49152-49252"]
         end
         subgraph Internal["Réseau interne Docker"]
             API["api (N instances)<br/>:3000"]
@@ -420,7 +666,7 @@ flowchart TB
         end
     end
     CADDY --> API
-    CADDY -- "/grafana (auth)" --> GRAF
+    ADM["Admin"] -. "tunnel SSH, 127.0.0.1:3000" .-> GRAF
     API --> PG
     API --> RD
     BKP -- "pg_dump" --> PG
@@ -435,10 +681,10 @@ flowchart TB
 
 - **Un seul `docker compose up`** démarre l'environnement complet ; les mêmes images servent en dev et en déploiement (NFR-07).
 - coturn tourne de préférence en `network_mode: host` : le NAT de Docker sur une large plage UDP dégrade les performances et complique la configuration.
-- **Postgres et Redis ne sont jamais exposés publiquement.** `/metrics` n'est accessible que depuis le réseau interne.
+- **Postgres et Redis ne sont jamais exposés publiquement.** `/metrics` n'est accessible que depuis le réseau interne. Grafana et Prometheus n'écoutent que sur `127.0.0.1` de la VM (accès par tunnel SSH). La vue cible du § 8.3 déplace PostgreSQL vers Cloud SQL pour PostgreSQL ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), proposé), sans IP publique : la base reste joignable seulement depuis le VPC, ce qui garde cette règle.
 - **Sauvegardes** ([`infra/backup/`](../infra/backup/), issue #9) : le service `postgres-backup` fait un `pg_dump` toutes les 6 h, chiffré avec la **clé publique** age de l'équipe (la clé privée n'est jamais sur le serveur), dans le volume `pg-backups`, distinct de `pg-data`. Rétention 7 jours. RPO = 6 h. La restauration est testée automatiquement chaque semaine et à chaque changement de `infra/backup/` ; procédure et RTO mesuré dans le [runbook](report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql). La copie hors de l'hôte dépend du choix d'hébergement.
 - **Plusieurs instances d'API** : l'adapter Redis gère la diffusion entre instances. Socket.IO exige des **sticky sessions** si le transport *long-polling* est utilisé ; deux options, à trancher par ADR : affinité dans le reverse proxy, ou transport `websocket` seul (plus simple, perd le repli HTTP).
-- **Hébergement** : non défini (question 4 dans [`prof-qa.md`](prof-qa.md)). L'architecture ne suppose qu'une VM avec Docker et une IP publique (nécessaire pour TURN). Kubernetes (k3s) est une évolution possible si la scalabilité doit être démontrée au-delà de Compose — ADR « Compose vs Kubernetes ».
+- **Hébergement** : Google Cloud, une VM Compute Engine avec une IP statique ; point d'entrée Caddy sur un seul nom d'hôte ([ADR-0012](adr/0012-deploiement-et-hebergement.md) et [ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md), statut « proposé »). Kubernetes (k3s) est suspendu par le planning ; le détail des flux, des ports et des chiffrements est en § 8.3.
 
 ### 8.2 Chaîne CI/CD
 
@@ -448,6 +694,259 @@ main: … → build images Docker → Trivy (scan d'image) → push registry →
 ```
 
 Les images sont taguées avec le SHA du commit ; **un rollback = redéployer le tag précédent**.
+
+### 8.3 Flux réseau, frontières de confiance, vues J1 et cible
+
+Version du 25 novembre 2026, après la review de Tom. Cette section sert à **transcrire l'architecture en code** : chaque flux a un numéro `Fxx`, une preuve et, en fin de section, le fichier ou la ressource qui le met en œuvre. Deux vues :
+
+- **J1** (27 novembre) : une seule VM, tout dans le Compose, ce qu'on peut déployer sûrement.
+- **Cible** : load balancer réseau qui porte l'IP (**retenu par l'équipe**, consigne du prof), VM TURN séparée (consigne du prof, ADR-0016 à amender), base sur Cloud SQL pour PostgreSQL (**décidée**, ADR-0017), copie des sauvegardes dans un bucket Cloud Storage. Rien n'est à faire avant J1.
+
+`<IP>` désigne l'IP statique `chatisen-ip` (attachée à la VM en J1, portée par le load balancer en cible). Elle n'est pas écrite dans le dépôt, qui est public. Les schémas draw.io et leurs exports PNG la contiennent : ils ne sont pas versionnés tant qu'elle n'y est pas remplacée par `<IP>`. Les versions de présentation des deux vues, **sans l'IP** et lisibles à l'écran, sont dans [`docs/diagrams/chatisen-architecture.drawio`](diagrams/chatisen-architecture.drawio) (pages « Infrastructure J1 » et « Infrastructure cible »).
+
+État : **existant** (en place ou dans le code) · **proposé** (décidé ou en cours, pas déployé) · **à trancher** · **faiblesse** (en place, à corriger) · **à confirmer** (contradiction entre une décision de l'équipe et le dépôt, voir plus bas) · **manquant**.
+
+#### Vue J1 : une VM, tout dans le Compose
+
+```mermaid
+flowchart LR
+    subgraph NET["Internet (non fiable)"]
+        U["Navigateur"]
+        ADM["Admin (gcloud)"]
+        DNS["DNS du prof"]
+        ACME["Let's Encrypt ou ZeroSSL<br/>émetteur non prouvé"]
+    end
+    subgraph GH["GitHub (CI)"]
+        CI["GitHub Actions<br/>tests, Semgrep, build, Trivy"]
+        REG["Registre d'images<br/>à choisir (#12)"]
+    end
+    subgraph GCP["Google Cloud, projet chatisen (ADR-0012)"]
+        IP["IP statique chatisen-ip"]
+        FW["Pare-feu VPC<br/>chatisen-web : 80, 443<br/>chatisen-turn : 3478, 49152-49252<br/>default-allow-ssh : 22 ouvert à Internet (faiblesse)"]
+        subgraph VM["VM chatisen-prod : seule VM, arrêt à minuit"]
+            SSHD["sshd :22<br/>OS Login"]
+            COT["coturn<br/>3478 udp/tcp, relais 49152-49252"]
+            MON["Prometheus, Loki, Grafana<br/>127.0.0.1 seulement"]
+            subgraph DK["Réseau Docker interne : seul Caddy est publié"]
+                CAD["Caddy 80, 443<br/>client statique /srv/web"]
+                API["API Fastify :3000<br/>non publié"]
+                RED[("Redis :6379")]
+                PG[("PostgreSQL :5432<br/>à confirmer")]
+                BKP["Sauvegardes<br/>pg_dump + age, 6 h"]
+            end
+        end
+    end
+    OFF["Copie hors de l'hôte<br/>manquante (#42)"]
+    U -- "F00 résolution" --> DNS
+    U -- "F01 HTTPS + WSS 443, F02 HTTP 80" --> IP
+    U -- "F04 TURN 3478, F05 relais UDP" --> IP
+    ACME -- "F03 HTTP-01 80" --> IP
+    ADM -- "F07 SSH 22" --> IP
+    IP --> FW
+    FW --> CAD
+    FW --> COT
+    FW --> SSHD
+    CAD -- "F11 HTTP en clair" --> API
+    API -- "F12 en clair" --> RED
+    API -- "F13 en clair" --> PG
+    BKP -- "F14 pg_dump" --> PG
+    BKP -. "F21 à créer" .-> OFF
+    ADM -. "F15 tunnel SSH, 127.0.0.1:3000" .-> MON
+    CI -- "F19 push" --> REG
+    VM -- "F20 pull" --> REG
+    CI -. "F09 à trancher" .-> SSHD
+    API -. "F17 secret HMAC partagé, aucun flux" .- COT
+```
+
+#### Vue cible : load balancer, VM TURN, Cloud SQL
+
+```mermaid
+flowchart LR
+    subgraph NET["Internet (non fiable)"]
+        U["Navigateur"]
+        ADM["Admin (gcloud)"]
+        DNS["DNS du prof"]
+        ACME["Let's Encrypt ou ZeroSSL"]
+        HC["Sondes de santé Google"]
+    end
+    subgraph GH["GitHub (CI)"]
+        CI["GitHub Actions<br/>build, Trivy, digest (#43)"]
+        REG["Registre d'images<br/>à choisir (#12)"]
+    end
+    subgraph GCP["Google Cloud, projet chatisen"]
+        IP["IP statique chatisen-ip"]
+        LB["Load balancer réseau (retenu)<br/>passthrough TCP/UDP<br/>web 80, 443 · TURN 3478, 49152-49252"]
+        IAP["IAP 35.235.240.0/20<br/>SSH et déploiement"]
+        NAT["Cloud NAT<br/>sortie des VM (F18)"]
+        FW["Pare-feu VPC<br/>chatisen-web, chatisen-turn, chatisen-ssh-iap<br/>default-allow-ssh supprimée"]
+        subgraph VW["VM web"]
+            SSHD["sshd :22<br/>OS Login"]
+            MON["Prometheus, Loki, Grafana<br/>127.0.0.1 seulement"]
+            subgraph DK["Réseau Docker interne : seul Caddy est publié"]
+                CAD["Caddy 80, 443<br/>client statique"]
+                API["API Fastify x2<br/>ADR-0011 ouvert"]
+                RED[("Redis")]
+                BKP["Sauvegardes<br/>pg_dump + age"]
+            end
+        end
+        subgraph VT["VM TURN : consigne du prof, ADR-0016 à amender"]
+            COT["coturn<br/>external-ip = IP du load balancer"]
+        end
+        subgraph CSQL["Cloud SQL, europe-west1 (ADR-0017)"]
+            PGS[("PostgreSQL 16<br/>IP privée seulement, TLS exigé")]
+        end
+        OFF["Bucket Cloud Storage<br/>copie des sauvegardes (#42)"]
+    end
+    U -- "F00 résolution" --> DNS
+    U -- "F01 HTTPS + WSS 443, F02 HTTP 80" --> IP
+    U -- "F04 TURN 3478, F05 relais UDP" --> IP
+    ACME -- "F03 HTTP-01 80" --> IP
+    ADM -- "F08 SSH via IAP" --> IAP
+    CI -. "F09 à trancher" .-> IAP
+    IAP --> SSHD
+    IP --> LB
+    LB --> FW
+    FW -- "web 80, 443" --> CAD
+    FW -- "TURN" --> COT
+    HC -- "F10 sondes" --> VW
+    HC -- "F10 sondes" --> VT
+    CAD -- "F11 HTTP en clair" --> API
+    API -- "F12 en clair" --> RED
+    API -- "F13 PostgreSQL, TLS, IP privée du VPC" --> PGS
+    BKP -- "F14 pg_dump, TLS" --> PGS
+    BKP -. "F21 copie chiffrée age, API Google" .-> OFF
+    MON -- "F16 métriques 9641" --> COT
+    ADM -. "F15 tunnel SSH, 127.0.0.1:3000" .-> MON
+    API -. "F17 secret HMAC partagé, aucun flux" .- COT
+    VW -- "F18 sortie" --> NAT
+    VT -- "F18 sortie" --> NAT
+    CI -- "F19 push" --> REG
+    VW -- "F20 pull" --> REG
+```
+
+#### Base, TURN et point d'entrée : décisions du 25 novembre
+
+| Sujet | Pour (décision de THEO / consigne du prof) | Contre ou risque (review de Tom) | Dans les vues |
+| --- | --- | --- | --- |
+| **Base sur Cloud SQL pour PostgreSQL** ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), **décidée** par THEO, remplace la piste Supabase) | Consigne du prof : pas de base sur la VM ; reste dans GCP, IP privée dans le VPC (pas d'aller-retour Internet, pas d'exposition publique) ; sauvegardes automatiques et copie dans un bucket (traite #42) ; PostgreSQL standard, Kysely et les migrations ne changent pas | **Payant** (environ 5 $ jusqu'au 11 décembre en `db-f1-micro`, tarifs de région non confirmée, à vérifier) ; pas de SLA en cœur partagé ; accès privé aux services à configurer ; changer l'hébergement de la base à deux jours de J1 est risqué | J1 : PostgreSQL dans le Compose tant que l'instance n'est pas validée. Cible : Cloud SQL |
+| **VM TURN séparée** (consigne du prof) | Le prof : séparer le flux vers coturn du flux vers Caddy, coturn consomme beaucoup et peut geler Caddy ; meilleure scalabilité (la bande passante TURN est le coût qui monte) | L'ADR-0016 met coturn sur la même VM et la même IP ; une VM de plus à créer, durcir et arrêter chaque nuit avant J2 | J1 : coturn sur la VM. Cible : VM TURN |
+
+Ces consignes du prof sont consignées dans [`prof-qa.md`](prof-qa.md) (25 novembre 2026). **Point d'entrée** : selon le prof, une VM d'entrée avec sa propre IP externe statique ne sert à rien ; l'IP statique est portée par le load balancer réseau passthrough (TCP et UDP, ADR-0018). Caddy est gardé, car ce load balancer ne termine pas le TLS. Restent à faire : amender l'ADR-0016 pour la VM TURN, et planifier la bascule de la base vers Cloud SQL (ADR-0017, § Décision).
+
+**Load balancer retenu, et ce qu'il coûte.** Tarifs en USD relevés le 25 novembre 2026 sur [cloud.google.com/vpc/network-pricing](https://cloud.google.com/vpc/network-pricing) ; le crédit de l'équipe est en euros. Le tableau des règles de transfert régionales est précédé d'une liste de régions qui inclut Belgium (`europe-west1`) : d'après la page, ces tarifs s'y appliquent (relecture dans un navigateur le 25 novembre 2026). La page ne propose ni abonnement mensuel ni forfait au gigaoctet : le tarif horaire de la règle et le tarif par Gio **s'additionnent**, et c'est la durée d'existence du load balancer qui fait le coût. Durée prise : 16 jours, soit 384 h, jusqu'au 11 décembre.
+
+| Poste | Tarif lu | Sur 16 jours, au plus |
+| --- | --- | --- |
+| Règle de transfert du load balancer (les 5 premières ; une suffit en général) | 0,025 $/h, soit 0,60 $/jour | environ 9,6 $ |
+| Données traitées par le load balancer (régional) | 0,008 $/Gio en entrée et autant en sortie | négligeable au volume de nos tests |
+| IP statique associée à une règle de transfert | sans frais | 0 |
+| IP externe sur une VM standard | 0,005 $/h par IP | environ 1,9 $ par VM |
+| Cloud NAT | 0,0014 $/h par VM (jusqu'à 32) + 0,005 $/h par IP de la passerelle + 0,045 $/Gio traité | environ 3 $ pour 2 VM, plus les données |
+
+- **Base** : Cloud SQL s'ajoute à ces totaux, environ 5 $ sur la même durée en `db-f1-micro` ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), tarifs de région non confirmée, à vérifier) ; l'arrêt nocturne de la VM ne l'arrête pas.
+- **Totaux de la vue cible** : load balancer et IP externes sur les deux VM, environ 13 $ ; load balancer et Cloud NAT, environ 13 $ ; sans load balancer, une IP externe par VM, environ 4 $. Ces montants sont faibles devant le crédit de 269 € : le coût ne doit pas décider.
+- **Ils courent aussi VM éteintes** : la règle de transfert est facturée tant qu'elle existe, comme l'IP de la passerelle NAT. La règle « éteinte, la VM ne coûte que son disque et son IP » de [`infra/README.md`](../infra/README.md) ne vaudra plus une fois le load balancer créé.
+- **Quel type** : le tarif de la règle de transfert est le même pour les load balancers réseau (passthrough et proxy) et d'application externes ; le choix est donc technique. Seul le load balancer réseau **passthrough externe** transmet à la fois le TCP (web) et l'UDP (TURN) sur une même IP ; un load balancer d'application ne traite que le HTTP(S) et un load balancer réseau proxy que le TCP (connaissance générale de GCP, pas lue sur la page de tarifs : à confirmer dans la documentation). Les load balancers internes sont à écarter : le load balancer d'application interne facture au minimum trois instances de proxy à 0,025 $/h chacune, même sans trafic.
+- **Hypothèse à mesurer avant de s'y engager** : coturn derrière un load balancer passthrough. Les paquets relayés que coturn envoie à l'autre pair doivent porter l'adresse du load balancer comme source ; avec Cloud NAT, ils porteraient celle de la passerelle et pourraient être ignorés par le pair. À vérifier avec un appel relayé.
+- **Choix pour F18** : Cloud NAT, retenu sur le schéma de la vue cible validé le 2026-11-26. Cela écarte la recommandation précédente (IP externes sur les VM : coût comparable, une pièce de moins, pas de question d'adresse source pour coturn). Le risque ci-dessus reste donc à lever par un appel relayé ; s'il échoue, **repli : IP externe sur la VM TURN seule**. Les règles de pare-feu continuent de limiter les entrées.
+- **Alternative sans load balancer**, à garder si le test coturn échoue : une IP statique propre à la VM TURN et un nom `turn.dc-ops.isen.fedyna.fr` (sous-domaine à demander au prof).
+
+#### Frontières de confiance
+
+| Zone | Contient | Ce qui la traverse |
+| --- | --- | --- |
+| Internet (non fiable) | navigateurs, admin, DNS du prof, autorité ACME | F00-F08, F10 |
+| GitHub (confiance CI) | CI, registre d'images, secrets des GitHub Environments | F09, F19, F20 |
+| GCP, projet `chatisen` | IP (VM en J1, load balancer en cible), pare-feu VPC, VM, IAP, Cloud NAT ; en cible Cloud SQL (IP privée seulement) et bucket Cloud Storage | toutes les entrées passent par le pare-feu VPC ; F13, F14 et F21 restent dans GCP |
+| Réseau Docker de la VM | Caddy, API, Redis, PostgreSQL (J1), sauvegardes, supervision | F11-F14 en clair : seul Caddy publie des ports |
+
+Ces flux servent tels quels à l'atelier STRIDE (#27).
+
+#### Flux entrants depuis Internet
+
+| N° | Vue | Source | Destination | Port | Protocole | Chiffrement | État | Preuve | ADR / source |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F00 | les deux | Navigateur | DNS du prof (`dc-ops.isen.fedyna.fr` → `<IP>`) | 53/udp et 53/tcp | DNS | **aucun** (DNS classique) | existant | `nslookup dc-ops.isen.fedyna.fr 8.8.8.8` → `<IP>` | ADR-0012 |
+| F01 | les deux | Navigateur | IP → Caddy (J1 : VM ; cible : load balancer → VM web) | 443/tcp | HTTPS + WSS `/socket.io` | TLS, terminé par Caddy | proposé | `curl -I https://dc-ops.isen.fedyna.fr` ; `testssl.sh dc-ops.isen.fedyna.fr` | ADR-0016, `infra/caddy/Caddyfile` |
+| F02 | les deux | Navigateur | IP → Caddy | 80/tcp | HTTP | aucun (redirection vers 443) | proposé | `curl -I http://dc-ops.isen.fedyna.fr` → 308 | ADR-0016 |
+| F03 | les deux | Let's Encrypt ou ZeroSSL | IP → Caddy | 80/tcp | HTTP-01 | aucun (défi public) | proposé, émetteur non prouvé (#113) | `openssl s_client -connect dc-ops.isen.fedyna.fr:443` (champ `issuer`) | ADR-0016 |
+| F04 | les deux | Navigateur | IP → coturn (J1 : même VM ; cible : VM TURN) | 3478/udp et 3478/tcp | STUN / TURN | **aucun** (pas de TLS sur coturn) | proposé | `turnutils_uclient` ; page « Trickle ICE » | ADR-0016 § 5 |
+| F05 | les deux | Navigateur ou pair | IP → coturn, relais | 49152-49252/udp | média WebRTC relayé | DTLS-SRTP (de bout en bout) | proposé | `chrome://webrtc-internals` : candidat `relay`, `dtlsState: connected` | ADR-0016 |
+| F06 | J1 | Internet | IP | 5349/tcp | TURN sur TLS | — | à fermer (ouvert sans service) | `Test-NetConnection <IP> -Port 5349` : aujourd'hui refus (ouvert sans service) ; après fermeture par le pare-feu : délai dépassé | ADR-0016 § 5 |
+| F07 | J1 | Admin | VM | 22/tcp | SSH (OS Login) | SSH | **faiblesse** : `default-allow-ssh` ouvert à `0.0.0.0/0` | `gcloud compute firewall-rules list` | `infra/README.md` |
+| F08 | cible (possible dès J1) | Admin | IAP `35.235.240.0/20` → VM | 22/tcp | SSH via tunnel IAP | SSH dans HTTPS | proposé (remplace F07) | `gcloud compute ssh chatisen-prod --tunnel-through-iap` | `infra/README.md` |
+| F09 | à trancher | GitHub Actions | VM | 22/tcp via IAP, ou aucun (pull depuis la VM) | SSH ou HTTPS sortant | SSH / TLS | à trancher | job de déploiement vert | ADR-0012 § 6, #12 |
+| F10 | cible | Sondes de santé GCP `35.191.0.0/16`, `209.85.152.0/22`, `209.85.204.0/22` | VM web, VM TURN | port de santé à choisir | TCP ou HTTP | aucun | proposé, plages à vérifier | backends « HEALTHY » (`gcloud compute backend-services get-health`) | — |
+
+#### Flux internes, déploiement et sortants
+
+| N° | Vue | Source | Destination | Port | Protocole | Chiffrement | État | Preuve | ADR / source |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F11 | les deux | Caddy | API (`api:3000`) | 3000/tcp | HTTP, réseau Docker | **aucun** | proposé | `Test-NetConnection <IP> -Port 3000` : bloqué depuis Internet | ADR-0016, `infra/caddy/Caddyfile` |
+| F12 | les deux | API | Redis | 6379/tcp | RESP, réseau Docker | **aucun** | existant (code), déploiement proposé | port non publié (`docker compose ps`) | ADR-0006, `apps/api/src/config.ts` |
+| F13 | J1 | API | PostgreSQL (Compose) | 5432/tcp | PostgreSQL, réseau Docker | **aucun** | **à confirmer** (voir plus haut) | port non publié (`docker compose ps`) | ADR-0006 |
+| F13 | cible | API | Cloud SQL pour PostgreSQL, IP privée | 5432/tcp | PostgreSQL, dans le VPC | TLS exigé par l'instance | proposé | `select ssl from pg_stat_ssl where pid = pg_backend_pid();` → `true` ; 5432 injoignable depuis Internet | [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) |
+| F14 | les deux | postgres-backup | PostgreSQL (J1 : local ; cible : Cloud SQL, IP privée) | 5432/tcp | `pg_dump` | fichier chiffré age (+ TLS en cible) | existant (script) ; en cible, s'ajoute aux sauvegardes automatiques de Cloud SQL | `infra/backup/restore-test.sh` ; en cible, restauration d'une sauvegarde automatique sur une instance de test | #9, #31, `infra/backup/`, [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) |
+| F15 | les deux | Admin (tunnel SSH) | Grafana, `127.0.0.1:3000` de la VM | 3000/tcp local | HTTP dans SSH | SSH | proposé | `gcloud compute ssh … -- -L 3000:localhost:3000` | ADR-0016 § 4, `infra/README.md` |
+| F16 | cible | Prometheus (VM web) | coturn (VM TURN), métriques | 9641/tcp | HTTP, VPC interne | aucun | proposé | cible « UP » dans Prometheus | `default-allow-internal` |
+| F17 | les deux | API | coturn | — | aucun flux : secret HMAC partagé | — | proposé | identifiants refusés après expiration | architecture § 6.4 |
+| F18 | cible | VM web et VM TURN | Internet (registre, ACME) | 443/tcp sortant | HTTPS | TLS | **Cloud NAT** (schéma cible validé le 2026-11-26) ; hypothèse coturn derrière Cloud NAT à mesurer, repli : IP externe sur la VM TURN, voir « Load balancer retenu » | `curl https://…` depuis la VM | — |
+| F19 | les deux | CI (GitHub Actions) | Registre d'images | 443/tcp | HTTPS (push d'images API et client) | TLS | à trancher : registre non choisi | image taguée par SHA dans le registre | ADR-0012, #12, `ci.yml` (commentaire « push registry ») |
+| F20 | les deux | VM | Registre d'images | 443/tcp | HTTPS (pull) | TLS | à trancher | `docker compose pull` réussi ; images par digest (#43) | #12, #43 |
+| F21 | cible (manquant en J1) | postgres-backup (recommandé) ou export Cloud SQL | bucket Cloud Storage du projet | 443/tcp | HTTPS (API Google) | TLS + fichier chiffré age (si `postgres-backup`) | **manquant** | restauration depuis le bucket | #42, [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) |
+
+Le client statique ne crée pas de flux réseau : il est construit par la CI (image ou artefact, à trancher dans #12) et servi par Caddy depuis `/srv/web`. Les secrets de production viennent des GitHub Environments et d'un `.env` hors dépôt sur la VM (`chmod 600`, ADR-0012 § 6). En cible, l'[ADR-0021](adr/0021-secrets-identites-iam.md) (proposé) remplace ce qu'il peut par des identités IAM (Cloud SQL, bucket des sauvegardes, CI par Workload Identity Federation) ; restent `JWT_SECRET`, `TURN_SHARED_SECRET` et `MICROSOFT_CLIENT_SECRET`, fournis à la VM par Terraform.
+
+#### Fermé (à prouver)
+
+| N° | Source | Destination | Port | État | Preuve |
+| --- | --- | --- | --- | --- | --- |
+| X1 | Internet | VM | 3389/tcp (RDP) | fermé (règle supprimée le 25/11) | `Test-NetConnection <IP> -Port 3389` : délai dépassé |
+| X2 | Internet | PostgreSQL, Redis, API, Prometheus, Grafana | 5432, 6379, 3000, 9090/tcp | fermé | même commande, délai dépassé |
+| X3 | Internet | Caddy | 443/udp (HTTP/3) | fermé | aucune règle UDP 443 dans le pare-feu ; pas d'en-tête `Alt-Svc` (`protocols h1 h2` dans le Caddyfile) |
+
+Un port fermé par le pare-feu ne répond pas (délai dépassé) ; un port ouvert sans service refuse tout de suite (`infra/README.md`). La preuve se fait depuis un réseau qui laisse sortir les ports non web, **avec un contrôle** : tester d'abord un port ouvert non web (le 22 tant qu'il est autorisé). Si le contrôle dépasse le délai, le réseau de test est inadapté (voir [`ports-tls-2026-11-25.md`](reports/ports-tls-2026-11-25.md) et l'issue #112).
+
+#### Points uniques de défaillance (J1)
+
+| Élément | Effet d'une panne | Réponse retenue |
+| --- | --- | --- |
+| Une seule VM | tout est indisponible | assumé : NFR-02 et NFR-03 sont traitées par la mesure d'une instance, pas par la redondance (ADR-0012) |
+| Redis seul, sans persistance | sessions temps réel et rate limit perdus, rien de durable (ADR-0006) | redémarrage ; Redis managé en évolution |
+| PostgreSQL sur la VM | perte de la VM = perte des données depuis la dernière copie | copie hors hôte (#42), manquante ; en cible, Cloud SQL (ADR-0017), zonal et sans SLA en cœur partagé : assumé |
+| Arrêt automatique à minuit (`arret-nuit-minuit`) | ni service, ni sauvegardes, ni métriques la nuit | à suspendre pendant les mesures et répétitions (ADR-0012) |
+| Supervision sur la même VM | tombe avec ce qu'elle surveille | évolution : la sortir de la VM |
+
+#### Traçabilité et documents périmés
+
+- **ADR-0012 § 5 est périmé** : il liste les sous-domaines `api`, `turn` et `grafana`, que l'ADR-0016 a abandonnés (un seul nom d'hôte, routage par chemin, Grafana par tunnel SSH).
+- ADR-0011 (plusieurs instances : affinité ou WebSocket seul) est **ouvert** (`architecture.md`, tableau des ADR) et n'a pas de fichier.
+- La cible amende ADR-0006 (base), ADR-0012 (hôte unique, IP attachée à la VM) et ADR-0016 (coturn sur la même IP). L'ADR-0016 est sur `main` (statut « proposé ») ; l'[ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) (base sur Cloud SQL) est rédigé, statut « proposé ». L'[ADR-0018](adr/0018-terraform-et-load-balancer-gcp.md) (load balancer et Terraform) est rédigé, statut « proposé ». L'ADR-0012 et l'ADR-0018 mentionnent encore Supabase : à aligner par leurs auteurs.
+
+#### Scalabilité future (limites et évolutions, sans implémenter avant le 11 décembre)
+
+1. **Plusieurs instances d'API** : elles sont sans état et l'adapter Redis est testé sur deux instances. Trancher l'ADR-0011 ; deux conteneurs sur la même VM suffisent pour une démonstration, mesurée avec k6 (#24).
+2. **Base** : le compteur `last_seq` sérialise les envois d'une même conversation. Avec Cloud SQL et plusieurs API, la taille des pools multipliée par le nombre d'instances doit rester sous `max_connections` de l'instance, faible en `db-f1-micro` (à relever, ADR-0017). Plus tard, un réplica de lecture pour l'historique.
+3. **Redis** : managé ou répliqué, et adapter Socket.IO à base de streams (récupération d'état après coupure).
+4. **TURN** : VM dédiée (cible), puis plusieurs serveurs avec le même secret HMAC ; un SFU pour les conférences (suspendu).
+5. **Observabilité hors de la VM applicative** ; le générateur de charge tourne déjà hors de l'hôte testé (ADR-0012).
+6. **Client statique sur un CDN ou un bucket**, Caddy ne gardant que l'API et les WebSocket.
+7. **Terraform retenu** pour décrire les ressources GCP (VM, pare-feu, IP, load balancer, IAP, calendrier d'arrêt), créées à la main aujourd'hui (NFR-07). Points à régler dans un ADR : où vit l'état Terraform (il contient des données sensibles et n'est jamais commité : `.gitignore` exclut déjà `*.tfstate`), import des ressources existantes (`terraform import`) ou recréation, et exécution depuis un poste puis depuis la CI sans clé de compte de service durable.
+8. **Au-delà d'un hôte** : groupe d'instances managé ou k3s derrière un load balancer Google, qui reprendrait le TLS et la protection DDoS.
+
+#### Transcription en code
+
+Les ressources GCP sont décrites en **Terraform**, dans `infra/terraform/` (à créer ; un ADR doit consigner ce choix). Les noms de types de ressources ci-dessous sont indicatifs et à confirmer à l'écriture.
+
+| Ligne(s) | Fichier ou ressource |
+| --- | --- |
+| F01-F06 | règles de pare-feu VPC `chatisen-web`, `chatisen-turn` (`google_compute_firewall`) ; en cible, règle de transfert et services de backend du load balancer |
+| F07-F08 | règle `chatisen-ssh-iap` (`google_compute_firewall`, source `35.235.240.0/20`), suppression de `default-allow-ssh` |
+| F10 | règle de pare-feu des sondes de santé, vérification de santé et service de backend du load balancer (cible) |
+| F11-F13 (J1) | `infra/compose/` : seul Caddy publie des ports |
+| F04-F06, F16 | `infra/coturn/turnserver.conf` (ports, `external-ip`, plage de relais, métriques) |
+| F13-F14, F21 | `DATABASE_URL`, `infra/backup/compose.yml` ; en cible, instance Cloud SQL (IP privée, accès privé aux services) et bucket Cloud Storage (#42) |
+| F09, F19-F20 | `.github/workflows/deploy.yml` (#12), images par digest (#43) |
 
 ---
 
@@ -459,12 +958,14 @@ Le modèle de menaces détaillé (STRIDE) et les exigences `SEC-xx` sont dans le
 | --- | --- | --- |
 | Interception réseau | TLS partout (Caddy) ; WSS ; média chiffré **DTLS-SRTP** (imposé par WebRTC) | Le relais TURN voit les métadonnées (IP, volume), pas le contenu |
 | Vol de mot de passe | Argon2id ; rate limiting sur `/auth/*` (`@fastify/rate-limit`, compteurs dans Redis) | Pas de MFA dans le périmètre Core |
+| Usurpation par connexion externe | Connexion Microsoft : PKCE, `state` en cookie signé, `nonce`, validation complète du jeton ID ; identité `tid:oid` ; pas de liaison sur une adresse non vérifiée (ADR-0020) | Dépendance à Microsoft pour les comptes sans mot de passe ; secret client à renouveler avant expiration |
 | Vol de session | Access token court en mémoire ; refresh token en cookie `httpOnly` avec rotation et détection de réutilisation | Un XSS peut encore utiliser le token tant que la page est ouverte |
 | Accès à une conversation d'autrui (IDOR) | Vérification d'appartenance **côté serveur** sur chaque route et chaque événement ; rooms choisies par le serveur et mises à jour en direct quand un membre est ajouté ou retiré (§ 5.3) | Si Redis perd un `socketsLeave`, un membre retiré peut encore recevoir des messages jusqu'à l'expiration de son access token (15 min max) |
 | Injection / payload malformé | Validation par schéma (TypeBox) sur tout le REST et tous les événements ; requêtes paramétrées | — |
 | XSS | Échappement par défaut de Preact (aucun `dangerouslySetInnerHTML`) ; CSP stricte servie par Caddy | — |
 | Abus TURN (relais ouvert) | Identifiants éphémères HMAC ; `denied-peer-ip` sur les plages privées | — |
 | Données au repos | Volume Postgres sur l'hôte ; sauvegardes chiffrées par age avec une clé publique, clé privée hors du serveur (§ 8.1) | Sauvegardes sur le même hôte tant qu'aucune copie distante n'existe. **Pas de chiffrement de bout en bout des messages** : le serveur peut lire l'historique. Choix assumé (la recherche et l'historique côté serveur en dépendent), à énoncer dans le rapport |
+| Fuite d'un secret ou d'une clé de déploiement | Aucun secret dans le dépôt ; en cible, identités IAM à rôles étroits au lieu de mots de passe et de clés de compte de service, CI par Workload Identity Federation ([ADR-0021](adr/0021-secrets-identites-iam.md)) | Trois secrets d'exécution restent sur la VM (`JWT_SECRET`, `TURN_SHARED_SECRET`, `MICROSOFT_CLIENT_SECRET`) et dans l'état Terraform ; un rôle IAM trop large annule le bénéfice |
 | Chaîne d'approvisionnement | Semgrep, Dependabot (avec délai de 7 jours), règles pnpm, actions épinglées par SHA, Trivy | — |
 
 ---
@@ -531,13 +1032,270 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | --- | --- | --- |
 | [ADR-0002](adr/0002-client-preact-vite.md) | Client : Preact + Vite plutôt que React / Svelte (avec mesures de bundle) | accepté |
 | [ADR-0003](adr/0003-serveur-fastify.md) | Serveur : Node + TypeScript + Fastify plutôt qu'Express / NestJS | accepté |
-| ADR-0004 | Temps réel : Socket.IO plutôt que WebSocket brut / SSE | proposé |
+| [ADR-0004](adr/0004-socketio-temps-reel.md) | Temps réel : Socket.IO plutôt que WebSocket brut / SSE | proposé, rédigé |
 | [ADR-0005](adr/0005-contrats-typebox.md) | Contrats partagés : TypeBox plutôt que Zod | proposé, rédigé |
 | [ADR-0006](adr/0006-donnees-postgresql-redis-kysely.md) | Données : PostgreSQL + Redis, accès Kysely, migrations au démarrage | proposé, rédigé |
 | [ADR-0007](adr/0007-sessions-jwt-refresh-rotatif.md) | Sessions : JWT court + refresh token rotatif en cookie | proposé, rédigé |
 | [ADR-0008](adr/0008-ordre-idempotence-messages.md) | Ordre et idempotence des messages (`seq` + `client_msg_id`) | proposé, rédigé |
-| ADR-0009 | Média : WebRTC P2P + coturn, identifiants éphémères | proposé |
+| [ADR-0009](adr/0009-webrtc-p2p-coturn.md) | Média : WebRTC P2P + coturn, identifiants éphémères | proposé, rédigé |
 | ADR-0010 | Conférences : mesh vs SFU | ouvert |
 | ADR-0011 | Multi-instance : sticky sessions vs WebSocket seul | ouvert |
-| ADR-0012 | Déploiement : Compose vs Kubernetes ; hébergement | ouvert (dépend de l'encadrant) |
+| [ADR-0012](adr/0012-deploiement-et-hebergement.md) | Déploiement : Compose vs Kubernetes ; hébergement (Google Cloud) | proposé, rédigé |
 | ADR-0013 | Observabilité : Prometheus + Loki + Grafana | proposé |
+| [ADR-0014](adr/0014-release-please.md) | Versionnement et releases avec release-please | proposé, rédigé |
+| ADR-0015 | Seuils de blocage du pipeline de sécurité | annoncé, pas dans le dépôt |
+| [ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md) | Point d'entrée Caddy, un seul nom d'hôte, ports de coturn | proposé, rédigé |
+| [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) | Base de données sur Cloud SQL pour PostgreSQL (hors de la VM) | proposé, rédigé |
+| [ADR-0018](adr/0018-terraform-et-load-balancer-gcp.md) | Infrastructure as code (Terraform) et load balancer GCP | proposé, rédigé |
+| [ADR-0019](adr/0019-coturn-vm-dediee.md) | Isolation de coturn sur une VM dédiée (vue cible) | proposé, à valider |
+| [ADR-0020](adr/0020-connexion-microsoft-entra-id.md) | Connexion avec un compte Microsoft (Entra ID, OIDC) | proposé, rédigé |
+| [ADR-0021](adr/0021-secrets-identites-iam.md) | Secrets : identités IAM plutôt que Secret Manager (vue cible) | proposé, rédigé |
+| [ADR-0022](adr/0022-registre-ghcr-et-deploiement-manuel-j1.md) | Registre GHCR, images taguées par SHA, scan Trivy et déploiement manuel en J1 | proposé, rédigé |
+| [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | Monolithe modulaire, puis architecture hexagonale par module | proposé, rédigé |
+
+---
+
+## 13. Découpage en modules (monolithe modulaire)
+
+### 13.1 Décision et justification
+
+L'application est un **monolithe modulaire** : un seul déploiement (le conteneur `api`), découpé en modules par domaine, puis, après le cours de l'encadrant, une architecture **hexagonale** à l'intérieur de chaque module. Les micro-services sont écartés pour ce projet. La décision complète, les options comparées et ses limites sont dans l'[ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) (statut : proposé).
+
+| Critère | Monolithe modulaire (retenu) | Micro-services |
+| --- | --- | --- |
+| Envoi d'un message (`seq`, appartenance, écriture) | une transaction PostgreSQL | échanges réseau et cohérence à terme |
+| Rooms Socket.IO liées à l'appartenance | un état, relayé par Redis ([§ 5.3](#53-changement-dappartenance-pendant-quun-membre-est-connecté-fr-03-fr-16-nfr-04)) | état à partager ou à répéter |
+| Pipeline, image, scan Trivy, déploiement | un seul | un par service |
+| Flux réseau à justifier et à prouver | ceux de la [§ 8.3](#83-flux-réseau-frontières-de-confiance-vues-j1-et-cible) | autant de flux internes en plus |
+| Retour arrière | une image, un commit ([ADR-0022](adr/0022-registre-ghcr-et-deploiement-manuel-j1.md)) | versions à faire correspondre |
+| Évolution vers des services | possible par les ports entre modules | déjà fait, mais coût payé dès maintenant |
+
+**Les modules** (dossier `apps/api/src/modules/`, sauf mention) :
+
+| Module | Responsabilité | Tables | Interface REST (OpenAPI) | Temps réel (Socket.IO) |
+| --- | --- | --- | --- | --- |
+| `auth` | inscription, connexion, sessions (JWT court, refresh rotatif), connexion Microsoft | `users`, `sessions`, `user_identities` | [`auth.json`](api/openapi/auth.json) | déconnexion forcée des sockets (événement `SessionEvents`) |
+| `users` | profil, recherche d'utilisateurs | `users` (lecture) | [`users.json`](api/openapi/users.json) | aucun (la présence `presence:update` de la § 5.2 n'est pas implémentée) |
+| `conversations` | conversations privées et de groupe, membres, rôles, non-lus | `conversations`, `conversation_members` | [`conversations.json`](api/openapi/conversations.json) | `conversation:member-*`, rooms `conv:*` |
+| `messages` | historique paginé, envoi, ordre, idempotence, accusés de lecture | `messages` | [`messages.json`](api/openapi/messages.json) | `message:send`, `message:new`, `conversation:sync`, `message:read` |
+| `calls` | cycle de vie des appels 1-1, signalisation WebRTC, mesures de qualité | `calls`, `call_participants`, `call_quality_samples` | [`calls.json`](api/openapi/calls.json) | `call:*`, `rtc:*` (dans `realtime/calls.ts`) |
+| `turn` | identifiants TURN éphémères | aucune | [`turn.json`](api/openapi/turn.json) | aucun |
+| _transverse_ | passerelle Socket.IO (`realtime/`), authentification des requêtes, limitation de débit, accès aux données (`db/`), erreurs au format unique, métriques | — | [`plateforme.json`](api/openapi/plateforme.json) (sondes de santé) | `realtime/` |
+
+### 13.2 Interfaces entre modules
+
+Colonne « État » : **port** = interface TypeScript explicite dans le code ; **fonction** = fonction exportée utilisée directement par un autre module (à transformer en port) ; **écart** = un module lit ou importe l'intérieur d'un autre, ce que la règle 2 de l'ADR-0023 interdit.
+
+| Appelant | Appelé | Interface utilisée | Rôle | État |
+| --- | --- | --- | --- | --- |
+| `auth` | temps réel | `SessionEvents.sessionsRevoked(sessionIds)` | fermer les sockets d'une session révoquée | **port** (implémenté par `RealtimeEvents`) |
+| `conversations` | temps réel | `MembershipEvents.memberAdded / memberRoleChanged / memberRemoved` | faire rejoindre ou quitter les rooms en direct | **port** (implémenté par `RealtimeEvents`) |
+| `auth` | Microsoft Entra ID | `MicrosoftClient` (`authorizationUrl`, `exchangeCode`) | connexion OIDC | **port** (adaptateur `EntraIdClient`) |
+| tous les modules protégés | `auth` | `TokenService.verifyAccessToken` via `plugins/authenticate` | authentifier la requête | **fonction** (par le plugin transverse) |
+| tous | transverse | `RateLimiter.hit(key, limit, windowMs)` | limitation de débit | **port** (adaptateurs mémoire, Redis, repli) |
+| `messages` | `conversations` | `requireMember(db, conversationId, userId)` → rôle | autoriser l'accès à une conversation | **fonction** |
+| `messages` | `conversations` | `toIso(value)` | format de date | **écart** (utilitaire à déplacer dans le transverse) |
+| `calls` (signalisation) | `conversations` | `requireMember(...)` | autoriser un appel | **fonction** |
+| `calls` (signalisation) | `conversations` | lecture directe de la table `conversations` (type privé) | vérifier qu'un appel est 1-1 | **écart** (à exposer par un port) |
+| `conversations` | `users` | lecture directe de la table `users` (profils des membres, recherche) | construire les vues, rechercher | **écart** (port `UserDirectory` à créer) |
+| `users` | `auth` | `toMe` importé de `auth/routes` | construire le profil | **écart** (mapper à déplacer) |
+| temps réel | `messages` | `storeMessage`, `messagesAfter`, `markRead` | gestionnaires `message:send`, `conversation:sync`, `message:read` | **fonction** |
+| `/metrics` (transverse) | `calls` | lecture directe de `call_quality_samples` | métriques de qualité des appels | **écart** |
+| tous | `db/` | client Kysely transmis aux services | accès à PostgreSQL | **écart** vis-à-vis de l'hexagonale (pas de port de dépôt) |
+
+**Ports cibles** (à créer après le cours, un par frontière) : `ConversationAccess` (appartenance et type de conversation, fourni par `conversations` à `messages` et `calls`), `UserDirectory` (profils et recherche, fourni par `users`), `MessagePublisher` (diffusion temps réel d'un message), un dépôt par module (`UserRepository`, `ConversationRepository`, `MessageRepository`, `CallRepository`) et `Clock`. Ces ports remplaceraient les écarts et les fonctions utilisées directement ci-dessus.
+
+Contrats d'événements, communs aux modules : [§ 5.2](#52-événements-socketio). Deux écarts entre ce tableau et le code : `call:media-state` (état micro et caméra relayé entre pairs) existe dans `realtime/calls.ts` et n'est pas dans la § 5.2 ; à l'inverse, `presence:update` et `typing:start` / `typing:stop` y sont décrits mais **ne sont pas implémentés** (aucun gestionnaire dans `apps/api/src`).
+
+### 13.3 Décomposition hexagonale par module
+
+**Lecture des diagrammes.** À gauche, les **adaptateurs entrants** (routes Fastify, gestionnaires Socket.IO) ; au centre, la **couche applicative** (services) et le **domaine** (règles) ; à droite, les **ports sortants** et leurs **adaptateurs**. Trait plein : existe dans le code. Pointillé : cible à extraire. Le domaine ne doit dépendre d'aucun adaptateur.
+
+#### Module `auth`
+
+```mermaid
+flowchart LR
+    subgraph IN["Adaptateurs entrants"]
+        R1["Routes REST /auth/*<br/>routes.ts"]
+        R2["Redirections Microsoft<br/>microsoft-routes.ts"]
+    end
+    subgraph APP["Module auth"]
+        S["Services : inscription, connexion,<br/>rotation du refresh, déconnexion,<br/>connexion Microsoft"]
+        D["Domaine : unicité du compte,<br/>rotation par famille de jetons,<br/>détection de réutilisation,<br/>durées de vie"]
+    end
+    subgraph OUT["Ports sortants"]
+        P1(["MicrosoftClient"])
+        P2(["SessionEvents"])
+        P3(["RateLimiter"])
+        P4(["TokenService, hachage Argon2id"])
+        P5(["Dépôt utilisateurs et sessions"])
+    end
+    A1["EntraIdClient<br/>(OIDC, PKCE)"]
+    A2["RealtimeEvents<br/>(Socket.IO)"]
+    A3["Mémoire, Redis,<br/>repli"]
+    A4["jose (JWT HS256),<br/>@node-rs/argon2"]
+    A5["Kysely, PostgreSQL"]
+    R1 --> S
+    R2 --> S
+    S --> D
+    S --> P1 --> A1
+    S --> P2 --> A2
+    S --> P3 --> A3
+    S --> P4 --> A4
+    S -.-> P5 -.-> A5
+```
+
+#### Module `users`
+
+```mermaid
+flowchart LR
+    subgraph IN["Adaptateurs entrants"]
+        R1["GET /users/me<br/>users/routes.ts"]
+        R2["GET /users?query=<br/>(dans conversations/routes.ts)"]
+    end
+    subgraph APP["Module users"]
+        S["Services : lire et modifier son profil,<br/>rechercher des utilisateurs"]
+        D["Domaine : profil public,<br/>nom d'utilisateur et e-mail uniques"]
+    end
+    P1(["UserDirectory<br/>(port fourni aux autres modules)"])
+    P2(["UserRepository"])
+    A["Kysely, PostgreSQL"]
+    R1 --> S
+    R2 -.-> S
+    S --> D
+    S -.-> P1
+    S -.-> P2 -.-> A
+```
+
+La recherche d'utilisateurs est aujourd'hui dans `conversations` : à déplacer dans `users` (écart de la § 13.2).
+
+#### Module `conversations`
+
+```mermaid
+flowchart LR
+    subgraph IN["Adaptateurs entrants"]
+        R1["Routes REST /conversations*<br/>conversations/routes.ts"]
+        R2["Handshake Socket.IO<br/>(rooms rejointes d'après la base)"]
+    end
+    subgraph APP["Module conversations"]
+        S["Services : ouvrir une conversation privée,<br/>créer un groupe, ajouter, retirer,<br/>changer un rôle, vues et non-lus"]
+        D["Domaine : rôles owner, admin, member,<br/>succession du propriétaire,<br/>50 membres au plus,<br/>unicité de la paire privée"]
+    end
+    subgraph OUT["Ports sortants"]
+        P1(["MembershipEvents"])
+        P2(["ConversationAccess<br/>(fourni à messages et calls)"])
+        P3(["UserDirectory"])
+        P4(["ConversationRepository"])
+    end
+    A1["RealtimeEvents<br/>(rooms Socket.IO + Redis)"]
+    A2["module users"]
+    A3["Kysely, PostgreSQL<br/>(transactions)"]
+    R1 --> S
+    R2 --> S
+    S --> D
+    S --> P1 --> A1
+    S -.-> P2
+    S -.-> P3 -.-> A2
+    S -.-> P4 -.-> A3
+```
+
+#### Module `messages`
+
+```mermaid
+flowchart LR
+    subgraph IN["Adaptateurs entrants"]
+        R1["GET /conversations/:id/messages<br/>messages/routes.ts"]
+        R2["Socket.IO : message:send,<br/>conversation:sync, message:read<br/>realtime/index.ts"]
+    end
+    subgraph APP["Module messages"]
+        S["Services : stocker un message,<br/>historique, rattrapage, accusé de lecture"]
+        D["Domaine : numéro d'ordre par conversation,<br/>idempotence (client_msg_id),<br/>corps de 1 à 4 000 caractères,<br/>lecture qui ne recule jamais"]
+    end
+    subgraph OUT["Ports sortants"]
+        P1(["ConversationAccess<br/>(requireMember)"])
+        P2(["RateLimiter"])
+        P3(["MessagePublisher"])
+        P4(["MessageRepository"])
+    end
+    A1["module conversations"]
+    A2["Mémoire, Redis"]
+    A3["Socket.IO<br/>(room conv:id, adapter Redis)"]
+    A4["Kysely, PostgreSQL<br/>(une transaction)"]
+    R1 --> S
+    R2 --> S
+    S --> D
+    S --> P1 --> A1
+    S --> P2 --> A2
+    S -.-> P3 -.-> A3
+    S -.-> P4 -.-> A4
+```
+
+Aujourd'hui, la limitation de débit, l'autorisation et la diffusion sont écrites dans le gestionnaire Socket.IO (`realtime/index.ts`) et non dans un service applicatif : c'est la première chose à extraire.
+
+#### Module `calls`
+
+```mermaid
+flowchart LR
+    subgraph IN["Adaptateurs entrants"]
+        R1["POST /calls/:id/quality<br/>calls/routes.ts"]
+        R2["Socket.IO : call:invite, accept, reject,<br/>hangup, media-state, rtc:*<br/>realtime/calls.ts"]
+    end
+    subgraph APP["Module calls"]
+        S["Services : inviter, accepter, refuser,<br/>raccrocher, relayer SDP et ICE,<br/>enregistrer les mesures"]
+        D["Domaine : appel 1-1 en conversation privée,<br/>états sonnerie, actif, terminé,<br/>occupé et délai de sonnerie,<br/>participants actifs seulement,<br/>bornes des mesures"]
+    end
+    subgraph OUT["Ports sortants"]
+        P1(["ConversationAccess"])
+        P2(["CallRepository"])
+        P3(["CallNotifier"])
+        P4(["RateLimiter"])
+        P5(["CallMetrics"])
+    end
+    A1["module conversations"]
+    A2["Kysely, PostgreSQL"]
+    A3["Socket.IO<br/>(room user:id)"]
+    A4["Mémoire, Redis"]
+    A5["call-metrics.ts<br/>(Prometheus)"]
+    R1 --> S
+    R2 --> S
+    S --> D
+    S -.-> P1 -.-> A1
+    S -.-> P2 -.-> A2
+    S -.-> P3 -.-> A3
+    S --> P4 --> A4
+    S --> P5 --> A5
+```
+
+La signalisation vit aujourd'hui dans `realtime/calls.ts` (classe `CallSignaling`), hors du dossier `modules/calls/` qui ne contient que la route des mesures : à rapprocher lors de l'extraction.
+
+#### Module `turn`
+
+```mermaid
+flowchart LR
+    R1["GET /turn/credentials<br/>turn/routes.ts"]
+    subgraph APP["Module turn"]
+        S["Service : émettre des identifiants"]
+        D["Domaine : username = expiration:userId,<br/>credential = HMAC-SHA1(secret partagé),<br/>durée de vie bornée"]
+    end
+    R1 --> S
+    S --> D
+    S --> P1(["RateLimiter"]) --> A1["Mémoire, Redis"]
+    S -.-> P2(["Configuration TURN<br/>(secret, URL, durée)"]) -.-> A2["Variables d'environnement"]
+    A3["coturn<br/>use-auth-secret"] -. "même secret partagé" .- A2
+```
+
+Ce module n'a pas de base de données : il est le plus proche d'un service autonome et ne dépend d'aucun autre module.
+
+### 13.4 Interfaces OpenAPI 3.0 par module
+
+Les spécifications sont dans [`docs/api/openapi/`](api/openapi/) : une par module (`auth`, `users`, `conversations`, `messages`, `calls`, `turn`, `plateforme`) et une complète (`openapi.json`). Elles sont **générées par le code** et non écrites à la main, pour ne pas diverger des routes :
+
+```bash
+pnpm --filter @chatisen/api openapi
+```
+
+- **Comment** : le script `apps/api/src/openapi/generate.ts` démarre l'application sans base de données, relève chaque route par le hook `onRoute` de Fastify, convertit les schémas TypeBox (déjà du JSON Schema) en OpenAPI 3.0 et écrit un fichier par module. Aucune dépendance n'est ajoutée.
+- **Ce qu'elles décrivent** : chemins, méthodes, paramètres, corps de requête, réponses, schémas, authentification par jeton (`bearerAuth`), exigences (`x-requirements`) et le format d'erreur unique (`4XX`/`5XX`).
+- **Vérifié** : les huit fichiers passent la validation de `swagger-parser` (OpenAPI 3.0.3). La conformité de l'API à sa spécification n'est pas encore testée en CI.
+- **Hors périmètre** : les événements Socket.IO (décrits en [§ 5.2](#52-événements-socketio)), `/metrics` (réseau interne) et les redirections de la connexion Microsoft, dont le détail des réponses n'est pas typé par un schéma.
+- **Limites** : les réponses `204`, `302` et `303` sont déclarées à la main dans le script ; une route ajoutée sans entrée dans la table `DOC` du script fait échouer la génération, ce qui oblige à la documenter.

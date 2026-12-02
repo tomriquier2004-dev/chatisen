@@ -18,6 +18,9 @@ secrets/
 *.tfstate
 *.tfstate.*
 .terraform/
+*.tfvars
+!*.tfvars.example
+crash.log
 
 # OS / éditeurs
 .DS_Store
@@ -29,3 +32,7 @@ secrets/
 # Playwright
 playwright-report/
 test-results/
+
+# Local TURN secret and environment-specific remote scrape target
+infra/coturn/.turn_shared_secret
+infra/observability/targets/coturn.yml

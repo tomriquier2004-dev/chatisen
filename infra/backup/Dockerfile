@@ -2,7 +2,10 @@
 # Même version majeure que le serveur : pg_dump doit être >= à la version du serveur.
 FROM postgres:16-bookworm
 
+# « upgrade » applique les correctifs de sécurité Debian publiés depuis la construction de l'image de base
+# (le scan Trivy bloque les failles HIGH qui ont un correctif, issue #177).
 RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
   && apt-get install -y --no-install-recommends age \
   && rm -rf /var/lib/apt/lists/*
 
@@ -10,6 +13,10 @@ COPY --chmod=0755 backup.sh restore.sh loop.sh healthcheck.sh /usr/local/bin/
 
 # Le volume de sauvegarde hérite de ce propriétaire à sa création.
 RUN mkdir -p /backups && chown postgres:postgres /backups
+
+# gosu (inclus dans l'image PostgreSQL) ne sert qu'à son entrypoint d'origine, remplacé ci-dessous. Compilé
+# avec une version de Go ancienne, il fait échouer le scan Trivy : on le retire plutôt que de l'ignorer.
+RUN rm -f /usr/local/bin/gosu
 
 USER postgres
 
