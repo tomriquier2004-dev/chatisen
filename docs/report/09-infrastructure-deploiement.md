@@ -1,13 +1,115 @@
 # 9. Travail d'infrastructure et de déploiement
 
-> Statut : 🔴 à écrire
+> Statut : 🟠 rédigé le 2026-12-02. Reste : relecture par un autre domaine, passage des ADR concernés à « accepté », et ce qui est listé en « Limites et reste à faire ».
 
-## Ce que ce chapitre doit établir
+## Ce que ce chapitre établit
 
-- Comment rendre le déploiement reproductible ?
-- Pipeline CI/CD, environnements, registry, secrets
-- Rollback
+- Comment le déploiement est rendu **reproductible** et où il ne l'est pas encore.
+- Le pipeline CI/CD, l'hébergement, le registre, les secrets, le retour arrière.
+- Les difficultés rencontrées, avec ce qu'elles ont changé.
 
-## Contenu
+Chaque affirmation renvoie à une décision (ADR), à un rapport de mesure ou à un fichier du dépôt. Ce qui n'a pas été prouvé est dit.
 
-_À rédiger._
+## 1. Hébergement et environnements
+
+| Élément | Choix | Justification |
+| --- | --- | --- |
+| Hébergeur | Google Cloud, région `europe-west1` | Crédit d'essai de 269 € jusqu'au 22/02/2027 ; le prof avait évoqué un hébergement gratuit chez Oracle Cloud, l'équipe a retenu Google Cloud, plus simple à mettre en œuvre ([ADR-0012](../adr/0012-deploiement-et-hebergement.md)). Le projet vit sur ce crédit, pas sur une offre gratuite permanente. |
+| Orchestration | Docker Compose, pas Kubernetes | Quatre personnes, trois semaines : k3s ajoutait une couche à justifier et à prouver sans bénéfice pour le besoin (k3s est suspendu, [`planning.md`](../planning.md)). |
+| VM web | `chatisen-prod`, `e2-standard-2` (2 vCPU, 8 Go), Debian 12 | Caddy, API, Redis, supervision et le client statique. |
+| VM TURN | `chatisen-turn`, `e2-small`, IP statique dédiée | Consigne du prof : séparer le relais TURN, qui consomme beaucoup de bande passante, du point d'entrée du site ([ADR-0019](../adr/0019-coturn-vm-dediee.md)). |
+| Base de données | Cloud SQL `chatisen-pg` (PostgreSQL 16, `db-f1-micro`, IP privée) | Consigne du prof : la base ne reste pas sur la VM ([ADR-0017](../adr/0017-base-de-donnees-cloud-sql.md)). L'API s'y connecte par le Cloud SQL Auth Proxy ; le PostgreSQL du Compose reste démarré comme filet de sécurité. |
+| Environnements | Développement local (Compose) et **un seul** environnement distant, la production | Pas de préproduction : décision de coût et de temps, qui a une conséquence (voir § 7). |
+
+**Coût maîtrisé** : les deux VM s'arrêtent chaque nuit à minuit (calendrier d'instance), une alerte de budget prévient à 25, 50, 75 et 90 % de 135 €. Éteinte, une VM ne coûte que son disque et son IP ; Cloud SQL reste facturé tant qu'il est allumé. Les tarifs n'ont pas été relevés en détail dans ce chapitre.
+
+## 2. Topologie et réseau
+
+Le détail des flux est dans [`architecture.md` § 8.3](../architecture.md#83-flux-réseau-frontières-de-confiance-vues-j1-et-cible). L'essentiel :
+
+- **Un seul nom d'hôte** (`dc-ops.isen.fedyna.fr`), routé par chemin : `/api` et `/socket.io` vers l'API, le reste vers le client statique. Caddy obtient lui-même le certificat Let's Encrypt (ADR-0016).
+- **Pare-feu VPC par étiquette réseau** : `chatisen-web` (80, 443) sur la VM web ; `chatisen-turn` (3478 TCP et UDP, UDP 49152-49252) sur la VM TURN ; SSH **uniquement par IAP** (`35.235.240.0/20`). La règle qui ouvrait le port 22 à tout Internet a été supprimée le 26/11/2026.
+- **Rien d'autre n'est exposé** : PostgreSQL, Redis, l'API, Prometheus, Grafana et les métriques de coturn restent privés. Grafana s'ouvre par tunnel SSH.
+
+**Preuves** (balayages depuis l'intérieur de GCP, parce que le réseau de l'auteur répondait « refusé » même vers des adresses étrangères au projet) : seuls 80 et 443 répondent sur la VM web, seul 3478 sur la VM TURN ; l'UDP 49200 atteint la VM TURN et le 49300 non. Voir [`tests-securite-infra-2026-12-02.md`](../reports/tests-securite-infra-2026-12-02.md) et [`ssh-iap-et-rollback-2026-11-26.md`](../reports/ssh-iap-et-rollback-2026-11-26.md).
+
+## 3. Infrastructure as code : Terraform
+
+**Décision** : [ADR-0018](../adr/0018-terraform-et-load-balancer-gcp.md). Les ressources avaient d'abord été créées à la main (le 23/11) ; elles ont été **reprises** par Terraform avec des blocs `import`, sans être recréées, puis complétées : Cloud SQL, règles de pare-feu, IAP, compte de service, et la VM TURN.
+
+**Comment ça se passe** (dossier [`infra/terraform/`](../../infra/terraform/)) :
+
+1. Le code décrit l'état voulu ; `terraform plan` affiche la différence avec la réalité, sans rien modifier.
+2. On ne lance `apply` que si le plan **ne détruit rien** (règle du [README](../../infra/terraform/README.md)) : recréer l'IP casserait le DNS de l'école, d'où `prevent_destroy` sur elle et sur la VM web.
+3. L'**état** (le lien entre le code et les ressources réelles) est dans un **bucket Cloud Storage** partagé, jamais dans le dépôt public. Chacun s'authentifie avec ses propres identifiants Google ; aucune clé de compte de service n'est stockée.
+4. Chaque changement passe par une PR relue ; `infra/` et `.github/workflows/` sont protégés par `CODEOWNERS`.
+
+**Exemple concret, la VM TURN** (PR #186) : un fichier, `turn.tf`, crée une IP statique, un compte de service **sans aucun rôle** (coturn n'appelle aucune API Google), la VM (avec un script de démarrage qui installe Docker seulement s'il est absent), et deux sorties qui donnent les adresses. Deux règles de pare-feu existantes sont modifiées sur place. Le plan annonçait **3 ajouts, 2 modifications, 0 suppression** ; il a été appliqué après lecture.
+
+**Ce que Terraform ne fait pas** : il crée les machines, pas ce qui tourne dessus. Le déploiement de coturn, la copie du secret et le branchement de l'API sont des étapes manuelles documentées.
+
+## 4. Pipeline CI/CD
+
+Workflows dans [`.github/workflows/`](../../.github/workflows/) :
+
+| Étape | Rôle | Fichier |
+| --- | --- | --- |
+| PR hygiene | titre au format Conventional Commits, issue liée, exigence référencée | `ci.yml` |
+| Semgrep (SAST) | analyse statique de sécurité | `ci.yml` |
+| Lint, typecheck, tests | ESLint, TypeScript, tests unitaires et d'intégration | `ci.yml` |
+| E2E | parcours réels dans deux navigateurs (Playwright) sur une pile complète | `e2e.yml` |
+| Images | construction des images **une fois**, scan Trivy bloquant, publication seulement sur `main` | `images.yml` |
+| Restauration | test de bout en bout de la sauvegarde et de sa restauration | `backup-restore.yml` |
+| Release | versions et journal des changements automatiques (release-please) | `release-please.yml` |
+
+**Règles de travail** : jamais de push direct sur `main` ; une approbation d'un autre domaine est requise ; les actions GitHub sont **épinglées par SHA** ; Dependabot attend 7 jours avant de proposer une version. Le périmètre du ruleset est décrit en code dans [`infra/github/`](../../infra/github/) ; son application dépend du propriétaire du dépôt.
+
+**Le scan Trivy bloquant** (CRITICAL et HIGH avec correctif, `--ignore-unfixed`) a beaucoup travaillé. Il a fait échouer les images à plusieurs reprises : paquets de npm embarqués inutilement dans l'image de l'API (retirés), binaire `gosu` de l'image de sauvegarde (retiré), failles Debian et Alpine publiées après la construction de l'image de base (corrigées par `apt-get upgrade` et `apk upgrade`, PR #178), `engine.io` et `ws` (mises à jour). Une seule exception existe, **datée et justifiée** : une faille de `golang.org/x/net` dans le binaire de Caddy 2.11.9, dont le correctif n'est dans aucune version publiée ; elle a été prolongée jusqu'au 2026-12-09 ([`.trivyignore`](../../.trivyignore), issue #181). Choix délibéré : **corriger plutôt qu'ajouter des exceptions**.
+
+## 5. Registre et images
+
+- **GHCR**, images `api`, `web` et `postgres-backup`, taguées par **SHA de commit** ; l'image publiée est celle qui a été scannée ([ADR-0022](../adr/0022-registre-ghcr-et-deploiement-manuel-j1.md)).
+- Les images sont **publiques** : elles ne contiennent donc aucun secret (ceux-ci viennent du `.env` de la VM). C'est vérifié par gitleaks sur tout l'historique du dépôt (aucun secret trouvé).
+- **Durcissement** : l'API s'exécute en utilisateur `node`, sans npm, en lecture seule, sans capacité Linux et avec `no-new-privileges` ; images de base épinglées par condensat.
+
+## 6. Secrets
+
+| Secret | Où il vit | Remarque |
+| --- | --- | --- |
+| `JWT_SECRET`, secret TURN, secret client Microsoft, mots de passe | `.env` de la VM web, en `600` | secrets d'exécution assumés ([ADR-0021](../adr/0021-secrets-identites-iam.md), « proposé ») |
+| Mot de passe de la base | `.env` de la VM ; connexion par l'Auth Proxy et le compte de service de la VM | pas de clé de compte de service |
+| Secret TURN côté coturn | fichier `.turn_shared_secret` en `640 root:65534` sur la VM TURN | copié de la VM web **sans jamais être affiché** |
+| Secrets GitHub | uniquement utilisés par la CI, jamais sur la VM | l'état Terraform et les plans ne sont jamais dans le dépôt |
+
+**Limite** : les secrets d'exécution restent des fichiers sur une VM ; il n'y a ni Secret Manager ni rotation automatique (choix de simplicité, ADR-0021).
+
+## 7. Déploiement et retour arrière
+
+**Aujourd'hui, le déploiement est manuel** (ADR-0022), par choix et faute d'automatisation validée : sur la VM web, mettre le dépôt sur le commit voulu (`git checkout <sha>`), régler `IMAGE_TAG` sur `sha-<12 caractères>` de **ce même commit**, puis `docker compose pull` et `up -d` avec les trois fichiers (`compose.prod.yml`, `compose.observability.yml`, `compose.cloudsql.yml`). La configuration (`Caddyfile`, Compose) vient du dépôt, pas de l'image : changer seulement le tag ne ramène pas la configuration.
+
+**Retour arrière essayé** le 26/11/2026 : retour d'une version à la précédente en **19 secondes** (API « healthy », réponse 200 depuis Internet), puis retour à la version courante ([`ssh-iap-et-rollback-2026-11-26.md`](../reports/ssh-iap-et-rollback-2026-11-26.md)). **Limite** : les deux versions utilisaient les mêmes images ; l'essai prouve le mécanisme et le retour de configuration, pas le retour d'une image à une autre.
+
+## 8. Difficultés rencontrées
+
+| Problème | Cause | Ce qu'on a fait |
+| --- | --- | --- |
+| Scan Trivy rouge sur toutes les PR d'images | failles corrigeables dans les images de base et des dépendances | corrections plutôt qu'exceptions ; une seule exception datée (§ 4) |
+| coturn ne démarrait pas | cinq défauts de la configuration d'origine, visibles seulement au déploiement réel : secret en `chmod 600` illisible par l'utilisateur « nobody » du conteneur, `/run/coturn` appartenant à root, healthcheck avec `wget` absent de l'image, exporteur sans Content-Type refusé par Prometheus 3, script non exécutable | correctifs (PR #203), procédure du README corrigée |
+| Un plan Terraform dans une PR | `git add -A` a embarqué `tfplan`, qui contient l'état de l'infrastructure (identifiant du projet, IP) | relevé en relecture par Tom ; PR refaite sans le fichier, `tfplan` ignoré par Git. Le fichier reste lisible dans l'historique de la PR fermée ; aucun secret n'y était. |
+| `terraform plan` complet en échec | l'utilisateur Cloud SQL exige une variable de mot de passe | variable d'environnement fournie, ou `-target` sur les ressources voulues |
+| Configuration de la VM et images désalignées | images mises à jour sans le dépôt de la VM | alignement sur le même commit ; règle ajoutée au runbook |
+| Scans de ports faussés | le réseau de l'auteur renvoie « refusé » pour des adresses sans lien avec le projet | balayages refaits depuis l'intérieur de GCP |
+| VM TURN éteinte | arrêtée à minuit ou à la main, les appels avec relais échouent | à allumer avant toute démonstration ; documenté dans le runbook |
+
+## 9. Limites et reste à faire
+
+- **Déploiement manuel** : pas de déploiement automatique ; un humain peut se tromper de tag ou oublier un fichier Compose.
+- **Pas de préproduction** : un changement de configuration (par exemple la CSP du point d'entrée) n'est testé qu'en local avant la production.
+- **Load balancer non créé** : la VM TURN a sa propre IP, ce qui correspond au repli prévu par l'ADR-0018 ; l'hypothèse « coturn derrière un load balancer » n'a pas été testée.
+- **Alertes sans destinataire** : la détection est testée, les notifications ne sont pas configurées ([chapitre 12](12-monitoring-evaluation-operationnelle.md)).
+- **Sauvegarde hors de l'hôte et exercice de restauration par une personne** (RTO humain) : non faits (issues #42 et #46).
+- **ADR 0016 à 0023** : tous « proposé », en attente de relecture.
+
+## Preuves
+
+[`deploiement-j1-2026-11-26.md`](../reports/deploiement-j1-2026-11-26.md) · [`ssh-iap-et-rollback-2026-11-26.md`](../reports/ssh-iap-et-rollback-2026-11-26.md) · [`inventaire-gcp-2026-11-26.md`](../reports/inventaire-gcp-2026-11-26.md) · [`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) · [`tests-securite-infra-2026-12-02.md`](../reports/tests-securite-infra-2026-12-02.md) · [`infra/README.md`](../../infra/README.md)
