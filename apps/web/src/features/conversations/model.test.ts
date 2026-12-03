@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConversationView, Message } from "@chatisen/shared";
-import { applyMessage, markRead, memberActions, previewOf, reconcile, sortByActivity, titleOf } from "./model";
+import { applyMessage, markRead, matchesQuery, memberActions, previewOf, reconcile, sortByActivity, titleOf } from "./model";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const BOB = "22222222-2222-4222-8222-222222222222";
@@ -105,5 +105,14 @@ describe("reconcile (reconnexion, #98)", () => {
   it("garde à zéro les non-lus de la conversation ouverte", () => {
     const { list } = reconcile([c], [c], "c");
     expect(list[0]?.unreadCount).toBe(0);
+  });
+});
+
+describe("matchesQuery", () => {
+  it("ignore la casse et les accents", () => {
+    expect(matchesQuery("Équipe Réseau", "equipe res")).toBe(true);
+    expect(matchesQuery("Projet DevOps", "devops")).toBe(true);
+    expect(matchesQuery("Projet DevOps", "bob")).toBe(false);
+    expect(matchesQuery("Projet DevOps", "  ")).toBe(true);
   });
 });
