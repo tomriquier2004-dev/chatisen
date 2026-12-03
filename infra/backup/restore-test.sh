@@ -25,7 +25,7 @@ trap cleanup EXIT
 
 # Horloge en millisecondes, portable (issue #45) : `date +%s%N` n'existe pas sur macOS (BSD date
 # imprime « N » tel quel). Perl est présent sur macOS et sur les runners Linux.
-if date +%s%N | grep -q '^[0-9]\+$'; then
+if grep -q '^[0-9]\+$' <<<"$(date +%s%N)"; then
   now_ms() { echo $(($(date +%s%N) / 1000000)); }
 elif command -v perl >/dev/null 2>&1; then
   now_ms() { perl -MTime::HiRes=time -e 'printf("%d\n", time() * 1000)'; }
