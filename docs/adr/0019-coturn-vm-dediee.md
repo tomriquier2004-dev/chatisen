@@ -13,7 +13,7 @@ Le retour d'expérience de l'équipe demande que coturn ne partage pas la VM du 
 
 L'ADR-0016 garde Caddy sur le port TCP 443 et n'ouvre pas TURN/TLS sur 443. Le réseau de démonstration n'a pas encore été caractérisé. L'issue #117 demande une VM dédiée, une IP statique et un déploiement reproductible.
 
-La réponse de l'encadrant dans `docs/prof-qa.md` mentionne un free tier Oracle Cloud dont l'inscription était en attente. La documentation d'infrastructure actuelle décrit une VM GCP. Le fournisseur, le budget, l'IP et l'autorisation de créer une seconde VM doivent donc être confirmés avant toute création de ressource.
+La réponse de l'encadrant dans `docs/prof-qa.md` mentionne un free tier Oracle Cloud dont l'inscription était en attente. L'hébergement retenu est depuis Google Cloud ([ADR-0012](0012-deploiement-et-hebergement.md)) et la VM TURN dédiée a été créée par Terraform ; le budget reste le crédit d'essai.
 
 ## Décision proposée
 

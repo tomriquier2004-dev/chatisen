@@ -13,5 +13,5 @@ Relu à chaque point. 12 lignes maximum.
 | R7 | Flex surchargé (pilotage, releases, sécurité, démo) | Moyenne | Moyen | Charge relevée à chaque point ; délester la profondeur des ADR en premier | Flex |
 | R8 | Sécurité « commune » sans propriétaire = non faite | Moyenne | Haut | Flex responsable du livrable 5 ; revue sécurité à 4 avant le gel | Flex |
 | R9 | **Délai : ~18 jours jusqu'au 11 décembre** | **Haute** | **Haut** | Squelette déployé en J1, jalons datés (`planning.md`), ordre de sacrifice écrit, PR courtes | Flex |
-| R10 | Auto-hébergement sans IP publique ni ports UDP joignables : coturn inutilisable | Moyenne | Haut | Trancher dès J0 (#10) : machine à IP publique ou serveur loué ; test TURN externe avant J2 | Infra |
+| R10 | Hébergement GCP sur crédit d'essai : crédit épuisé ou compte suspendu avant la soutenance | Faible | Haut | Alerte de budget ; plan B VPS loué, non préparé ([ADR-0012](adr/0012-deploiement-et-hebergement.md)). Le risque initial (pas d'IP publique ni d'UDP pour coturn) est levé par la VM TURN | Infra |
 | R11 | Notes individuelles : contributions peu visibles | Moyenne | Moyen | Issues et PR nominatives, au moins 1 axe par personne, commits sous son propre compte | Flex |
