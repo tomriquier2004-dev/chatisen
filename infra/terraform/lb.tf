@@ -8,7 +8,9 @@
 variable "web_load_balancer" {
   description = "true : l'IP chatisen-ip est portée par le load balancer et la VM web n'a plus d'IP publique. false : retour à l'IP sur la VM (retour arrière, ou économie hors séance : la règle de transfert est facturée à l'heure)."
   type        = bool
-  default     = true
+  # false jusqu'à la bascule : un `apply` complet (par exemple celui de deploy.tf) ne doit pas couper le HTTPS par
+  # surprise. Passé à true dans la PR, une fois la bascule faite (le code décrit alors l'état réel).
+  default = false
 }
 
 # Sonde TCP sur le port de Caddy. Limite : elle vérifie que Caddy accepte la connexion, pas que l'API répond
@@ -67,16 +69,17 @@ resource "google_compute_forwarding_rule" "web" {
   depends_on = [google_compute_instance.web]
 }
 
-# Sondes de santé du load balancer (plages publiées par Google pour le passthrough externe avec backend service).
-# Déjà couvertes par `chatisen-web` (0.0.0.0/0), décrites à part pour qu'un resserrement de cette règle ne coupe
-# pas les sondes.
+# Sondes de santé du load balancer. La documentation Google donne 35.191.0.0/16 et 209.85.204.0/22 pour un
+# backend service, et 209.85.152.0/22 pour les target pools : cette dernière est gardée par prudence (plages
+# de sondes de Google, sans autre usage). Déjà couvertes par `chatisen-web` (0.0.0.0/0), décrites à part pour
+# qu'un resserrement de cette règle ne coupe pas les sondes.
 resource "google_compute_firewall" "lb_health_check" {
   name          = "chatisen-lb-health-check"
   network       = "default"
   description   = "Load balancer health check probes"
   direction     = "INGRESS"
   priority      = 1000
-  source_ranges = ["35.191.0.0/16", "209.85.204.0/22"]
+  source_ranges = ["35.191.0.0/16", "209.85.152.0/22", "209.85.204.0/22"]
   target_tags   = ["chatisen"]
 
   allow {
