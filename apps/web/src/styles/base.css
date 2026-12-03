@@ -26,3 +26,37 @@ button {
   outline: 2px solid var(--color-brand-primary);
   outline-offset: 2px;
 }
+
+/* Écran de chargement pendant la restauration de la session (App.tsx). */
+.app-loading {
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.app-loading-logo {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-card);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-ink);
+  font: var(--text-display);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-loading-logo {
+    animation: app-loading-pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes app-loading-pulse {
+  to {
+    opacity: 0.55;
+  }
+}

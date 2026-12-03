@@ -15,31 +15,95 @@
   overflow-y: auto;
 }
 
-.me {
+.brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: 0 var(--space-2);
 }
 
-.meName {
+.logo {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-avatar);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-ink);
   font: var(--text-heading);
 }
 
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
+.brandName {
+  font: var(--text-heading);
+}
+
+/* Pied de sidebar : profil, déconnexion et thème, à l'écart des conversations. */
+.footer {
+  margin-top: auto;
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-subtle);
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+}
+
+.meText {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.meName {
+  font: var(--text-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meHandle {
   font: var(--text-caption);
   color: var(--color-text-secondary);
-  text-decoration: underline;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.signOut {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+}
+
+.signOut:hover {
+  color: var(--color-status-danger);
+  border-color: var(--color-status-danger);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 
 /* Choix du thème en pied de sidebar, à l'écart des conversations. */
 .theme {
-  margin-top: auto;
-  align-self: stretch;
+  display: flex;
 }
 
 .section {
@@ -63,8 +127,7 @@
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-control);
@@ -82,8 +145,24 @@
 }
 
 .itemText {
+  flex: 1;
   display: grid;
   min-width: 0;
+}
+
+.itemTop,
+.itemBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.stamp {
+  flex: none;
+  font: var(--text-caption);
+  color: var(--color-text-muted);
 }
 
 .preview {
@@ -123,6 +202,7 @@
 
 /* Badge de non-lus : pilule dorée avec compteur, rien d'animé (design system § 5.2). */
 .badge {
+  flex: none;
   min-width: 20px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
@@ -158,6 +238,9 @@
 }
 
 .banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-2) var(--space-8);
   font: var(--text-caption);
@@ -165,7 +248,72 @@
   background: var(--color-status-warning-bg);
 }
 
+/* Accueil sans conversation ouverte. */
 .placeholder {
-  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  text-align: center;
+  background: var(--color-bg-surface);
+}
+
+.placeholderIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-card);
+  background: var(--color-brand-soft);
+  color: var(--color-text-primary);
+}
+
+.placeholderTitle {
+  margin: 0;
+  font: var(--text-display);
+}
+
+.placeholderText {
+  margin: 0;
+  max-width: 40ch;
   color: var(--color-text-secondary);
+}
+
+/* Petits écrans (design system § 4.1) : une colonne, la liste ou la conversation ouverte. */
+@media (max-width: 767px) {
+  .shell {
+    grid-template-columns: 1fr;
+    height: 100dvh;
+  }
+
+  .sidebar {
+    border-right: 0;
+    padding: var(--space-5) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  }
+
+  .shell[data-view="chat"] .sidebar,
+  .shell[data-view="list"] .placeholder {
+    display: none;
+  }
+
+  /* Vue liste : seuls les bandeaux (hors ligne, retrait d'un groupe) restent visibles, au-dessus. */
+  .shell[data-view="list"] {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .shell[data-view="list"] .main {
+    order: -1;
+  }
+
+  .banner,
+  .notice {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  /* Cibles tactiles d'au moins 44 px. */
+  .item {
+    min-height: 56px;
+  }
 }

@@ -9,6 +9,9 @@ import { NewConversationDialog } from "../conversations/NewConversationDialog";
 import { previewOf, titleOf } from "../conversations/model";
 import { useConversations } from "../conversations/useConversations";
 import { ThemeToggle } from "../theme/ThemeToggle";
+import { shortStamp } from "../chat/days";
+import { Avatar } from "../../ui/Avatar";
+import { ChatIcon, LogoutIcon, OfflineIcon } from "../../ui/icons";
 import styles from "./Shell.module.css";
 
 export { titleOf } from "../conversations/model";
@@ -19,13 +22,18 @@ const CONNECTION_LABEL: Partial<Record<ConnectionState, string>> = {
   disconnected: "Hors ligne.",
 };
 
+/** Même seuil que les media queries des feuilles de style (design system § 4.1). */
+function isSmallScreen(): boolean {
+  return typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches;
+}
+
 /**
  * Espace connecté : liste des conversations (sections Privées et Groupes, aperçu, non-lus en direct),
  * création d'une conversation, gestion des membres et vue de chat (issues #79 et #80).
  */
 export function Shell({ session }: { session: Session }) {
   const meId = session.user.id;
-  const state = useConversations(meId);
+  const state = useConversations(meId, { autoSelect: !isSmallScreen() });
   const [connection, setConnection] = useState<ConnectionState>("connecting");
   const [dialog, setDialog] = useState<"new" | "members" | null>(null);
 
@@ -35,13 +43,14 @@ export function Shell({ session }: { session: Session }) {
   const banner = CONNECTION_LABEL[connection];
 
   return (
-    <div class={styles.shell}>
+    // Sur petit écran, une seule colonne : la liste, ou la conversation ouverte (design system § 4.1).
+    <div class={styles.shell} data-view={selected ? "chat" : "list"}>
       <aside class={styles.sidebar} aria-label="Conversations">
-        <div class={styles.me}>
-          <span class={styles.meName}>{session.user.displayName}</span>
-          <button type="button" class={styles.link} onClick={() => void signOut()}>
-            Se déconnecter
-          </button>
+        <div class={styles.brand}>
+          <span class={styles.logo} aria-hidden="true">
+            C
+          </span>
+          <span class={styles.brandName}>ChatISEN</span>
         </div>
         <button type="button" class={styles.create} onClick={() => setDialog("new")}>
           + Créer une conversation
@@ -70,15 +79,25 @@ export function Shell({ session }: { session: Session }) {
                         aria-current={c.id === state.selectedId ? "page" : undefined}
                         onClick={() => state.select(c.id)}
                       >
+                        <Avatar id={c.id} name={titleOf(c, meId)} shape={type === "group" ? "square" : "round"} />
                         <span class={styles.itemText}>
-                          <span class={styles.itemTitle}>{titleOf(c, meId)}</span>
-                          <span class={styles.preview}>{previewOf(c, meId)}</span>
-                        </span>
-                        {c.unreadCount > 0 && c.id !== state.selectedId && (
-                          <span class={styles.badge} aria-label={`${c.unreadCount} non lus`}>
-                            {c.unreadCount}
+                          <span class={styles.itemTop}>
+                            <span class={styles.itemTitle}>{titleOf(c, meId)}</span>
+                            {c.lastMessage && (
+                              <time class={styles.stamp} dateTime={c.lastMessage.createdAt}>
+                                {shortStamp(new Date(c.lastMessage.createdAt))}
+                              </time>
+                            )}
                           </span>
-                        )}
+                          <span class={styles.itemBottom}>
+                            <span class={styles.preview}>{previewOf(c, meId)}</span>
+                            {c.unreadCount > 0 && c.id !== state.selectedId && (
+                              <span class={styles.badge} aria-label={`${c.unreadCount} non lus`}>
+                                {c.unreadCount}
+                              </span>
+                            )}
+                          </span>
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -87,12 +106,26 @@ export function Shell({ session }: { session: Session }) {
             </nav>
           );
         })}
-        <ThemeToggle class={styles.theme} />
+        <footer class={styles.footer}>
+          <div class={styles.me}>
+            <Avatar id={meId} name={session.user.displayName} size="sm" />
+            <span class={styles.meText}>
+              <span class={styles.meName}>{session.user.displayName}</span>
+              <span class={styles.meHandle}>@{session.user.username}</span>
+            </span>
+            <button type="button" class={styles.signOut} onClick={() => void signOut()} title="Se déconnecter">
+              <LogoutIcon />
+              <span class={styles.visuallyHidden}>Se déconnecter</span>
+            </button>
+          </div>
+          <ThemeToggle class={styles.theme} />
+        </footer>
       </aside>
 
       <main class={styles.main}>
         {banner && (
           <p class={styles.banner} role="status">
+            <OfflineIcon />
             {banner}
           </p>
         )}
@@ -110,6 +143,7 @@ export function Shell({ session }: { session: Session }) {
             onRead={(seq) => {
               if (seq > selected.lastReadSeq) state.read(selected.id, seq);
             }}
+            onBack={() => state.select(null)}
             onShowMembers={selected.type === "group" ? () => setDialog("members") : undefined}
             onStartCall={selected.type === "private" ? (media) => {
               const peerId = selected.members.find((member) => member.user.id !== meId)?.user.id;
@@ -117,7 +151,17 @@ export function Shell({ session }: { session: Session }) {
             } : undefined}
           />
         ) : (
-          <p class={styles.placeholder}>Sélectionnez ou créez une conversation.</p>
+          <div class={styles.placeholder}>
+            <span class={styles.placeholderIcon}>
+              <ChatIcon />
+            </span>
+            <p class={styles.placeholderTitle}>Bonjour {session.user.displayName}</p>
+            <p class={styles.placeholderText}>
+              {state.conversations.length === 0
+                ? "Aucune conversation pour l'instant. Créez-en une avec le bouton « + Créer une conversation »."
+                : "Sélectionnez une conversation dans la liste, ou créez-en une nouvelle."}
+            </p>
+          </div>
         )}
       </main>
 

@@ -26,7 +26,10 @@ export function App() {
 
   if (restoring) {
     return (
-      <p role="status" style={{ padding: "var(--space-8)", color: "var(--color-text-secondary)" }}>
+      <p role="status" class="app-loading">
+        <span class="app-loading-logo" aria-hidden="true">
+          C
+        </span>
         Chargement…
       </p>
     );

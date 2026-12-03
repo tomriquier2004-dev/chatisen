@@ -1,3 +1,4 @@
+import { Fragment } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MessageBody, MessageHistory, type CallMedia, type ConversationView } from "@chatisen/shared";
 import { Value } from "@sinclair/typebox/value";
@@ -5,6 +6,9 @@ import { api, realtime } from "../../app/services";
 import { ApiError } from "../../lib/errors";
 import { addPending, firstSeqOf, keyOf, lastSeqOf, markFailed, mergeMessages, type ChatItem } from "./chatState";
 import { MessageItem } from "./MessageItem";
+import { dayKey, dayLabel } from "./days";
+import { Avatar } from "../../ui/Avatar";
+import { BackIcon, PhoneIcon, SendIcon, UsersIcon, VideoIcon } from "../../ui/icons";
 import styles from "./Chat.module.css";
 
 const PAGE = 50;
@@ -18,19 +22,25 @@ export interface ChatViewProps {
   /** Ouvre la gestion des membres (groupes seulement). */
   onShowMembers?: (() => void) | undefined;
   onStartCall?: (media: CallMedia) => void;
+  /** Retour à la liste des conversations (petits écrans seulement). */
+  onBack?: () => void;
 }
+
+/** Hauteur maximale de la zone de saisie avant défilement (environ 6 lignes). */
+const COMPOSER_MAX_HEIGHT = 160;
 
 /**
  * Vue de chat (issue #80) : historique paginé, envoi optimiste confirmé par le `seq` serveur,
  * réception en direct, rattrapage après coupure (géré par `Realtime`), erreurs lisibles (FR-18).
  */
-export function ChatView({ conversation, meId, title, onRead, onShowMembers, onStartCall }: ChatViewProps) {
+export function ChatView({ conversation, meId, title, onRead, onShowMembers, onStartCall, onBack }: ChatViewProps) {
   const [items, setItems] = useState<ChatItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasOlder, setHasOlder] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const listRef = useRef<HTMLOListElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const olderRef = useRef<HTMLLIElement>(null);
   const loadingOlder = useRef(false);
   const stickToBottom = useRef(true);
@@ -68,6 +78,14 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
     const el = listRef.current;
     if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
   }, [items]);
+
+  // La zone de saisie grandit avec le texte, jusqu'à COMPOSER_MAX_HEIGHT.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, COMPOSER_MAX_HEIGHT)}px`;
+  }, [draft]);
 
   async function loadOlder() {
     const before = firstSeqOf(items);
@@ -150,28 +168,41 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
   return (
     <section class={styles.chat} aria-labelledby="chat-title">
       <header class={styles.header}>
-        <h2 id="chat-title" class={styles.title}>
-          {title}
-        </h2>
-        <span class={styles.subtitle}>
-          {conversation.type === "group"
-            ? `${conversation.members.length} membre${conversation.members.length > 1 ? "s" : ""}`
-            : "Conversation privée"}
-        </span>
+        {onBack && (
+          <button type="button" class={`${styles.iconButton} ${styles.back}`} onClick={onBack} aria-label="Retour aux conversations">
+            <BackIcon />
+          </button>
+        )}
+        <Avatar id={conversation.id} name={title} shape={conversation.type === "group" ? "square" : "round"} size="lg" />
+        <div class={styles.heading}>
+          <h2 id="chat-title" class={styles.title}>
+            {title}
+          </h2>
+          <span class={styles.subtitle}>
+            {conversation.type === "group"
+              ? `${conversation.members.length} membre${conversation.members.length > 1 ? "s" : ""}`
+              : "Conversation privée"}
+          </span>
+        </div>
         {conversation.type === "private" && onStartCall && (
-          <div class={styles.callActions} aria-label="Actions d'appel">
-            <button type="button" class={styles.secondary} onClick={() => onStartCall("audio")}>
-              Appel vocal
+          <div class={styles.headerActions} aria-label="Actions d'appel">
+            <button type="button" class={styles.secondary} onClick={() => onStartCall("audio")} aria-label="Appel vocal">
+              <PhoneIcon />
+              <span class={styles.actionLabel}>Appel vocal</span>
             </button>
-            <button type="button" class={styles.secondary} onClick={() => onStartCall("video")}>
-              Appel vidéo
+            <button type="button" class={styles.secondary} onClick={() => onStartCall("video")} aria-label="Appel vidéo">
+              <VideoIcon />
+              <span class={styles.actionLabel}>Appel vidéo</span>
             </button>
           </div>
         )}
         {onShowMembers && (
-          <button type="button" class={`${styles.secondary} ${styles.headerAction}`} onClick={onShowMembers}>
-            Membres
-          </button>
+          <div class={styles.headerActions}>
+            <button type="button" class={styles.secondary} onClick={onShowMembers} aria-label="Membres">
+              <UsersIcon />
+              <span class={styles.actionLabel}>Membres</span>
+            </button>
+          </div>
         )}
       </header>
 
@@ -194,20 +225,33 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
           </li>
         )}
         {loading && <li class={styles.notice}>Chargement…</li>}
-        {!loading && items.length === 0 && !error && <li class={styles.notice}>Aucun message pour l'instant.</li>}
+        {!loading && items.length === 0 && !error && (
+          <li class={`${styles.notice} ${styles.emptyThread}`}>Aucun message pour l'instant. Écrivez le premier !</li>
+        )}
         {items.map((item, i) => {
           const author = item.status === "sent" ? item.message.senderId : item.senderId;
           const prev = items[i - 1];
           const prevAuthor = prev ? (prev.status === "sent" ? prev.message.senderId : prev.senderId) : null;
+          // Un message en cours d'envoi appartient au jour présent.
+          const date = item.status === "sent" ? new Date(item.message.createdAt) : new Date();
+          const prevDate = prev ? (prev.status === "sent" ? new Date(prev.message.createdAt) : new Date()) : null;
+          const newDay = !prevDate || dayKey(prevDate) !== dayKey(date);
           return (
-            <MessageItem
-              key={keyOf(item)}
-              item={item}
-              authorName={names.get(author) ?? "Ancien membre"}
-              isMine={author === meId}
-              grouped={prevAuthor === author}
-              onRetry={item.status === "failed" ? () => void send(item.clientMsgId, item.body) : undefined}
-            />
+            <Fragment key={keyOf(item)}>
+              {newDay && (
+                <li class={styles.day} role="separator" aria-label={dayLabel(date)}>
+                  <span>{dayLabel(date)}</span>
+                </li>
+              )}
+              <MessageItem
+                item={item}
+                authorId={author}
+                authorName={names.get(author) ?? "Ancien membre"}
+                isMine={author === meId}
+                grouped={prevAuthor === author && !newDay}
+                onRetry={item.status === "failed" ? () => void send(item.clientMsgId, item.body) : undefined}
+              />
+            </Fragment>
           );
         })}
       </ol>
@@ -223,6 +267,7 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
           Votre message
         </label>
         <textarea
+          ref={inputRef}
           id="composer"
           class={styles.input}
           rows={1}
@@ -239,7 +284,8 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
           }}
         />
         <button type="submit" class={styles.send} disabled={draft.trim().length === 0}>
-          Envoyer
+          <SendIcon />
+          <span>Envoyer</span>
         </button>
       </form>
     </section>

@@ -45,9 +45,12 @@ export function AuthScreen() {
           <span class={styles.logo} aria-hidden="true">
             C
           </span>
-          <h1 id="auth-title" class={styles.title}>
-            ChatISEN
-          </h1>
+          <div>
+            <h1 id="auth-title" class={styles.title}>
+              ChatISEN
+            </h1>
+            <p class={styles.tagline}>Messagerie, appels voix et visio de l'ISEN</p>
+          </div>
         </div>
         {microsoft ? (
           <div class={styles.external}>

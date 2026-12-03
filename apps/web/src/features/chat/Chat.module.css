@@ -8,10 +8,51 @@
 
 .header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-8);
+  min-height: 72px;
+  padding: var(--space-4) var(--space-8);
   border-bottom: var(--border-subtle);
+}
+
+.heading {
+  display: grid;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iconButton {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: calc(-1 * var(--space-2));
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.iconButton:hover {
+  background: var(--color-bg-subtle);
+}
+
+/* Bouton retour : affiché seulement sur petit écran (voir la media query en fin de fichier). */
+.back {
+  display: none;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .title {
@@ -19,20 +60,8 @@
   font: var(--text-heading);
 }
 
-.headerAction {
-  margin-left: auto;
-}
 
-.callActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-}
 
-.callActions button {
-  min-height: 36px;
-}
 
 .subtitle {
   font: var(--text-caption);
@@ -66,25 +95,12 @@
   border-left-color: var(--color-brand-primary);
 }
 
-.avatar {
-  width: 36px;
-  height: 36px;
-}
 
 /* Message groupé : colonne de l'avatar gardée, sans hauteur (espacement de 4 px). */
 .avatarSpacer {
   width: 36px;
 }
 
-.avatar {
-  border-radius: var(--radius-pill);
-  background: var(--color-brand-soft);
-  color: var(--color-text-primary);
-  display: grid;
-  place-items: center;
-  font: var(--text-caption);
-  font-weight: 600;
-}
 
 .content {
   min-width: 0;
@@ -140,11 +156,41 @@
 }
 
 .secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-text-primary);
+}
+
+.secondary:hover {
+  background: var(--color-bg-subtle);
+}
+
+/* Séparateur de jour : libellé centré sur un filet discret. */
+.day {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 var(--space-1);
+  font: var(--text-caption);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.day::before,
+.day::after {
+  content: "";
+  flex: 1;
+  border-top: var(--border-subtle);
+}
+
+.emptyThread {
+  padding: var(--space-8) var(--space-2);
 }
 
 .error {
@@ -157,6 +203,7 @@
 
 .composer {
   display: flex;
+  align-items: flex-end;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-8) var(--space-6);
   border-top: var(--border-subtle);
@@ -165,6 +212,8 @@
 .input {
   flex: 1;
   resize: none;
+  min-height: 40px;
+  overflow-y: auto;
   font: var(--text-body);
   color: var(--color-text-primary);
   padding: var(--space-2) var(--space-3);
@@ -173,7 +222,18 @@
   background: var(--color-bg-subtle);
 }
 
+.input:focus {
+  border-color: var(--color-brand-primary);
+  background: var(--color-bg-surface);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-brand-soft);
+}
+
 .send {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
   padding: var(--space-2) var(--space-5);
   border: 0;
   border-radius: var(--radius-control);
@@ -197,4 +257,61 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Petits écrans (design system § 4.1) : marges réduites, actions d'en-tête en icônes seules. */
+@media (max-width: 767px) {
+  .header {
+    min-height: 60px;
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .back {
+    display: inline-grid;
+  }
+
+  .actionLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .secondary {
+    padding: var(--space-2);
+  }
+
+  .list {
+    padding: var(--space-4);
+  }
+
+  .message {
+    gap: var(--space-2);
+  }
+
+  .error {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .composer {
+    padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+    gap: var(--space-2);
+  }
+
+  /* Le libellé « Envoyer » reste lu par les lecteurs d'écran, l'icône suffit à l'œil. */
+  .send > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .send {
+    padding: var(--space-2) var(--space-3);
+  }
 }

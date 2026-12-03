@@ -1,0 +1,51 @@
+/* Avatars à initiales : rond pour une personne, carré arrondi pour un groupe (design system § 5.2). */
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  color: var(--color-brand-ink);
+  font: var(--text-caption);
+  font-weight: 600;
+  user-select: none;
+}
+
+.sm {
+  width: 32px;
+  height: 32px;
+}
+
+.md {
+  width: 36px;
+  height: 36px;
+}
+
+.lg {
+  width: 40px;
+  height: 40px;
+}
+
+.square {
+  border-radius: var(--radius-avatar);
+}
+
+/* Fonds doux gardés clairs dans les deux thèmes : le texte reste sombre et lisible. */
+.info {
+  background: var(--color-status-info-bg);
+}
+
+.success {
+  background: var(--color-status-success-bg);
+}
+
+.warning {
+  background: var(--color-status-warning-bg);
+}
+
+.danger {
+  background: var(--color-status-danger-bg);
+}
+
+.brand {
+  background: var(--color-brand-primary);
+}
