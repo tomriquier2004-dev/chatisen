@@ -14,7 +14,7 @@ Chaque affirmation renvoie à une décision (ADR), à un rapport de mesure ou à
 
 | Élément | Choix | Justification |
 | --- | --- | --- |
-| Hébergeur | Google Cloud, région `europe-west1` | Crédit d'essai de 269 € jusqu'au 22/02/2027 ; le prof avait évoqué un hébergement gratuit chez Oracle Cloud, l'équipe a retenu Google Cloud, plus simple à mettre en œuvre ([ADR-0012](../adr/0012-deploiement-et-hebergement.md)). Le projet vit sur ce crédit, pas sur une offre gratuite permanente. |
+| Hébergeur | Google Cloud, région `europe-west1` | Crédit d'essai de 269 € jusqu'au 22/02/2027 ; le prof avait évoqué un hébergement gratuit chez Oracle Cloud ; l'inscription Oracle est restée bloquée, ce qui menaçait le jalon J1 ; l'équipe a retenu Google Cloud (VM x86_64, pas d'images ARM à construire). Contrepartie : crédit limité, pas de gratuité permanente ([ADR-0012](../adr/0012-deploiement-et-hebergement.md)). |
 | Orchestration | Docker Compose, pas Kubernetes | Quatre personnes, trois semaines : k3s ajoutait une couche à justifier et à prouver sans bénéfice pour le besoin (k3s est suspendu, [`planning.md`](../planning.md)). |
 | VM web | `chatisen-prod`, `e2-standard-2` (2 vCPU, 8 Go), Debian 12 | Caddy, API, Redis, supervision et le client statique. |
 | VM TURN | `chatisen-turn`, `e2-small`, IP statique dédiée | Consigne du prof : séparer le relais TURN, qui consomme beaucoup de bande passante, du point d'entrée du site ([ADR-0019](../adr/0019-coturn-vm-dediee.md)). |
