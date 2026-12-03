@@ -687,7 +687,7 @@ flowchart TB
 
 - **Un seul `docker compose up`** démarre l'environnement complet ; les mêmes images servent en dev et en déploiement (NFR-07).
 - coturn tourne de préférence en `network_mode: host` : le NAT de Docker sur une large plage UDP dégrade les performances et complique la configuration.
-- **Postgres et Redis ne sont jamais exposés publiquement.** `/metrics` n'est accessible que depuis le réseau interne. Grafana et Prometheus n'écoutent que sur `127.0.0.1` de la VM (accès par tunnel SSH). La vue cible du § 8.3 déplace PostgreSQL vers Cloud SQL pour PostgreSQL ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), proposé), sans IP publique : la base reste joignable seulement depuis le VPC, ce qui garde cette règle.
+- **Postgres et Redis ne sont jamais exposés publiquement.** `/metrics` n'est accessible que depuis le réseau interne. Les interfaces Grafana et Prometheus sont publiées par Caddy en HTTPS sous `/grafana/` et `/prometheus/` ([ADR-0024](adr/0024-acces-public-grafana-prometheus.md)) ; Grafana impose son authentification native et Prometheus est protégé par Basic Auth Caddy. Leurs ports hôte restent liés à `127.0.0.1`, et la datasource Grafana utilise `http://prometheus:9090` sur le réseau Docker privé. Loki reste privé. La vue cible du § 8.3 déplace PostgreSQL vers Cloud SQL pour PostgreSQL ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), proposé), sans IP publique : la base reste joignable seulement depuis le VPC, ce qui garde cette règle.
 - **Sauvegardes** ([`infra/backup/`](../infra/backup/), issue #9) : le service `postgres-backup` fait un `pg_dump` toutes les 6 h, chiffré avec la **clé publique** age de l'équipe (la clé privée n'est jamais sur le serveur), dans le volume `pg-backups`, distinct de `pg-data`. Rétention 7 jours. RPO = 6 h. La restauration est testée automatiquement chaque semaine et à chaque changement de `infra/backup/` ; procédure et RTO mesuré dans le [runbook](report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql). La copie hors de l'hôte dépend du choix d'hébergement.
 - **Plusieurs instances d'API** : l'adapter Redis gère la diffusion entre instances. Socket.IO exige des **sticky sessions** si le transport *long-polling* est utilisé ; deux options, à trancher par ADR : affinité dans le reverse proxy, ou transport `websocket` seul (plus simple, perd le repli HTTP).
 - **Hébergement** : Google Cloud, une VM Compute Engine avec une IP statique ; point d'entrée Caddy sur un seul nom d'hôte ([ADR-0012](adr/0012-deploiement-et-hebergement.md) et [ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md), statut « proposé »). Kubernetes (k3s) est suspendu par le planning ; le détail des flux, des ports et des chiffrements est en § 8.3.
@@ -733,7 +733,7 @@ flowchart LR
         subgraph VM["VM chatisen-prod : seule VM, arrêt à minuit"]
             SSHD["sshd :22<br/>OS Login"]
             COT["coturn<br/>3478 udp/tcp, relais 49152-49252"]
-            MON["Prometheus, Loki, Grafana<br/>127.0.0.1 seulement"]
+            MON["Prometheus, Grafana, Loki<br/>ports hôte loopback ; UI via Caddy"]
             subgraph DK["Réseau Docker interne : seul Caddy est publié"]
                 CAD["Caddy 80, 443<br/>client statique /srv/web"]
                 API["API Fastify :3000<br/>non publié"]
@@ -758,7 +758,8 @@ flowchart LR
     API -- "F13 en clair" --> PG
     BKP -- "F14 pg_dump" --> PG
     BKP -. "F21 à créer" .-> OFF
-    ADM -. "F15 tunnel SSH, 127.0.0.1:3000" .-> MON
+    U -- "F15 HTTPS /grafana" --> CAD
+    U -- "F22 HTTPS /prometheus + Basic Auth" --> CAD
     CI -- "F19 push" --> REG
     VM -- "F20 pull" --> REG
     CI -. "F09 à trancher" .-> SSHD
@@ -788,7 +789,7 @@ flowchart LR
         FW["Pare-feu VPC<br/>chatisen-web, chatisen-turn, chatisen-ssh-iap<br/>default-allow-ssh supprimée"]
         subgraph VW["VM web"]
             SSHD["sshd :22<br/>OS Login"]
-            MON["Prometheus, Loki, Grafana<br/>127.0.0.1 seulement"]
+            MON["Prometheus, Grafana, Loki<br/>ports hôte loopback ; UI via Caddy"]
             subgraph DK["Réseau Docker interne : seul Caddy est publié"]
                 CAD["Caddy 80, 443<br/>client statique"]
                 API["API Fastify x2<br/>ADR-0011 ouvert"]
@@ -823,7 +824,8 @@ flowchart LR
     BKP -- "F14 pg_dump, TLS" --> PGS
     BKP -. "F21 copie chiffrée age, API Google" .-> OFF
     MON -- "F16 métriques 9641" --> COT
-    ADM -. "F15 tunnel SSH, 127.0.0.1:3000" .-> MON
+    U -- "F15 HTTPS /grafana" --> CAD
+    U -- "F22 HTTPS /prometheus + Basic Auth" --> CAD
     API -. "F17 secret HMAC partagé, aucun flux" .- COT
     VW -- "F18 sortie" --> NAT
     VT -- "F18 sortie" --> NAT
@@ -894,7 +896,9 @@ Ces flux servent tels quels à l'atelier STRIDE (#27).
 | F13 | J1 | API | PostgreSQL (Compose) | 5432/tcp | PostgreSQL, réseau Docker | **aucun** | **à confirmer** (voir plus haut) | port non publié (`docker compose ps`) | ADR-0006 |
 | F13 | cible | API | Cloud SQL pour PostgreSQL, IP privée | 5432/tcp | PostgreSQL, dans le VPC | TLS exigé par l'instance | proposé | `select ssl from pg_stat_ssl where pid = pg_backend_pid();` → `true` ; 5432 injoignable depuis Internet | [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) |
 | F14 | les deux | postgres-backup | PostgreSQL (J1 : local ; cible : Cloud SQL, IP privée) | 5432/tcp | `pg_dump` | fichier chiffré age (+ TLS en cible) | existant (script) ; en cible, s'ajoute aux sauvegardes automatiques de Cloud SQL | `infra/backup/restore-test.sh` ; en cible, restauration d'une sauvegarde automatique sur une instance de test | #9, #31, `infra/backup/`, [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) |
-| F15 | les deux | Admin (tunnel SSH) | Grafana, `127.0.0.1:3000` de la VM | 3000/tcp local | HTTP dans SSH | SSH | proposé | `gcloud compute ssh … -- -L 3000:localhost:3000` | ADR-0016 § 4, `infra/README.md` |
+| F15 | les deux | Navigateur | Caddy → Grafana `/grafana/` | 443/tcp | HTTPS | TLS Caddy + authentification native Grafana | vérifié : redirection vers `/grafana/login` | `curl -I https://dc-ops.isen.fedyna.fr/grafana/` → 302 | ADR-0024, `infra/caddy/Caddyfile` |
+| F22 | les deux | Navigateur | Caddy → Prometheus `/prometheus/` | 443/tcp | HTTPS | TLS Caddy + Basic Auth | vérifié : 401 sans identifiants ; API accessible après authentification | `/prometheus/api/v1/status/buildinfo` → `status: success` | ADR-0024, `infra/caddy/Caddyfile` |
+| F23 | les deux | Grafana | Prometheus `prometheus:9090` | 9090/tcp | HTTP, réseau Docker privé | réseau interne ; pas de passage par Internet/Caddy | vérifié | depuis Grafana : `wget -qO- http://prometheus:9090/-/healthy` → `Prometheus Server is Healthy.` | datasource provisioning, ADR-0024 |
 | F16 | cible | Prometheus (VM web) | coturn (VM TURN), métriques | 9641/tcp | HTTP, VPC interne | aucun | proposé | cible « UP » dans Prometheus | `default-allow-internal` |
 | F17 | les deux | API | coturn | — | aucun flux : secret HMAC partagé | — | proposé | identifiants refusés après expiration | architecture § 6.4 |
 | F18 | cible | VM web et VM TURN | Internet (registre, ACME) | 443/tcp sortant | HTTPS | TLS | **Cloud NAT** (schéma cible validé le 2026-11-26) ; hypothèse coturn derrière Cloud NAT à mesurer, repli : IP externe sur la VM TURN, voir « Load balancer retenu » | `curl https://…` depuis la VM | — |
@@ -909,7 +913,7 @@ Le client statique ne crée pas de flux réseau : il est construit par la CI (im
 | N° | Source | Destination | Port | État | Preuve |
 | --- | --- | --- | --- | --- | --- |
 | X1 | Internet | VM | 3389/tcp (RDP) | fermé (règle supprimée le 25/11) | `Test-NetConnection <IP> -Port 3389` : délai dépassé |
-| X2 | Internet | PostgreSQL, Redis, API, Prometheus, Grafana | 5432, 6379, 3000, 9090/tcp | fermé | même commande, délai dépassé |
+| X2 | Internet | PostgreSQL, Redis, API, ports hôte Grafana et Prometheus | 5432, 6379, 3000, 9090/tcp | fermé en accès direct ; interfaces web uniquement via Caddy/443 | même commande, délai dépassé |
 | X3 | Internet | Caddy | 443/udp (HTTP/3) | fermé | aucune règle UDP 443 dans le pare-feu ; pas d'en-tête `Alt-Svc` (`protocols h1 h2` dans le Caddyfile) |
 
 Un port fermé par le pare-feu ne répond pas (délai dépassé) ; un port ouvert sans service refuse tout de suite (`infra/README.md`). La preuve se fait depuis un réseau qui laisse sortir les ports non web, **avec un contrôle** : tester d'abord un port ouvert non web (le 22 tant qu'il est autorisé). Si le contrôle dépasse le délai, le réseau de test est inadapté (voir [`ports-tls-2026-11-25.md`](reports/ports-tls-2026-11-25.md) et l'issue #112).
@@ -926,7 +930,7 @@ Un port fermé par le pare-feu ne répond pas (délai dépassé) ; un port ouver
 
 #### Traçabilité et documents périmés
 
-- **ADR-0012 § 5 est périmé** : il liste les sous-domaines `api`, `turn` et `grafana`, que l'ADR-0016 a abandonnés (un seul nom d'hôte, routage par chemin, Grafana par tunnel SSH).
+- **ADR-0012 § 5 est périmé** : il liste les sous-domaines `api`, `turn` et `grafana`, abandonnés au profit d'un seul nom d'hôte et du routage par chemin. L'accès public aux interfaces Grafana et Prometheus est décidé ultérieurement par l'ADR-0024 ; il remplace l'accès Grafana par tunnel SSH décrit initialement à l'ADR-0016 § 4.
 - ADR-0011 (plusieurs instances : affinité ou WebSocket seul) est **ouvert** (`architecture.md`, tableau des ADR) et n'a pas de fichier.
 - La cible amende ADR-0006 (base), ADR-0012 (hôte unique, IP attachée à la VM) et ADR-0016 (coturn sur la même IP). L'ADR-0016 est sur `main` (statut « proposé ») ; l'[ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) (base sur Cloud SQL) est rédigé, statut « proposé ». L'[ADR-0018](adr/0018-terraform-et-load-balancer-gcp.md) (load balancer et Terraform) est rédigé, statut « proposé ». L'ADR-0012 et l'ADR-0018 mentionnent encore Supabase : à aligner par leurs auteurs.
 
@@ -1059,6 +1063,7 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | [ADR-0021](adr/0021-secrets-identites-iam.md) | Secrets : identités IAM plutôt que Secret Manager (vue cible) | proposé, rédigé |
 | [ADR-0022](adr/0022-registre-ghcr-et-deploiement-manuel-j1.md) | Registre GHCR, images taguées par SHA, scan Trivy et déploiement manuel en J1 | proposé, rédigé |
 | [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | Monolithe modulaire, puis architecture hexagonale par module | proposé, rédigé |
+| [ADR-0024](adr/0024-acces-public-grafana-prometheus.md) | Accès public aux interfaces Grafana et Prometheus via Caddy | proposé, à valider |
 
 ---
 
