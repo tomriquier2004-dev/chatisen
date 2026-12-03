@@ -137,6 +137,14 @@
         }
       }
     },
+    "message_read-by": {
+      "address": "message:read-by",
+      "messages": {
+        "message_read-by.event": {
+          "$ref": "#/components/messages/message_read-by.event"
+        }
+      }
+    },
     "message_send": {
       "address": "message:send",
       "messages": {
@@ -145,6 +153,25 @@
         },
         "message_send.request": {
           "$ref": "#/components/messages/message_send.request"
+        }
+      }
+    },
+    "presence_query": {
+      "address": "presence:query",
+      "messages": {
+        "presence_query.ack": {
+          "$ref": "#/components/messages/presence_query.ack"
+        },
+        "presence_query.request": {
+          "$ref": "#/components/messages/presence_query.request"
+        }
+      }
+    },
+    "presence_update": {
+      "address": "presence:update",
+      "messages": {
+        "presence_update.event": {
+          "$ref": "#/components/messages/presence_update.event"
         }
       }
     },
@@ -187,6 +214,25 @@
         },
         "rtc_offer.request": {
           "$ref": "#/components/messages/rtc_offer.request"
+        }
+      }
+    },
+    "typing_set": {
+      "address": "typing:set",
+      "messages": {
+        "typing_set.ack": {
+          "$ref": "#/components/messages/typing_set.ack"
+        },
+        "typing_set.request": {
+          "$ref": "#/components/messages/typing_set.request"
+        }
+      }
+    },
+    "typing_update": {
+      "address": "typing:update",
+      "messages": {
+        "typing_update.event": {
+          "$ref": "#/components/messages/typing_update.event"
         }
       }
     }
@@ -965,6 +1011,37 @@
           "FR-05"
         ]
       },
+      "message_read-by.event": {
+        "name": "message:read-by",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "lastReadSeq": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "userId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "conversationId",
+            "userId",
+            "lastReadSeq"
+          ],
+          "type": "object"
+        },
+        "summary": "Un membre a lu jusqu'à lastReadSeq (accusé « Vu »)",
+        "title": "message:read-by (serveur → client)",
+        "x-requirements": [
+          "FR-06"
+        ]
+      },
       "message_read.ack": {
         "name": "message:read",
         "payload": {
@@ -1097,6 +1174,101 @@
         "x-requirements": [
           "FR-05",
           "FR-07"
+        ]
+      },
+      "presence_query.ack": {
+        "name": "presence:query",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "online": {
+                      "items": {
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "online"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de presence:query : { ok: true, data } ou { ok: false, error }",
+        "title": "presence:query (ack)",
+        "x-requirements": [
+          "FR-02"
+        ]
+      },
+      "presence_query.request": {
+        "name": "presence:query",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "userIds": {
+              "items": {
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                "type": "string"
+              },
+              "maxItems": 200,
+              "type": "array"
+            }
+          },
+          "required": [
+            "userIds"
+          ],
+          "type": "object"
+        },
+        "summary": "Savoir qui est en ligne parmi ses contacts (au plus 200)",
+        "title": "presence:query (client → serveur)",
+        "x-requirements": [
+          "FR-02"
+        ]
+      },
+      "presence_update.event": {
+        "name": "presence:update",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "online": {
+              "type": "boolean"
+            },
+            "userId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId",
+            "online"
+          ],
+          "type": "object"
+        },
+        "summary": "Un contact se connecte ou se déconnecte",
+        "title": "presence:update (serveur → client)",
+        "x-requirements": [
+          "FR-02"
         ]
       },
       "rtc_answer.ack": {
@@ -1511,6 +1683,103 @@
           "FR-09",
           "FR-10"
         ]
+      },
+      "typing_set.ack": {
+        "name": "typing:set",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "relayed": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "relayed"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de typing:set : { ok: true, data } ou { ok: false, error }",
+        "title": "typing:set (ack)",
+        "x-requirements": [
+          "FR-05"
+        ]
+      },
+      "typing_set.request": {
+        "name": "typing:set",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "typing": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "conversationId",
+            "typing"
+          ],
+          "type": "object"
+        },
+        "summary": "Signaler le début ou la fin de la frappe (relayé aux autres membres)",
+        "title": "typing:set (client → serveur)",
+        "x-requirements": [
+          "FR-05"
+        ]
+      },
+      "typing_update.event": {
+        "name": "typing:update",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "typing": {
+              "type": "boolean"
+            },
+            "userId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "conversationId",
+            "userId",
+            "typing"
+          ],
+          "type": "object"
+        },
+        "summary": "Un autre membre écrit, ou a cessé d'écrire",
+        "title": "typing:update (serveur → client)",
+        "x-requirements": [
+          "FR-05"
+        ]
       }
     },
     "schemas": {
@@ -1847,6 +2116,28 @@
       },
       "summary": "Envoyer un message (idempotent par clientMsgId)"
     },
+    "receive_presence_query": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/presence_query"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/presence_query/messages/presence_query.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/presence_query"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/presence_query/messages/presence_query.ack"
+          }
+        ]
+      },
+      "summary": "Savoir qui est en ligne parmi ses contacts (au plus 200)"
+    },
     "receive_rtc_answer": {
       "action": "receive",
       "channel": {
@@ -1912,6 +2203,28 @@
         ]
       },
       "summary": "Offre SDP relayée au pair"
+    },
+    "receive_typing_set": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/typing_set"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/typing_set/messages/typing_set.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/typing_set"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/typing_set/messages/typing_set.ack"
+          }
+        ]
+      },
+      "summary": "Signaler le début ou la fin de la frappe (relayé aux autres membres)"
     },
     "send_call_accepted": {
       "action": "send",
@@ -2009,6 +2322,30 @@
       ],
       "summary": "Nouveau message, diffusé aux membres de la conversation"
     },
+    "send_message_read-by": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/message_read-by"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/message_read-by/messages/message_read-by.event"
+        }
+      ],
+      "summary": "Un membre a lu jusqu'à lastReadSeq (accusé « Vu »)"
+    },
+    "send_presence_update": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/presence_update"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/presence_update/messages/presence_update.event"
+        }
+      ],
+      "summary": "Un contact se connecte ou se déconnecte"
+    },
     "send_rtc_answer": {
       "action": "send",
       "channel": {
@@ -2044,6 +2381,18 @@
         }
       ],
       "summary": "Offre SDP du pair"
+    },
+    "send_typing_update": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/typing_update"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/typing_update/messages/typing_update.event"
+        }
+      ],
+      "summary": "Un autre membre écrit, ou a cessé d'écrire"
     }
   },
   "servers": {

@@ -33,6 +33,10 @@
             "items": {
               "additionalProperties": false,
               "properties": {
+                "lastReadSeq": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
                 "role": {
                   "enum": [
                     "owner",
@@ -47,7 +51,8 @@
               },
               "required": [
                 "user",
-                "role"
+                "role",
+                "lastReadSeq"
               ],
               "type": "object"
             },

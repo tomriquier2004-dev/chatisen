@@ -99,12 +99,46 @@ export const MemberUpdatedEvent = Type.Object(
 );
 export type MemberUpdatedEvent = Static<typeof MemberUpdatedEvent>;
 
+/** typing:set (client → serveur) : début ou fin de frappe dans une conversation. */
+export const TypingPayload = Type.Object({ conversationId: Uuid, typing: Type.Boolean() }, { additionalProperties: false });
+export type TypingPayload = Static<typeof TypingPayload>;
+
+/** typing:update (serveur → client) : un autre membre écrit (ou a cessé). Sans nouvelle sous 6 s, le client l'efface. */
+export const TypingEvent = Type.Object(
+  { conversationId: Uuid, userId: Uuid, typing: Type.Boolean() },
+  { additionalProperties: false },
+);
+export type TypingEvent = Static<typeof TypingEvent>;
+
+/** message:read-by (serveur → client) : un membre a lu jusqu'à lastReadSeq (accusé « Vu », FR-06). */
+export const ReadByEvent = Type.Object(
+  { conversationId: Uuid, userId: Uuid, lastReadSeq: Type.Integer({ minimum: 0 }) },
+  { additionalProperties: false },
+);
+export type ReadByEvent = Static<typeof ReadByEvent>;
+
+/** presence:query (client → serveur) : qui est en ligne parmi ces utilisateurs (limité aux contacts). */
+export const PresenceQueryPayload = Type.Object(
+  { userIds: Type.Array(Uuid, { maxItems: 200 }) },
+  { additionalProperties: false },
+);
+export type PresenceQueryPayload = Static<typeof PresenceQueryPayload>;
+export const PresenceQueryAck = Type.Object({ online: Type.Array(Uuid) }, { additionalProperties: false });
+export type PresenceQueryAck = Static<typeof PresenceQueryAck>;
+
+/** presence:update (serveur → client) : un contact se connecte (première socket) ou se déconnecte (dernière). */
+export const PresenceEvent = Type.Object({ userId: Uuid, online: Type.Boolean() }, { additionalProperties: false });
+export type PresenceEvent = Static<typeof PresenceEvent>;
+
 /** Événements émis par le serveur (architecture § 5.2). */
 export interface ServerToClientEvents extends CallServerToClientEvents {
   "message:new": (message: Message) => void;
   "conversation:member-added": (event: MemberAddedEvent) => void;
   "conversation:member-removed": (event: MemberRemovedEvent) => void;
   "conversation:member-updated": (event: MemberUpdatedEvent) => void;
+  "typing:update": (event: TypingEvent) => void;
+  "message:read-by": (event: ReadByEvent) => void;
+  "presence:update": (event: PresenceEvent) => void;
 }
 
 /** Événements émis par le client, avec leur ack. */
@@ -112,4 +146,6 @@ export interface ClientToServerEvents extends CallClientToServerEvents {
   "message:send": (payload: MessageSendPayload, ack: (res: Ack<Message>) => void) => void;
   "conversation:sync": (payload: ConversationSyncPayload, ack: (res: Ack<Message[]>) => void) => void;
   "message:read": (payload: MessageReadPayload, ack: (res: Ack<{ lastReadSeq: number }>) => void) => void;
+  "typing:set": (payload: TypingPayload, ack: (res: Ack<{ relayed: true }>) => void) => void;
+  "presence:query": (payload: PresenceQueryPayload, ack: (res: Ack<PresenceQueryAck>) => void) => void;
 }

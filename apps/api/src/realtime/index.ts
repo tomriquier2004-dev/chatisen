@@ -9,6 +9,8 @@ import {
   ConversationSyncPayload,
   MessageReadPayload,
   MessageSendPayload,
+  PresenceQueryPayload,
+  TypingPayload,
   type Ack,
   type ClientToServerEvents,
   type ErrorCode,
@@ -19,7 +21,7 @@ import { requireMember } from "../modules/conversations/service";
 import { markRead, messagesAfter, storeMessage } from "../modules/messages/service";
 import { conversationRoom, sessionRoom, userRoom, type RealtimeEvents } from "./events";
 import { CallSignaling } from "./calls";
-import { MAX_CONNECTIONS_PER_USER, MESSAGE_SEND_RULE, type RateLimiter } from "../plugins/rate-limit";
+import { MAX_CONNECTIONS_PER_USER, MESSAGE_SEND_RULE, TYPING_RULE, type RateLimiter } from "../plugins/rate-limit";
 
 export { conversationRoom, sessionRoom, userRoom } from "./events";
 
@@ -118,9 +120,69 @@ export async function attachRealtime(
     ...(limits ? { limits } : {}),
   }, app.log);
 
+  /** Rooms de conversation d'une socket (préfixe `conv:`), pour prévenir les contacts. */
+  const conversationRoomsOf = (rooms: Set<string>) => [...rooms].filter((r) => r.startsWith("conv:"));
+  // À l'arrêt, plus de calcul de présence : l'adapter Redis est en cours de fermeture.
+  let closing = false;
+
   io.on("connection", (socket) => {
     const log = app.log.child({ socketId: socket.id, userId: socket.data.userId });
     callSignaling.attach(socket);
+
+    // Présence : « en ligne » à la première socket de l'utilisateur, « hors ligne » à la dernière,
+    // toutes instances confondues (fetchSockets passe par l'adapter Redis). Diffusé aux seules
+    // conversations de l'utilisateur : on ne voit que la présence de ses contacts.
+    const userId = socket.data.userId;
+    void (async () => {
+      if (closing) return;
+      const sockets = await io.in(userRoom(userId)).fetchSockets();
+      if (sockets.length === 1) {
+        const rooms = conversationRoomsOf(socket.rooms);
+        if (rooms.length > 0) socket.to(rooms).emit("presence:update", { userId, online: true });
+      }
+    })().catch((err: unknown) => log.warn({ err }, "presence online failed"));
+    socket.on("disconnecting", () => {
+      const rooms = conversationRoomsOf(socket.rooms);
+      if (closing) return;
+      void (async () => {
+        const remaining = (await io.in(userRoom(userId)).fetchSockets()).filter((s) => s.id !== socket.id);
+        if (remaining.length === 0 && rooms.length > 0) io.to(rooms).emit("presence:update", { userId, online: false });
+      })().catch((err: unknown) => log.warn({ err }, "presence offline failed"));
+    });
+
+    socket.on(
+      "typing:set",
+      handler(log, TypingPayload, async (payload: TypingPayload) => {
+        if (limits?.enabled) {
+          const { allowed } = await limits.limiter.hit(`${TYPING_RULE.name}:${userId}`, TYPING_RULE.limit, TYPING_RULE.windowMs);
+          if (!allowed) throw new AppError(429, "RATE_LIMITED", "Trop de signaux de frappe");
+        }
+        await requireMember(app.db, payload.conversationId, userId);
+        // Relayé aux autres membres ; les autres onglets de l'auteur le reçoivent aussi et l'ignorent.
+        socket.to(conversationRoom(payload.conversationId)).emit("typing:update", { ...payload, userId });
+        return { relayed: true as const };
+      }),
+    );
+
+    socket.on(
+      "presence:query",
+      handler(log, PresenceQueryPayload, async (payload: PresenceQueryPayload) => {
+        const asked = [...new Set(payload.userIds)].filter((id) => id !== userId);
+        if (asked.length === 0) return { online: [] };
+        // Seuls les utilisateurs qui partagent une conversation avec le demandeur (moindre privilège).
+        const contacts = await app.db
+          .selectFrom("conversation_members as other")
+          .innerJoin("conversation_members as me", "me.conversation_id", "other.conversation_id")
+          .select("other.user_id")
+          .distinct()
+          .where("me.user_id", "=", userId)
+          .where("other.user_id", "in", asked)
+          .execute();
+        if (contacts.length === 0) return { online: [] };
+        const sockets = await io.in(contacts.map((c) => userRoom(c.user_id))).fetchSockets();
+        return { online: [...new Set(sockets.map((s) => s.data.userId))].filter((id) => id !== userId) };
+      }),
+    );
 
     socket.on(
       "message:send",
@@ -155,12 +217,23 @@ export async function attachRealtime(
       "message:read",
       handler(log, MessageReadPayload, async (payload: MessageReadPayload) => {
         await requireMember(app.db, payload.conversationId, socket.data.userId);
-        return markRead(app.db, payload.conversationId, socket.data.userId, payload.seq);
+        const result = await markRead(app.db, payload.conversationId, socket.data.userId, payload.seq);
+        // Accusé « Vu » pour les autres membres (et les autres onglets du lecteur).
+        io.to(conversationRoom(payload.conversationId)).emit("message:read-by", {
+          conversationId: payload.conversationId,
+          userId: socket.data.userId,
+          lastReadSeq: result.lastReadSeq,
+        });
+        return result;
       }),
     );
   });
 
   app.addHook("onClose", async () => {
+    closing = true;
+    // Ne plus recevoir de requêtes des autres instances (fetchSockets de la présence) : y répondre
+    // après la fermeture de `pub` ferait une promesse rejetée non gérée dans l'adapter Redis.
+    await Promise.all([sub?.unsubscribe(), sub?.pUnsubscribe()]);
     await io.close();
     await callSignaling.close();
     await Promise.all([pub?.quit(), sub?.quit()]);
