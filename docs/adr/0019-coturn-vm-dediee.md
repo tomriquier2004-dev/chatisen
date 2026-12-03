@@ -35,7 +35,7 @@ VM `chatisen-turn` (`e2-small`) créée par Terraform (PR #186) avec une IP stat
 - Les flux TURN ne sont pas protégés par TLS sur 5349 ; les médias restent chiffrés par DTLS-SRTP. Sur un réseau qui bloque UDP, le relais peut être indisponible : ce risque doit être mesuré depuis le réseau de démonstration.
 - Le réseau Docker de coturn fixe l'adresse privée du conteneur à `172.30.0.10` et configure la traduction `IP publique / IP privée`. Vérifier l'absence de conflit avec le sous-réseau VPC avant le déploiement.
 - Le secret n'est pas fourni en argument de commande : `docker inspect` ne révèle que le chemin du secret monté, pas sa valeur. La configuration générée contenant le secret vit dans le `tmpfs` du conteneur et disparaît à son arrêt.
-- L'implémentation du dépôt ne constitue pas une preuve de déploiement : aucune VM, IP statique, règle de pare-feu ou session TURN externe n'est créée par cette PR.
+- À la rédaction (2026-11-25), le code du dépôt ne constituait pas une preuve de déploiement ; le déploiement et ses tests sont décrits dans « Mise en œuvre » ci-dessus.
 
 ## Relectures et preuves avant acceptation
 

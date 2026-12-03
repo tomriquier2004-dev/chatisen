@@ -690,7 +690,7 @@ flowchart TB
 - **Postgres et Redis ne sont jamais exposés publiquement.** `/metrics` n'est accessible que depuis le réseau interne. Les interfaces Grafana et Prometheus sont publiées par Caddy en HTTPS sous `/grafana/` et `/prometheus/` ([ADR-0024](adr/0024-acces-public-grafana-prometheus.md)) ; Grafana impose son authentification native et Prometheus est protégé par Basic Auth Caddy. Leurs ports hôte restent liés à `127.0.0.1`, et la datasource Grafana utilise `http://prometheus:9090` sur le réseau Docker privé. Loki reste privé. La vue cible du § 8.3 déplace PostgreSQL vers Cloud SQL pour PostgreSQL ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), proposé), sans IP publique : la base reste joignable seulement depuis le VPC, ce qui garde cette règle.
 - **Sauvegardes** ([`infra/backup/`](../infra/backup/), issue #9) : le service `postgres-backup` fait un `pg_dump` toutes les 6 h, chiffré avec la **clé publique** age de l'équipe (la clé privée n'est jamais sur le serveur), dans le volume `pg-backups`, distinct de `pg-data`. Rétention 7 jours. RPO = 6 h. La restauration est testée automatiquement chaque semaine et à chaque changement de `infra/backup/` ; procédure et RTO mesuré dans le [runbook](report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql). La copie hors de l'hôte, vers un stockage GCP, reste à faire (#42).
 - **Plusieurs instances d'API** : l'adapter Redis gère la diffusion entre instances. Socket.IO exige des **sticky sessions** si le transport *long-polling* est utilisé ; deux options, à trancher par ADR : affinité dans le reverse proxy, ou transport `websocket` seul (plus simple, perd le repli HTTP).
-- **Hébergement** : Google Cloud, une VM Compute Engine avec une IP statique ; point d'entrée Caddy sur un seul nom d'hôte ([ADR-0012](adr/0012-deploiement-et-hebergement.md) et [ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md), statut « proposé »). Kubernetes (k3s) est suspendu par le planning ; le détail des flux, des ports et des chiffrements est en § 8.3.
+- **Hébergement** (état au 2026-12-03) : Google Cloud. VM web derrière un load balancer réseau passthrough, sortie par Cloud NAT ; VM TURN dédiée avec sa propre IP statique ; base sur Cloud SQL ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), [ADR-0018](adr/0018-terraform-et-load-balancer-gcp.md), [ADR-0019](adr/0019-coturn-vm-dediee.md), statut « proposé »). La vue J1 (une seule VM, [ADR-0012](adr/0012-deploiement-et-hebergement.md)) est dépassée. Point d'entrée Caddy sur un seul nom d'hôte ([ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md)). Kubernetes (k3s) est suspendu par le planning ; flux, ports et chiffrements en § 8.3.
 
 ### 8.2 Chaîne CI/CD
 
@@ -769,6 +769,8 @@ flowchart LR
 
 #### Vue cible : load balancer, VM TURN, Cloud SQL
 
+En service au 3 décembre 2026 : load balancer web, Cloud NAT, VM TURN et Cloud SQL. Restent cibles : seconde instance d'API (ADR-0011) et copie des sauvegardes dans un bucket (#42).
+
 ```mermaid
 flowchart LR
     subgraph NET["Internet (non fiable)"]
@@ -784,7 +786,8 @@ flowchart LR
     end
     subgraph GCP["Google Cloud, projet chatisen"]
         IP["IP statique chatisen-ip"]
-        LB["Load balancer réseau (retenu)<br/>passthrough TCP/UDP<br/>web 80, 443 · TURN 3478, 49152-49252"]
+        IPT["IP statique chatisen-turn-ip"]
+        LB["Load balancer réseau (en service)<br/>passthrough TCP<br/>web 80, 443 seulement"]
         IAP["IAP 35.235.240.0/20<br/>SSH et déploiement"]
         NAT["Cloud NAT<br/>sortie des VM (F18)"]
         FW["Pare-feu VPC<br/>chatisen-web, chatisen-turn, chatisen-ssh-iap<br/>default-allow-ssh supprimée"]
@@ -799,7 +802,7 @@ flowchart LR
             end
         end
         subgraph VT["VM TURN : consigne du prof, ADR-0016 à amender"]
-            COT["coturn<br/>external-ip = IP du load balancer"]
+            COT["coturn<br/>external-ip = IP statique de la VM TURN"]
         end
         subgraph CSQL["Cloud SQL, europe-west1 (ADR-0017)"]
             PGS[("PostgreSQL 16<br/>IP privée seulement, TLS exigé")]
@@ -808,7 +811,7 @@ flowchart LR
     end
     U -- "F00 résolution" --> DNS
     U -- "F01 HTTPS + WSS 443, F02 HTTP 80" --> IP
-    U -- "F04 TURN 3478, F05 relais UDP" --> IP
+    U -- "F04 TURN 3478, F05 relais UDP" --> IPT
     ACME -- "F03 HTTP-01 80" --> IP
     ADM -- "F08 SSH via IAP" --> IAP
     CI -. "F09 via IAP (ADR-0025)" .-> IAP
@@ -816,9 +819,9 @@ flowchart LR
     IP --> LB
     LB --> FW
     FW -- "web 80, 443" --> CAD
-    FW -- "TURN" --> COT
+    IPT --> FW
+    FW -- "TURN, hors load balancer" --> COT
     HC -- "F10 sondes" --> VW
-    HC -- "F10 sondes" --> VT
     CAD -- "F11 HTTP en clair" --> API
     API -- "F12 en clair" --> RED
     API -- "F13 PostgreSQL, TLS, IP privée du VPC" --> PGS
@@ -841,7 +844,7 @@ flowchart LR
 | **Base sur Cloud SQL pour PostgreSQL** ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), **décidée** par THEO, remplace la piste Supabase) | Consigne du prof : pas de base sur la VM ; reste dans GCP, IP privée dans le VPC (pas d'aller-retour Internet, pas d'exposition publique) ; sauvegardes automatiques et copie dans un bucket (traite #42) ; PostgreSQL standard, Kysely et les migrations ne changent pas | **Payant** (environ 5 $ jusqu'au 11 décembre en `db-f1-micro`, tarifs de région non confirmée, à vérifier) ; pas de SLA en cœur partagé ; accès privé aux services à configurer ; changer l'hébergement de la base à deux jours de J1 est risqué | J1 : PostgreSQL dans le Compose tant que l'instance n'est pas validée. Cible : Cloud SQL |
 | **VM TURN séparée** (consigne du prof) | Le prof : séparer le flux vers coturn du flux vers Caddy, coturn consomme beaucoup et peut geler Caddy ; meilleure scalabilité (la bande passante TURN est le coût qui monte) | L'ADR-0016 met coturn sur la même VM et la même IP ; une VM de plus à créer, durcir et arrêter chaque nuit avant J2 | J1 : coturn sur la VM. Cible : VM TURN |
 
-Ces consignes du prof sont consignées dans [`prof-qa.md`](prof-qa.md) (25 novembre 2026). **Point d'entrée** : selon le prof, une VM d'entrée avec sa propre IP externe statique ne sert à rien ; l'IP statique est portée par le load balancer réseau passthrough (TCP et UDP, ADR-0018). Caddy est gardé, car ce load balancer ne termine pas le TLS. Restent à faire : amender l'ADR-0016 pour la VM TURN, et planifier la bascule de la base vers Cloud SQL (ADR-0017, § Décision).
+Ces consignes du prof sont consignées dans [`prof-qa.md`](prof-qa.md) (25 novembre 2026). **Point d'entrée** : selon le prof, une VM d'entrée avec sa propre IP externe statique ne sert à rien ; l'IP statique du trafic web est portée par le load balancer réseau passthrough (TCP, ADR-0018) ; TURN a sa propre IP. Caddy est gardé, car ce load balancer ne termine pas le TLS. Reste à faire : amender l'ADR-0016 pour la VM TURN (la base est sur Cloud SQL, ADR-0017).
 
 **Load balancer retenu, et ce qu'il coûte.** Tarifs en USD relevés le 25 novembre 2026 sur [cloud.google.com/vpc/network-pricing](https://cloud.google.com/vpc/network-pricing) ; le crédit de l'équipe est en euros. Le tableau des règles de transfert régionales est précédé d'une liste de régions qui inclut Belgium (`europe-west1`) : d'après la page, ces tarifs s'y appliquent (relecture dans un navigateur le 25 novembre 2026). La page ne propose ni abonnement mensuel ni forfait au gigaoctet : le tarif horaire de la règle et le tarif par Gio **s'additionnent**, et c'est la durée d'existence du load balancer qui fait le coût. Durée prise : 16 jours, soit 384 h, jusqu'au 11 décembre.
 
@@ -857,9 +860,8 @@ Ces consignes du prof sont consignées dans [`prof-qa.md`](prof-qa.md) (25 novem
 - **Totaux de la vue cible** : load balancer et IP externes sur les deux VM, environ 13 $ ; load balancer et Cloud NAT, environ 13 $ ; sans load balancer, une IP externe par VM, environ 4 $. Ces montants sont faibles devant le crédit de 269 € : le coût ne doit pas décider.
 - **Ils courent aussi VM éteintes** : la règle de transfert est facturée tant qu'elle existe, comme l'IP de la passerelle NAT. La règle « éteinte, la VM ne coûte que son disque et son IP » de [`infra/README.md`](../infra/README.md) ne vaudra plus une fois le load balancer créé.
 - **Quel type** : le tarif de la règle de transfert est le même pour les load balancers réseau (passthrough et proxy) et d'application externes ; le choix est donc technique. Seul le load balancer réseau **passthrough externe** transmet à la fois le TCP (web) et l'UDP (TURN) sur une même IP ; un load balancer d'application ne traite que le HTTP(S) et un load balancer réseau proxy que le TCP (connaissance générale de GCP, pas lue sur la page de tarifs : à confirmer dans la documentation). Les load balancers internes sont à écarter : le load balancer d'application interne facture au minimum trois instances de proxy à 0,025 $/h chacune, même sans trafic.
-- **Hypothèse à mesurer avant de s'y engager** : coturn derrière un load balancer passthrough. Les paquets relayés que coturn envoie à l'autre pair doivent porter l'adresse du load balancer comme source ; avec Cloud NAT, ils porteraient celle de la passerelle et pourraient être ignorés par le pair. À vérifier avec un appel relayé.
+- **TURN hors load balancer (tranché le 2026-12-03)** : les paquets relayés par coturn vers l'autre pair doivent porter son adresse publique, ce qu'un load balancer passthrough avec Cloud NAT ne garantit pas. L'hypothèse n'a pas été mesurée : l'équipe a donné à la VM TURN sa propre IP statique ([ADR-0018](adr/0018-terraform-et-load-balancer-gcp.md)).
 - **Choix pour F18** : Cloud NAT, retenu sur le schéma de la vue cible validé le 2026-11-26. Cela écarte la recommandation précédente (IP externes sur les VM : coût comparable, une pièce de moins, pas de question d'adresse source pour coturn). Le risque ci-dessus reste donc à lever par un appel relayé ; s'il échoue, **repli : IP externe sur la VM TURN seule**. Les règles de pare-feu continuent de limiter les entrées.
-- **Alternative sans load balancer**, à garder si le test coturn échoue : une IP statique propre à la VM TURN et un nom `turn.dc-ops.isen.fedyna.fr` (sous-domaine à demander au prof).
 
 #### Frontières de confiance
 
@@ -886,7 +888,7 @@ Ces flux servent tels quels à l'atelier STRIDE (#27).
 | F07 | J1 | Admin | VM | 22/tcp | SSH (OS Login) | SSH | **faiblesse** : `default-allow-ssh` ouvert à `0.0.0.0/0` | `gcloud compute firewall-rules list` | `infra/README.md` |
 | F08 | cible (possible dès J1) | Admin | IAP `35.235.240.0/20` → VM | 22/tcp | SSH via tunnel IAP | SSH dans HTTPS | proposé (remplace F07) | `gcloud compute ssh chatisen-prod --tunnel-through-iap` | `infra/README.md` |
 | F09 | cible | GitHub Actions (identité `chatisen-deployer`, OIDC) | IAP → VM | 22/tcp via IAP | SSH dans HTTPS | SSH / TLS | code écrit, non activé | job de déploiement vert (pas encore exécuté) | ADR-0025, #12 |
-| F10 | cible | Sondes de santé GCP `35.191.0.0/16`, `209.85.152.0/22`, `209.85.204.0/22` | VM web, VM TURN | port de santé à choisir | TCP ou HTTP | aucun | proposé, plages à vérifier | backends « HEALTHY » (`gcloud compute backend-services get-health`) | — |
+| F10 | cible | Sondes de santé GCP `35.191.0.0/16`, `209.85.152.0/22`, `209.85.204.0/22` | VM web | port de santé à choisir | TCP ou HTTP | aucun | proposé, plages à vérifier | backends « HEALTHY » (`gcloud compute backend-services get-health`) | — |
 
 #### Flux internes, déploiement et sortants
 
@@ -918,6 +920,18 @@ Le client statique ne crée pas de flux réseau : il est construit par la CI (im
 | X3 | Internet | Caddy | 443/udp (HTTP/3) | fermé | aucune règle UDP 443 dans le pare-feu ; pas d'en-tête `Alt-Svc` (`protocols h1 h2` dans le Caddyfile) |
 
 Un port fermé par le pare-feu ne répond pas (délai dépassé) ; un port ouvert sans service refuse tout de suite (`infra/README.md`). La preuve se fait depuis un réseau qui laisse sortir les ports non web, **avec un contrôle** : tester d'abord un port ouvert non web (le 22 tant qu'il est autorisé). Si le contrôle dépasse le délai, le réseau de test est inadapté (voir [`ports-tls-2026-11-25.md`](reports/ports-tls-2026-11-25.md) et l'issue #112).
+
+#### Points uniques de défaillance (état au 2026-12-03)
+
+Analyse à partir de la topologie : ces pannes n'ont pas toutes été provoquées et mesurées.
+
+| Élément | Effet d'une panne | Réponse retenue |
+| --- | --- | --- |
+| Une seule VM web (Caddy, API, Redis, supervision) | site et messagerie indisponibles ; le load balancer n'apporte pas de redondance avec une seule VM | assumé : NFR-02 et NFR-03 sont traitées par la mesure d'une instance |
+| VM TURN unique | les appels qui ont besoin du relais échouent ; le reste fonctionne | redémarrage ; assumé |
+| Cloud SQL zonal, cœur partagé | base indisponible, sans SLA | sauvegardes automatiques quotidiennes de Cloud SQL, 7 conservées (`infra/terraform/sql.tf`, restauration de celles-ci non testée) ; copie des dumps hors de la VM à faire (#42) |
+| Arrêt automatique des VM à minuit | ni service, ni sauvegardes depuis la VM, ni métriques la nuit | à suspendre pendant les mesures et répétitions |
+| Supervision sur la VM web | tombe avec ce qu'elle surveille | évolution : la sortir de la VM |
 
 #### Points uniques de défaillance (J1)
 

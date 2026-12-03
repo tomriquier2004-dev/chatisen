@@ -69,6 +69,8 @@ B. **k3s** — réplicas, déploiements progressifs ; suspendu par le planning (
 
 ## Évolution prévue : vue cible
 
+> **Mise à jour du 3 décembre 2026** : l'évolution est en service. Base sur Cloud SQL ([ADR-0017](0017-base-de-donnees-cloud-sql.md), la piste Supabase est abandonnée), VM TURN dédiée avec sa propre IP ([ADR-0019](0019-coturn-vm-dediee.md)), load balancer réseau pour le seul trafic web ([ADR-0018](0018-terraform-et-load-balancer-gcp.md)). Le texte ci-dessous et la décision ci-dessus décrivent la vue J1, conservée pour l'historique.
+
 Cet ADR décrit la vue J1 : hôte unique, IP statique attachée à la VM, PostgreSQL et coturn sur la même VM, extinction de la VM pour économiser. La vue cible ([`architecture.md`](../architecture.md) § 8.3) le **modifiera** : IP portée par un load balancer réseau GCP, VM TURN séparée et base chez Supabase (ces deux derniers points sont **à confirmer** avec le prof et Tom), ressources décrites en Terraform. Ces choix sont consignés dans l'[ADR-0018](0018-terraform-et-load-balancer-gcp.md). Tant qu'ils ne sont pas acceptés, cet ADR reste valable pour la vue J1.
 
 ## À vérifier avant de passer à « accepté »
