@@ -85,7 +85,7 @@ gcloud compute firewall-rules list --format="table(name,direction,sourceRanges.l
 
 | Port | Protocole | Règle GCP | Usage | État |
 | --- | --- | --- | --- | --- |
-| 80, 443 | TCP | `chatisen-web` | Caddy : HTTP (redirection, validation du certificat) et HTTPS | ouvert à Internet |
+| 80, 443 | TCP | `chatisen-web` | Caddy : HTTP (redirection, validation du certificat), HTTPS, interfaces `/grafana/` et `/prometheus/` | ouvert à Internet |
 | 3478 | UDP et TCP | `chatisen-turn` (étiquette de la **VM TURN**) | coturn | ouvert ; coturn écoute depuis le 2026-12-02 (STUN prouvé depuis Internet) |
 | 5349 | TCP | _retiré de `chatisen-turn` par Terraform_ | coturn en TLS | fermé (ADR-0016) |
 | 49152-49252 | UDP | `chatisen-turn` (VM TURN) | relais média de coturn | ouvert ; UDP 49200 reçu sur la VM TURN, 49300 non ([rapport](../docs/reports/tests-turn-2026-12-02.md)) |
@@ -95,7 +95,7 @@ gcloud compute firewall-rules list --format="table(name,direction,sourceRanges.l
 | 3389 | TCP | _supprimée le 25/11/2026_ | RDP | fermé |
 | 9641 | TCP | aucune règle dédiée : couvert par `default-allow-internal` | Prometheus (VM web) → coturn `/metrics` (IP privée de la VM TURN) | VPC privé ; fermé depuis Internet (vérifié) ; une règle `chatisen-turn-metrics` limitée à la VM web reste à créer |
 
-Jamais exposés à Internet : PostgreSQL (5432), Redis (6379), l'API (3000), Prometheus, Grafana, Loki et les métriques coturn (9641, privées uniquement). Un nouveau port s'ouvre seulement avec une mise à jour de ce tableau et de l'ADR concerné.
+Jamais publiés directement sur une IP/port public : PostgreSQL (5432), Redis (6379), l'API (3000), Grafana (3000), Prometheus (9090), Loki et les métriques coturn (9641). Les ports hôte Grafana et Prometheus restent liés à `127.0.0.1`. Leurs interfaces sont néanmoins accessibles via Caddy en HTTPS sur `/grafana/` (authentification Grafana) et `/prometheus/` (Basic Auth Caddy), décision documentée dans l'[ADR-0024](../docs/adr/0024-acces-public-grafana-prometheus.md). Aucun port GCP supplémentaire n'est ouvert.
 
 ## Restreindre le SSH avec IAP (fait le 2026-11-26)
 
@@ -283,15 +283,22 @@ sudo docker compose $C up -d && sudo docker compose $C ps
 
 **Retour arrière** : `sudo docker compose $P up -d`. L'API revient au PostgreSQL local, qui est resté démarré ; les écritures faites entre-temps dans Cloud SQL ne sont pas recopiées. Le conteneur `postgres` local ne sera retiré de `compose.prod.yml` qu'après une période sans retour arrière, par une PR dédiée.
 
-## Accéder à Grafana (par tunnel SSH)
+## Accéder aux interfaces de supervision
 
-Grafana et Prometheus n'écoutent que sur `127.0.0.1` de la VM. Depuis ton PC, par tunnel SSH :
+Les interfaces sont publiées par Caddy sur le nom d'hôte existant, sans nouveau sous-domaine ni ouverture de port GCP :
+
+- Grafana : https://dc-ops.isen.fedyna.fr/grafana/ — authentification native Grafana ; les inscriptions sont désactivées.
+- Prometheus : https://dc-ops.isen.fedyna.fr/prometheus/ — authentification HTTP Basic gérée par Caddy.
+
+Les ports hôte restent liés à `127.0.0.1` (Grafana 3000, Prometheus 9090). La datasource provisionnée de Grafana utilise `http://prometheus:9090` sur le réseau Docker privé ; elle ne repasse pas par Internet ni par Caddy.
+
+**Accès de secours par tunnel SSH** (si Caddy est indisponible) :
 
 ```powershell
-gcloud compute ssh chatisen-prod --zone=europe-west1-b --tunnel-through-iap -- -L 3000:localhost:3000
+gcloud compute ssh chatisen-prod --zone=europe-west1-b --tunnel-through-iap -- -L 3000:localhost:3000 -L 9090:localhost:9090
 ```
 
-puis ouvrir `http://localhost:3000`. Pour la soutenance, préparer le tunnel à l'avance ou projeter des captures.
+Puis ouvrir `http://localhost:3000` et `http://localhost:9090`.
 
 ## Dépannage
 
@@ -331,7 +338,7 @@ La configuration reproductible, le fichier de paramètres et les étapes de test
 
 La stack de supervision est versionnée dans [`infra/observability/`](observability/compose.yml). Elle comprend Prometheus, Grafana provisionné, le tableau de bord `ChatISEN — appels et TURN` et les alertes `ApiUnavailable`, `CoturnUnavailable` et `CallNegotiationFailureRateHigh`.
 
-Préparer le réseau privé et la stack :
+Préparer le réseau Docker privé et la stack. Le réseau est partagé par Caddy, Grafana, Prometheus et l'API ; les interfaces web publiques passent uniquement par Caddy :
 
 ```bash
 sudo docker network create chatisen-observability
@@ -340,19 +347,13 @@ cp .env.example .env
 cp targets/coturn.yml.example targets/coturn.yml  # J1: coturn:9641 ; J2: remplacer par <IP_PRIVEE_VM_TURN>:9641
 openssl rand -base64 36  # mot de passe Grafana
 chmod 600 .env
-# Renseigner GRAFANA_ADMIN_PASSWORD dans .env
+# Renseigner GRAFANA_ADMIN_PASSWORD dans infra/observability/.env
 sudo docker compose --env-file .env -f compose.yml up -d
 ```
 
-Relier l'API au réseau `chatisen-observability` avec l'override `infra/compose/compose.observability.yml` (`docker compose -f compose.prod.yml -f compose.observability.yml up -d` ; `API_HOST=0.0.0.0` est déjà réglé dans `compose.prod.yml`) ; Prometheus scrute `api:3000/metrics`. En J1, coturn rejoint le même réseau Docker et la cible est `coturn:9641`. Pour la VM TURN séparée, Prometheus ne peut pas résoudre l'alias Docker distant : configure `targets/coturn.yml` avec `<IP_PRIVEE_VM_TURN>:9641`, et définis `TURN_METRICS_BIND_IP` à cette même IP dans `infra/coturn/.env`. Autorise TCP 9641 depuis la seule VM web dans le pare-feu VPC ; jamais depuis Internet.
+Relier l'API **et Caddy** au réseau `chatisen-observability` avec l'override `infra/compose/compose.observability.yml` (en production, conserver aussi les overrides Cloud SQL et les variables de déploiement) ; `API_HOST=0.0.0.0` est déjà réglé dans `compose.prod.yml`. Prometheus scrute `api:3000/metrics`. Dans `infra/compose/.env`, renseigner `PROMETHEUS_AUTH_USER` et `PROMETHEUS_AUTH_HASH` (hash généré par `caddy hash-password`, jamais le mot de passe en clair). En J1, coturn rejoint le même réseau Docker et la cible est `coturn:9641`. Pour la VM TURN séparée, Prometheus ne peut pas résoudre l'alias Docker distant : configure `targets/coturn.yml` avec `<IP_PRIVEE_VM_TURN>:9641`, et définis `TURN_METRICS_BIND_IP` à cette même IP dans `infra/coturn/.env`. Autorise TCP 9641 depuis la seule VM web dans le pare-feu VPC ; jamais depuis Internet.
 
-Accès opérateur par tunnel SSH, sans ouvrir de port public :
-
-```bash
-ssh -L 9090:127.0.0.1:9090 -L 3000:127.0.0.1:3000 <utilisateur>@<vm>
-```
-
-Puis ouvrir Prometheus sur `http://127.0.0.1:9090` et Grafana sur `http://127.0.0.1:3000`.
+Accès opérateur normal via Caddy : https://dc-ops.isen.fedyna.fr/grafana/ et https://dc-ops.isen.fedyna.fr/prometheus/. Le tunnel SSH ci-dessus reste disponible comme accès de secours direct aux ports liés à `127.0.0.1`.
 
 ### Test de l'alerte coturn
 
