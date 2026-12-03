@@ -99,9 +99,13 @@ resource "google_compute_instance" "web" {
     subnetwork = "default"
     stack_type = "IPV4_ONLY"
 
-    access_config {
-      nat_ip       = google_compute_address.web.address
-      network_tier = "PREMIUM"
+    # IP publique sur la VM seulement sans load balancer (lb.tf). Avec lui, la VM n'a qu'une IP privée.
+    dynamic "access_config" {
+      for_each = var.web_load_balancer ? [] : [1]
+      content {
+        nat_ip       = google_compute_address.web.address
+        network_tier = "PREMIUM"
+      }
     }
   }
 
@@ -127,6 +131,9 @@ resource "google_compute_instance" "web" {
     enable_secure_boot          = false
     enable_vtpm                 = true
   }
+
+  # Sans IP publique, la VM sort par Cloud NAT : la passerelle doit exister avant que l'IP soit retirée.
+  depends_on = [google_compute_router_nat.nat]
 
   lifecycle {
     prevent_destroy = true
