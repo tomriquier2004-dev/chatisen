@@ -13,7 +13,7 @@ Le retour d'expérience de l'équipe demande que coturn ne partage pas la VM du 
 
 L'ADR-0016 garde Caddy sur le port TCP 443 et n'ouvre pas TURN/TLS sur 443. Le réseau de démonstration n'a pas encore été caractérisé. L'issue #117 demande une VM dédiée, une IP statique et un déploiement reproductible.
 
-La réponse de l'encadrant dans `docs/prof-qa.md` mentionne un free tier Oracle Cloud dont l'inscription était en attente. La documentation d'infrastructure actuelle décrit une VM GCP. Le fournisseur, le budget, l'IP et l'autorisation de créer une seconde VM doivent donc être confirmés avant toute création de ressource.
+La réponse de l'encadrant dans `docs/prof-qa.md` mentionne un free tier Oracle Cloud dont l'inscription était en attente. L'hébergement retenu est depuis Google Cloud ([ADR-0012](0012-deploiement-et-hebergement.md)) et la VM TURN dédiée a été créée par Terraform ; le budget reste le crédit d'essai.
 
 ## Décision proposée
 
@@ -35,7 +35,7 @@ VM `chatisen-turn` (`e2-small`) créée par Terraform (PR #186) avec une IP stat
 - Les flux TURN ne sont pas protégés par TLS sur 5349 ; les médias restent chiffrés par DTLS-SRTP. Sur un réseau qui bloque UDP, le relais peut être indisponible : ce risque doit être mesuré depuis le réseau de démonstration.
 - Le réseau Docker de coturn fixe l'adresse privée du conteneur à `172.30.0.10` et configure la traduction `IP publique / IP privée`. Vérifier l'absence de conflit avec le sous-réseau VPC avant le déploiement.
 - Le secret n'est pas fourni en argument de commande : `docker inspect` ne révèle que le chemin du secret monté, pas sa valeur. La configuration générée contenant le secret vit dans le `tmpfs` du conteneur et disparaît à son arrêt.
-- L'implémentation du dépôt ne constitue pas une preuve de déploiement : aucune VM, IP statique, règle de pare-feu ou session TURN externe n'est créée par cette PR.
+- À la rédaction (2026-11-25), le code du dépôt ne constituait pas une preuve de déploiement ; le déploiement et ses tests sont décrits dans « Mise en œuvre » ci-dessus.
 
 ## Relectures et preuves avant acceptation
 

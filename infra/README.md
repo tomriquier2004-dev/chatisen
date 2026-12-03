@@ -11,7 +11,7 @@ Mode d'emploi de l'hôte de déploiement et du contenu de `infra/`. Décisions :
 | IP publique | adresse statique réservée `chatisen-ip` (région `europe-west1`) |
 | Nom de domaine | `dc-ops.isen.fedyna.fr` (un seul nom, pas de sous-domaine) |
 | Étiquette réseau | `chatisen` (les règles de pare-feu applicatives ciblent cette étiquette) |
-| VM TURN | `chatisen-turn`, même zone, `e2-small`, Debian 12, 20 Go, IP statique dédiée `chatisen-turn-ip`, étiquette `chatisen-turn` ; créée par Terraform le 2026-12-02 (`infra/terraform/turn.tf`), coturn dessus (voir « Coturn sur une VM dédiée ») |
+| VM TURN | `chatisen-turn`, même zone, `e2-medium` (`e2-small` jusqu'au 03/12/2026), Debian 12, 20 Go, IP statique dédiée `chatisen-turn-ip`, étiquette `chatisen-turn` ; créée par Terraform le 2026-12-02 (`infra/terraform/turn.tf`), coturn dessus (voir « Coturn sur une VM dédiée ») |
 | Base de données | Cloud SQL `chatisen-pg` (PostgreSQL 16, `db-f1-micro`, IP privée), utilisée par l'API depuis le basculement de Theo (voir « Basculer la base vers Cloud SQL ») ; le PostgreSQL du Compose reste démarré comme filet de sécurité |
 
 **La VM est éteinte par défaut.** On l'allume pour travailler et on l'éteint ensuite : un calendrier d'instance l'arrête aussi chaque nuit à 00h00 (Paris), **les deux VM** (web et TURN). Éteinte, une VM ne coûte que son disque et son IP. Cloud SQL, lui, reste facturé tant qu'il est allumé. Le load balancer web (`infra/terraform/lb.tf`) est facturé VM éteintes ou non, tant que sa règle de transfert existe ; pour l'arrêter hors séance : `terraform apply -var="web_load_balancer=false"` (l'IP revient sur la VM, voir [`terraform/README.md`](terraform/README.md#load-balancer-lbtf)) (voir [`architecture.md`](../docs/architecture.md) § 8.3 et l'[ADR-0018](../docs/adr/0018-terraform-et-load-balancer-gcp.md)). **Éteinte, la VM TURN fait échouer les appels qui ont besoin du relais** : l'allumer avant un test d'appel ou une démonstration.
@@ -73,7 +73,7 @@ Sur la VM, les commandes Docker de ce document s'écrivent avec `sudo` (`sudo do
 - **Éteinte, la VM coûte encore** son disque et son IP statique, sur le crédit. L'arrêt économise le calcul seulement. Le load balancer web, lui, est facturé tant que sa règle de transfert existe (0,025 $ par heure d'après la page de tarifs de GCP, à confirmer dans le calculateur).
 - **Arrêt automatique de 00h00** : il a été configuré par Sha et reste à vérifier le premier soir (ADR-0012). Pour une séance qui dépasse minuit (mesures, répétition de démo), suspendre le calendrier d'instance dans la console avant la séance (Compute Engine, calendriers d'instance : l'intitulé exact est à vérifier), puis le réactiver. Après un arrêt automatique, rallumer la VM à la main.
 - Une VM éteinte ne fait ni sauvegarde, ni collecte de métriques, ni déploiement : l'allumer avant toute séance de mesure ou de déploiement.
-- La VM TURN (`e2-small`) et Cloud SQL (`db-f1-micro`) consomment aussi le crédit ; leurs tarifs n'ont pas été relevés dans ce document (à lire dans la console).
+- La VM TURN (`e2-medium`) et Cloud SQL (`db-f1-micro`) consomment aussi le crédit ; leurs tarifs n'ont pas été relevés dans ce document (à lire dans la console).
 
 ## Ports
 
@@ -241,7 +241,7 @@ sudo IMAGE_TAG=local docker compose -f compose.prod.yml -f compose.build.yml up 
 
 ## Déployer depuis GitHub Actions
 
-Décision : [ADR-0025](../docs/adr/0025-deploiement-lance-par-la-ci.md). **Pas encore activé** : il faut d'abord les deux étapes ci-dessous.
+Décision : [ADR-0025](../docs/adr/0025-deploiement-lance-par-la-ci.md). **Prêt mais jamais exécuté** (état au 2026-12-03) : les deux étapes de préparation ci-dessous sont faites (`deploy.tf` appliqué, les trois secrets existent dans l'environnement `prod`).
 
 Activation (une seule fois) :
 

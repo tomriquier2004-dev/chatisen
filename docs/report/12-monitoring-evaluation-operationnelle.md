@@ -85,7 +85,7 @@ Le script crée une base jetable, la peuple, la sauvegarde avec une clé age jet
 
 ### Limites actuelles
 
-- **Pas encore de copie hors de l'hôte.** Le volume `pg-backups` est distinct de celui de la base, mais sur la même machine : la perte du disque ou de la VM fait tout perdre. Une copie distante (stockage objet, `rclone`) dépend du choix d'hébergement, encore ouvert (question 4 de [`prof-qa.md`](../prof-qa.md)).
+- **Pas encore de copie hors de l'hôte.** Le volume `pg-backups` est distinct de celui de la base, mais sur la même machine : la perte du disque ou de la VM fait tout perdre. L'hébergement est Google Cloud ([ADR-0012](../adr/0012-deploiement-et-hebergement.md)) ; la copie distante vers un bucket Cloud Storage (consigne C5 de [`prof-qa.md`](../prof-qa.md)) reste à mettre en place (#42).
 - **Pas de restauration à un instant précis** (PITR / archivage WAL) : la granularité est l'intervalle de sauvegarde. Suffisant pour le périmètre du projet ; à reconsidérer si le RPO de 6 h devient inacceptable.
 - **Test sur données synthétiques** : le schéma de `seed.sql` imite le § 4 de l'architecture, en attendant les vraies migrations de `apps/api`.
 - **Alerte Prometheus à ajouter** quand la stack de monitoring existera (âge de la dernière sauvegarde, échecs).
