@@ -755,7 +755,7 @@ flowchart LR
     ADM -. "F15 tunnel SSH, 127.0.0.1:3000" .-> MON
     CI -- "F19 push" --> REG
     VM -- "F20 pull" --> REG
-    CI -. "F09 à trancher" .-> SSHD
+    CI -. "F09 via IAP (ADR-0025)" .-> SSHD
     API -. "F17 secret HMAC partagé, aucun flux" .- COT
 ```
 
@@ -803,7 +803,7 @@ flowchart LR
     U -- "F04 TURN 3478, F05 relais UDP" --> IP
     ACME -- "F03 HTTP-01 80" --> IP
     ADM -- "F08 SSH via IAP" --> IAP
-    CI -. "F09 à trancher" .-> IAP
+    CI -. "F09 via IAP (ADR-0025)" .-> IAP
     IAP --> SSHD
     IP --> LB
     LB --> FW
@@ -876,7 +876,7 @@ Ces flux servent tels quels à l'atelier STRIDE (#27).
 | F06 | J1 | Internet | IP | 5349/tcp | TURN sur TLS | — | à fermer (ouvert sans service) | `Test-NetConnection <IP> -Port 5349` : aujourd'hui refus (ouvert sans service) ; après fermeture par le pare-feu : délai dépassé | ADR-0016 § 5 |
 | F07 | J1 | Admin | VM | 22/tcp | SSH (OS Login) | SSH | **faiblesse** : `default-allow-ssh` ouvert à `0.0.0.0/0` | `gcloud compute firewall-rules list` | `infra/README.md` |
 | F08 | cible (possible dès J1) | Admin | IAP `35.235.240.0/20` → VM | 22/tcp | SSH via tunnel IAP | SSH dans HTTPS | proposé (remplace F07) | `gcloud compute ssh chatisen-prod --tunnel-through-iap` | `infra/README.md` |
-| F09 | à trancher | GitHub Actions | VM | 22/tcp via IAP, ou aucun (pull depuis la VM) | SSH ou HTTPS sortant | SSH / TLS | à trancher | job de déploiement vert | ADR-0012 § 6, #12 |
+| F09 | cible | GitHub Actions (identité `chatisen-deployer`, OIDC) | IAP → VM | 22/tcp via IAP | SSH dans HTTPS | SSH / TLS | code écrit, non activé | job de déploiement vert (pas encore exécuté) | ADR-0025, #12 |
 | F10 | cible | Sondes de santé GCP `35.191.0.0/16`, `209.85.152.0/22`, `209.85.204.0/22` | VM web, VM TURN | port de santé à choisir | TCP ou HTTP | aucun | proposé, plages à vérifier | backends « HEALTHY » (`gcloud compute backend-services get-health`) | — |
 
 #### Flux internes, déploiement et sortants
@@ -1053,6 +1053,7 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | [ADR-0021](adr/0021-secrets-identites-iam.md) | Secrets : identités IAM plutôt que Secret Manager (vue cible) | proposé, rédigé |
 | [ADR-0022](adr/0022-registre-ghcr-et-deploiement-manuel-j1.md) | Registre GHCR, images taguées par SHA, scan Trivy et déploiement manuel en J1 | proposé, rédigé |
 | [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | Monolithe modulaire, puis architecture hexagonale par module | proposé, rédigé |
+| [ADR-0025](adr/0025-deploiement-lance-par-la-ci.md) | Déploiement lancé par la CI avec approbation (OIDC, IAP) | proposé, rédigé |
 
 ---
 
