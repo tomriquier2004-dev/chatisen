@@ -37,7 +37,7 @@ fi
 unset TURN_SECRET
 docker network inspect chatisen-observability >/dev/null 2>&1 || docker network create chatisen-observability >/dev/null
 docker compose --project-directory "${ROOT}" --env-file "${ENV_FILE}" -f "${ROOT}/compose.yml" up -d
-for attempt in $(seq 1 20); do
+for _ in $(seq 1 20); do
   if curl --fail --silent "http://${TURN_METRICS_BIND_IP}:9641/metrics" >/dev/null; then
     echo "coturn Prometheus endpoint is responding on ${TURN_METRICS_BIND_IP}:9641/metrics"
     exit 0
