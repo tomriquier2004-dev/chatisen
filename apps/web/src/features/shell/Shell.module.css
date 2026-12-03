@@ -22,20 +22,6 @@
   padding: 0 var(--space-2);
 }
 
-.logo {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-avatar);
-  background: var(--color-brand-primary);
-  color: var(--color-brand-ink);
-  font: var(--text-heading);
-}
-
-.brandName {
-  font: var(--text-heading);
-}
 
 /* Pied de sidebar : profil, déconnexion et thème, à l'écart des conversations. */
 .footer {
@@ -136,12 +122,28 @@
   text-align: left;
 }
 
+.item {
+  transition: background var(--motion-fast);
+}
+
 .item:hover {
   background: var(--color-bg-subtle);
 }
 
-.active {
+/* Conversation ouverte : fond crème et repère doré à gauche. */
+.active,
+.active:hover {
   background: var(--color-brand-soft);
+  box-shadow: inset 3px 0 0 var(--color-brand-primary);
+}
+
+/* Conversation avec non-lus : titre et aperçu renforcés. */
+.unread .itemTitle {
+  font-weight: 650;
+}
+
+.unread .preview {
+  color: var(--color-text-primary);
 }
 
 .itemText {
@@ -176,6 +178,9 @@
 /* Action principale unique en tête de sidebar (design system § 5.1). */
 .create {
   padding: var(--space-3);
+  font-weight: 600;
+  box-shadow: 0 6px 16px -8px var(--color-brand-primary);
+  transition: background var(--motion-fast), transform var(--motion-fast);
   border: 0;
   border-radius: var(--radius-control);
   background: var(--color-brand-primary);
@@ -184,6 +189,10 @@
 
 .create:hover {
   background: var(--color-brand-hover);
+}
+
+.create:active {
+  transform: translateY(1px);
 }
 
 .notice {
@@ -257,17 +266,16 @@
   gap: var(--space-3);
   padding: var(--space-8);
   text-align: center;
-  background: var(--color-bg-surface);
+  /* Même ambiance que la page de connexion : halo doré et trame de points (design system § 2.6). */
+  background:
+    radial-gradient(circle at 50% 42%, var(--color-brand-glow), transparent 32rem),
+    radial-gradient(var(--color-pattern) 1.2px, transparent 1.2px) 0 0 / 22px 22px,
+    var(--color-bg-surface);
 }
 
-.placeholderIcon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-card);
-  background: var(--color-brand-soft);
-  color: var(--color-text-primary);
+.placeholderLogo {
+  border-radius: 18px;
+  box-shadow: 0 16px 40px -12px var(--color-brand-glow), var(--shadow-float);
 }
 
 .placeholderTitle {

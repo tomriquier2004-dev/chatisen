@@ -11,7 +11,8 @@ import { useConversations } from "../conversations/useConversations";
 import { ThemeToggle } from "../theme/ThemeToggle";
 import { shortStamp } from "../chat/days";
 import { Avatar } from "../../ui/Avatar";
-import { ChatIcon, LogoutIcon, OfflineIcon } from "../../ui/icons";
+import { LogoutIcon, OfflineIcon } from "../../ui/icons";
+import { Logo, Wordmark } from "../../ui/Logo";
 import styles from "./Shell.module.css";
 
 export { titleOf } from "../conversations/model";
@@ -47,10 +48,7 @@ export function Shell({ session }: { session: Session }) {
     <div class={styles.shell} data-view={selected ? "chat" : "list"}>
       <aside class={styles.sidebar} aria-label="Conversations">
         <div class={styles.brand}>
-          <span class={styles.logo} aria-hidden="true">
-            C
-          </span>
-          <span class={styles.brandName}>ChatISEN</span>
+          <Wordmark size={32} />
         </div>
         <button type="button" class={styles.create} onClick={() => setDialog("new")}>
           + Créer une conversation
@@ -75,7 +73,11 @@ export function Shell({ session }: { session: Session }) {
                     <li key={c.id}>
                       <button
                         type="button"
-                        class={c.id === state.selectedId ? `${styles.item} ${styles.active}` : styles.item}
+                        class={[
+                          styles.item,
+                          c.id === state.selectedId ? styles.active : "",
+                          c.unreadCount > 0 && c.id !== state.selectedId ? styles.unread : "",
+                        ].join(" ")}
                         aria-current={c.id === state.selectedId ? "page" : undefined}
                         onClick={() => state.select(c.id)}
                       >
@@ -152,9 +154,7 @@ export function Shell({ session }: { session: Session }) {
           />
         ) : (
           <div class={styles.placeholder}>
-            <span class={styles.placeholderIcon}>
-              <ChatIcon />
-            </span>
+            <Logo size={72} class={styles.placeholderLogo} />
             <p class={styles.placeholderTitle}>Bonjour {session.user.displayName}</p>
             <p class={styles.placeholderText}>
               {state.conversations.length === 0

@@ -5,6 +5,9 @@ import { api } from "../../app/services";
 import { ApiError } from "../../lib/errors";
 import { fieldErrors } from "../../lib/validation";
 import { ThemeToggle } from "../theme/ThemeToggle";
+import { Avatar } from "../../ui/Avatar";
+import { ChatIcon, ShieldIcon, UsersIcon, VideoIcon } from "../../ui/icons";
+import { Logo, Wordmark } from "../../ui/Logo";
 import styles from "./Auth.module.css";
 import { MICROSOFT_START_URL, takeMicrosoftError } from "./microsoft";
 
@@ -39,49 +42,49 @@ export function AuthScreen() {
 
   return (
     <main class={styles.page}>
+      <div class={styles.backdrop} aria-hidden="true" />
       <ThemeToggle class={styles.theme} />
-      <section class={styles.card} aria-labelledby="auth-title">
-        <div class={styles.brand}>
-          <span class={styles.logo} aria-hidden="true">
-            C
-          </span>
-          <div>
+      <div class={styles.layout}>
+        <Hero />
+        <section class={styles.card} aria-labelledby="auth-title">
+          <div class={styles.cardHead}>
+            <Logo size={44} class={styles.cardLogo} />
             <h1 id="auth-title" class={styles.title}>
-              ChatISEN
+              Bienvenue sur ChatISEN
             </h1>
-            <p class={styles.tagline}>Messagerie, appels voix et visio de l'ISEN</p>
+            <p class={styles.tagline}>Connectez-vous ou créez votre compte pour rejoindre vos conversations.</p>
           </div>
-        </div>
-        {microsoft ? (
-          <div class={styles.external}>
-            <a class={styles.secondary} href={MICROSOFT_START_URL}>
-              <MicrosoftLogo />
-              Continuer avec Microsoft
-            </a>
-            <p class={styles.separator}>ou</p>
+          {microsoft ? (
+            <div class={styles.external}>
+              <a class={styles.secondary} href={MICROSOFT_START_URL}>
+                <MicrosoftLogo />
+                Continuer avec Microsoft
+              </a>
+              <p class={styles.separator}>ou</p>
+            </div>
+          ) : null}
+          <FormError message={microsoftError} />
+          <div class={styles.tabs} role="tablist" aria-label="Choix du formulaire">
+            {(["login", "register"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                id={`tab-${m}`}
+                aria-selected={mode === m}
+                aria-controls={`panel-${m}`}
+                class={mode === m ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+                onClick={() => setMode(m)}
+              >
+                {m === "login" ? "Connexion" : "Inscription"}
+              </button>
+            ))}
           </div>
-        ) : null}
-        <FormError message={microsoftError} />
-        <div class={styles.tabs} role="tablist" aria-label="Choix du formulaire">
-          {(["login", "register"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              id={`tab-${m}`}
-              aria-selected={mode === m}
-              aria-controls={`panel-${m}`}
-              class={mode === m ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-              onClick={() => setMode(m)}
-            >
-              {m === "login" ? "Connexion" : "Inscription"}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel" id={`panel-${mode}`} aria-labelledby={`tab-${mode}`}>
-          {mode === "login" ? <LoginForm /> : <RegisterForm />}
-        </div>
-      </section>
+          <div role="tabpanel" id={`panel-${mode}`} aria-labelledby={`tab-${mode}`}>
+            {mode === "login" ? <LoginForm /> : <RegisterForm />}
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
@@ -267,5 +270,61 @@ function MicrosoftLogo() {
       <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
       <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
     </svg>
+  );
+}
+
+const FEATURES = [
+  { icon: <ChatIcon size={18} />, title: "Messages en temps réel", text: "Livrés dans l'ordre, même après une coupure réseau." },
+  { icon: <VideoIcon />, title: "Appels voix et vidéo", text: "Directement dans le navigateur, sans rien installer." },
+  { icon: <UsersIcon />, title: "Groupes et rôles", text: "Conversations privées ou de groupe, membres gérés par les admins." },
+  { icon: <ShieldIcon />, title: "Compte protégé", text: "Mot de passe robuste ou connexion Microsoft de l'école." },
+];
+
+/**
+ * Présentation à gauche du formulaire (grand écran) : nom, promesse, fonctionnalités et un aperçu
+ * illustratif de l'interface. L'aperçu est décoratif (masqué aux lecteurs d'écran) ; sur petit
+ * écran, seuls le logo et la promesse restent.
+ */
+function Hero() {
+  return (
+    <section class={styles.hero} aria-label="Présentation de ChatISEN">
+      <Wordmark size={36} class={styles.wordmark} />
+      <p class={styles.headline}>
+        Discutez, appelez,
+        <br />
+        <span class={styles.highlight}>avancez ensemble.</span>
+      </p>
+      <ul class={styles.features}>
+        {FEATURES.map((f) => (
+          <li key={f.title} class={styles.feature}>
+            <span class={styles.featureIcon}>{f.icon}</span>
+            <span>
+              <strong class={styles.featureTitle}>{f.title}</strong>
+              <span class={styles.featureText}>{f.text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div class={styles.preview} aria-hidden="true">
+        <div class={`${styles.bubble} ${styles.bubbleA}`}>
+          <Avatar id="apercu-bob" name="Bob Durand" size="sm" />
+          <span>
+            <strong>Bob Durand</strong>
+            <span>On fait le point à 14h ?</span>
+          </span>
+        </div>
+        <div class={`${styles.bubble} ${styles.bubbleB}`}>
+          <Avatar id="apercu-claire" name="Claire Petit" size="sm" />
+          <span>
+            <strong>Claire Petit</strong>
+            <span>Je présente les mesures de latence.</span>
+          </span>
+        </div>
+        <div class={styles.callPill}>
+          <span class={styles.liveDot} />
+          Appel vidéo · Qualité : Excellente
+        </div>
+      </div>
+    </section>
   );
 }

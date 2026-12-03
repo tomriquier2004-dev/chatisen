@@ -263,30 +263,35 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
       )}
 
       <form class={styles.composer} onSubmit={submit}>
-        <label class={styles.visuallyHidden} for="composer">
-          Votre message
-        </label>
-        <textarea
-          ref={inputRef}
-          id="composer"
-          class={styles.input}
-          rows={1}
-          maxLength={4000}
-          placeholder={`Écrire à ${title}`}
-          value={draft}
-          onInput={(e) => setDraft(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            // Entrée envoie, Maj+Entrée va à la ligne.
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
-        />
-        <button type="submit" class={styles.send} disabled={draft.trim().length === 0}>
-          <SendIcon />
-          <span>Envoyer</span>
-        </button>
+        <div class={styles.composerBox}>
+          <label class={styles.visuallyHidden} for="composer">
+            Votre message
+          </label>
+          <textarea
+            ref={inputRef}
+            id="composer"
+            class={styles.input}
+            rows={1}
+            maxLength={4000}
+            placeholder={`Écrire à ${title}`}
+            value={draft}
+            onInput={(e) => setDraft(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              // Entrée envoie, Maj+Entrée va à la ligne.
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <button type="submit" class={styles.send} disabled={draft.trim().length === 0}>
+            <SendIcon />
+            <span>Envoyer</span>
+          </button>
+        </div>
+        <p class={styles.composerHint} aria-hidden="true">
+          <kbd>Entrée</kbd> pour envoyer · <kbd>Maj</kbd> + <kbd>Entrée</kbd> pour aller à la ligne
+        </p>
       </form>
     </section>
   );
