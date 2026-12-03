@@ -24,8 +24,7 @@
 		-Server
 	}
 
-	# La CSP stricte concerne le client ChatISEN uniquement. Grafana charge ses propres ressources
-	# et conserve néanmoins HSTS, nosniff et X-Frame-Options.
+	# La CSP stricte concerne le client ChatISEN uniquement. Grafana applique sa propre CSP.
 	@application not path /grafana /grafana/*
 	header @application Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
@@ -51,7 +50,8 @@
 	handle /grafana/* {
 		reverse_proxy grafana:3000
 	}
-	handle /prometheus /prometheus/* {
+	@prometheus path /prometheus /prometheus/*
+	handle @prometheus {
 		respond "Not Found" 404
 	}
 
