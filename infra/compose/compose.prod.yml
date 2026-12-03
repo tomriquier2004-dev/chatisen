@@ -20,6 +20,8 @@ services:
       # Nom d'hôte du site : Caddy obtient lui-même le certificat. Le DNS doit déjà pointer vers la VM.
       # « :80 » = HTTP seul, pour un essai local sans certificat.
       SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS requis (voir .env.example)}
+      PROMETHEUS_AUTH_USER: ${PROMETHEUS_AUTH_USER:?PROMETHEUS_AUTH_USER requis}
+      PROMETHEUS_AUTH_HASH: ${PROMETHEUS_AUTH_HASH:?PROMETHEUS_AUTH_HASH requis}
     volumes:
       - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Les certificats obtenus restent dans ce volume : Let's Encrypt limite les émissions par nom.

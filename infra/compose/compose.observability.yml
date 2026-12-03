@@ -3,8 +3,11 @@
 # (voir « Prometheus et Grafana » dans infra/README.md). Usage :
 #   docker compose -f compose.prod.yml -f compose.observability.yml up -d
 # /metrics n'est pas publié par Caddy : seul Prometheus, sur ce réseau privé, l'atteint.
+# Caddy rejoint aussi ce réseau pour proxyfier les interfaces Grafana et Prometheus.
 services:
   api:
+    networks: [default, observability]
+  caddy:
     networks: [default, observability]
 networks:
   observability:
