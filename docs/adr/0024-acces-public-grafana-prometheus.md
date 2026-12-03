@@ -25,7 +25,7 @@ Cette évolution ne rend pas les ports des conteneurs directement publics : Cadd
    - `https://dc-ops.isen.fedyna.fr/grafana/` vers `grafana:3000` ;
    - `https://dc-ops.isen.fedyna.fr/prometheus/` vers `prometheus:9090`.
 2. **Grafana** est configuré pour le sous-chemin avec `GF_SERVER_ROOT_URL=https://dc-ops.isen.fedyna.fr/grafana/` et `GF_SERVER_SERVE_FROM_SUB_PATH=true`. L'authentification native Grafana est conservée et les inscriptions restent désactivées (`GF_USERS_ALLOW_SIGN_UP=false`). Aucun accès anonyme n'est prévu.
-3. **Prometheus** est configuré avec `--web.external-url=https://dc-ops.isen.fedyna.fr/prometheus/` et `--web.route-prefix=/`. Caddy retire le préfixe public avec `handle_path` et applique Basic Auth avant de transmettre les requêtes à Prometheus. L'identifiant et le hash du mot de passe sont fournis à Caddy par le `.env` non versionné ; aucun secret n'est commité.
+3. **Prometheus** est configuré avec `--web.external-url=https://dc-ops.isen.fedyna.fr/prometheus/` et `--web.route-prefix=/`. Caddy retire le préfixe public avec `handle_path` et applique Basic Auth avant de transmettre les requêtes à Prometheus. L'identifiant et le hash du mot de passe sont fournis à Caddy par le `.env` non versionné ; le hash bcrypt est entouré de guillemets simples dans ce fichier pour empêcher l'interpolation des caractères `$` par Compose. Aucun secret n'est commité. Le flag `--web.enable-lifecycle` est volontairement absent : les endpoints d'arrêt/rechargement à distance restent désactivés.
 4. **La communication Grafana → Prometheus reste interne** : la datasource provisionnée utilise `http://prometheus:9090`, via le réseau Docker `chatisen-observability`. Elle ne passe ni par le domaine public ni par Caddy.
 5. **Aucun port GCP supplémentaire n'est ouvert.** Les ports hôte 3000 et 9090 restent liés à `127.0.0.1`. Caddy, Grafana, Prometheus et l'API partagent le réseau Docker `chatisen-observability` ; Loki et les métriques coturn ne sont pas publiés par ces routes.
 6. L'accès par tunnel SSH aux ports locaux est conservé comme procédure de secours lorsque Caddy ou le DNS est indisponible.
@@ -35,7 +35,7 @@ Cette évolution ne rend pas les ports des conteneurs directement publics : Cadd
 - Les pages de connexion sont accessibles publiquement : cela augmente la surface d'attaque par rapport au tunnel SSH. Les identifiants doivent être uniques et robustes ; les images Grafana/Prometheus/Caddy doivent être mises à jour et les journaux surveillés.
 - Prometheus est protégé par Basic Auth au niveau de Caddy. La route de redirection `/prometheus` vers `/prometheus/` ne renvoie aucune donnée ; toutes les routes applicatives sous `/prometheus/*` passent par l'authentification.
 - Grafana s'appuie sur son authentification native. Les inscriptions sont désactivées ; les comptes et mots de passe administrateurs doivent être contrôlés. L'authentification multifacteur ou un SSO pourront être étudiés si l'usage s'élargit.
-- HTTPS, HSTS et les en-têtes de sécurité du Caddyfile s'appliquent également aux deux interfaces. La CSP doit être revalidée lors des mises à jour de Grafana ou de Prometheus, car une nouvelle version peut introduire des ressources ou connexions nécessitant une adaptation explicite.
+- HSTS, `nosniff`, `X-Frame-Options: DENY` et la politique Referrer-Policy restent appliqués globalement par Caddy. La CSP stricte du client ChatISEN (`script-src 'self'`) est limitée aux routes de l'application et exclut explicitement `/grafana` et `/prometheus`, dont les interfaces chargent leurs propres ressources. Toute évolution de ces routes ou des en-têtes doit être retestée après mise à jour des images.
 - La datasource interne utilise HTTP sur le réseau Docker privé. Ce trafic ne traverse pas Internet ; le réseau Docker constitue la frontière de confiance entre les conteneurs de supervision.
 - L'accès public n'implique pas que les métriques soient publiques : Prometheus reste protégé par Basic Auth et les ports 9090/3000 ne sont pas directement publiés sur une interface réseau publique.
 
@@ -49,7 +49,7 @@ Cette évolution ne rend pas les ports des conteneurs directement publics : Cadd
 - [x] Grafana et Prometheus sont membres du réseau Docker `chatisen-observability`.
 - [x] Depuis le conteneur Grafana, `http://prometheus:9090/-/healthy` renvoie `Prometheus Server is Healthy.`
 - [x] Les cibles Prometheus API, coturn et Prometheus ont été vérifiées `UP`.
-- [ ] L'interface Prometheus reste à valider sur Safari mobile : l'API et les ressources statiques répondent, mais une page blanche a été observée après connexion. Ce point relève du rendu de l'interface et reste à diagnostiquer.
+- [ ] Safari mobile : l'API et les ressources statiques répondent, mais une page blanche a été observée après connexion. Le rendu complet de l'interface n'est donc pas considéré comme validé et reste à diagnostiquer.
 
 ## À revoir
 

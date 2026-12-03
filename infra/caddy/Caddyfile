@@ -18,15 +18,16 @@
 		# includeSubDomains ni preload : seul ce nom d'hôte est concerné, et l'engagement reste réversible.
 		Strict-Transport-Security "max-age=15552000"
 		X-Content-Type-Options "nosniff"
-		# Le client est entièrement servi par ce domaine (scripts, styles et polices compris), sans ressource
-		# externe ni script ou style en ligne. 'self' couvre aussi les WebSocket de Socket.IO. media-src blob:
-		# pour les flux audio et vidéo des appels. frame-ancestors 'none' interdit tout cadre (clickjacking).
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		# Équivalent de frame-ancestors pour les navigateurs qui n'appliquent pas la CSP.
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
+
+	# La CSP stricte concerne le client ChatISEN uniquement. Les interfaces Grafana et Prometheus
+	# chargent leurs propres ressources ; elles gardent néanmoins HSTS, nosniff et X-Frame-Options.
+	@application not path /grafana /grafana/* /prometheus /prometheus/*
+	header @application Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 	handle /api/* {
 		# Les corps REST sont petits (un message fait 4 000 caractères au plus) : au-delà de 64 Ko, 413 tout de

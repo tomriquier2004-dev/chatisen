@@ -7,7 +7,6 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=15d
-      - --web.enable-lifecycle
       - --web.external-url=https://dc-ops.isen.fedyna.fr/prometheus/
       - --web.route-prefix=/
     ports:
