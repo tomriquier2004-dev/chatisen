@@ -154,6 +154,20 @@
   color: var(--color-text-secondary);
 }
 
+.seen {
+  display: block;
+}
+
+/* « Bob est en train d'écrire… » : ligne réservée au-dessus de la saisie, sans saut de mise en page. */
+.typing {
+  min-height: 1.5em;
+  margin: 0;
+  padding: 0 var(--space-8);
+  font: var(--text-caption);
+  font-style: italic;
+  color: var(--color-text-secondary);
+}
+
 .failed {
   color: var(--color-status-danger);
 }
@@ -342,6 +356,10 @@
 
   .message {
     gap: var(--space-2);
+  }
+
+  .typing {
+    padding: 0 var(--space-4);
   }
 
   .error {

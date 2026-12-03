@@ -87,6 +87,9 @@ export const MAX_CONNECTIONS_PER_USER = 10;
 /** Envois de messages par utilisateur (événement message:send), toutes sockets et instances confondues. */
 export const MESSAGE_SEND_RULE = { name: "message-send", limit: 20, windowMs: 10_000 } as const;
 
+/** Signaux de frappe : le client en émet au plus un toutes les 3 s par conversation ; marge pour plusieurs onglets. */
+export const TYPING_RULE = { name: "typing", limit: 30, windowMs: 10_000 } as const;
+
 /** Une règle : nom (préfixe de clé), limite, fenêtre, et ce qui identifie le demandeur. */
 export interface RateRule {
   name: string;

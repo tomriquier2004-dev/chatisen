@@ -13,6 +13,8 @@ export interface MessageItemProps {
   isMine: boolean;
   /** Même auteur que le message précédent : en-tête masqué, espacement réduit (design system § 4). */
   grouped: boolean;
+  /** Dernier de mes messages, lu par l'autre membre d'une conversation privée : « Vu ». */
+  seen?: boolean;
   onRetry?: () => void;
 }
 
@@ -23,7 +25,7 @@ const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "
  * Le corps est rendu comme du **texte** : Preact échappe tout HTML, et aucun
  * `dangerouslySetInnerHTML` n'est utilisé (protection XSS, architecture § 9).
  */
-export function MessageItem({ item, authorId, authorName, isMine, grouped, onRetry }: MessageItemProps) {
+export function MessageItem({ item, authorId, authorName, isMine, grouped, seen = false, onRetry }: MessageItemProps) {
   const body = item.status === "sent" ? item.message.body : item.body;
   const classes = [styles.message, grouped ? styles.grouped : "", isMine ? styles.mine : ""].join(" ");
   return (
@@ -56,6 +58,7 @@ export function MessageItem({ item, authorId, authorName, isMine, grouped, onRet
           )}
         </p>
         {item.status === "pending" && <span class={styles.state}>Envoi…</span>}
+        {seen && <span class={`${styles.state} ${styles.seen}`}>Vu</span>}
         {item.status === "failed" && (
           <span class={`${styles.state} ${styles.failed}`} role="alert">
             {item.error ?? "Non envoyé."}{" "}

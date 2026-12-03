@@ -43,7 +43,7 @@ export async function conversationViews(db: Db, userId: string, ids?: string[]):
   const members = await db
     .selectFrom("conversation_members as m")
     .innerJoin("users as u", "u.id", "m.user_id")
-    .select(["m.conversation_id", "m.role", "m.joined_at", "u.id", "u.username", "u.display_name"])
+    .select(["m.conversation_id", "m.role", "m.joined_at", "m.last_read_seq", "u.id", "u.username", "u.display_name"])
     .where(
       "m.conversation_id",
       "in",
@@ -70,7 +70,7 @@ export async function conversationViews(db: Db, userId: string, ids?: string[]):
   const byConversation = new Map<string, ConversationView["members"]>();
   for (const m of members) {
     const list = byConversation.get(m.conversation_id) ?? [];
-    list.push({ user: { id: m.id, username: m.username, displayName: m.display_name }, role: m.role });
+    list.push({ user: { id: m.id, username: m.username, displayName: m.display_name }, role: m.role, lastReadSeq: m.last_read_seq });
     byConversation.set(m.conversation_id, list);
   }
 

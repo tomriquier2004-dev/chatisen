@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.10.0...v0.11.0) (2026-12-03)
+
+
+### Fonctionnalités
+
+* **realtime:** show typing, online presence and read receipts ([#254](https://github.com/tomriquier2004-dev/chatisen/issues/254)) ([82cc5cd](https://github.com/tomriquier2004-dev/chatisen/commit/82cc5cd113bf6cbcc3fa7ad1cb4612ac6daf5c43))
+* **web:** make the client usable on phones and polish the messaging screens ([#235](https://github.com/tomriquier2004-dev/chatisen/issues/235)) ([12693e6](https://github.com/tomriquier2004-dev/chatisen/commit/12693e6678fc41a78629196ae546a760f4762e2d))
+
+
+### Documentation
+
+* **report:** draft the STRIDE threat model and proposed SEC requirements in chapter 10 ([#238](https://github.com/tomriquier2004-dev/chatisen/issues/238)) ([3d49d35](https://github.com/tomriquier2004-dev/chatisen/commit/3d49d35d3aa1968ec3305bb27e1c39fa5d1e0a5d))
+
 ## [0.10.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.9.0...v0.10.0) (2026-12-03)
 
 

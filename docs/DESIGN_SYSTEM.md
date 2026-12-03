@@ -1,6 +1,6 @@
 # Design System — ChatISEN
 
-> **Version** : 1.3 (scène d'appel, barre rétractable, recherche, notifications ; mesures : `docs/reports/interface-web-2026-12-03.md`)  
+> **Version** : 1.4 (présence, frappe et accusé « Vu ») ; 1.3 : scène d'appel, barre rétractable, recherche, notifications (mesures : `docs/reports/interface-web-2026-12-03.md`)  
 > **Plateforme cible** : Ordinateur (Desktop-first, écrans $\ge 1024\text{px}$) ; affichage adapté aux téléphones (§ 4.1)  
 > **Identité** : Jeune, communautaire, dynamique et sans friction.
 
@@ -158,6 +158,8 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 * **Avatars à initiales** (`apps/web/src/ui/Avatar.tsx`) : rond pour une personne, carré `10px` pour un groupe. Le fond est tiré, de façon stable à partir de l'identifiant, parmi les fonds doux de la palette sémantique (§ 2.3 : `*-bg`) et le jaune de marque ; le texte reste `--color-brand-ink` dans les deux thèmes. Même personne, même couleur partout (liste, en-tête, messages).
 * **Conversation ouverte** : fond `--color-brand-soft` et repère doré de `3px` à gauche. **Non-lus** : titre en gras et aperçu en texte principal.
 * **Ligne de conversation** : avatar, titre, heure du dernier message (`HH:MM` aujourd'hui, `Hier`, sinon `JJ/MM`), aperçu sur une ligne et badge de non-lus.
+* **Présence** : pastille verte (`--color-status-success`, détourée de `--color-bg-surface`) en bas à droite de l'avatar d'une conversation privée quand l'autre personne est connectée. Décorative : l'état est aussi donné en texte (« , en ligne » masqué visuellement dans la liste, sous-titre `En ligne` dans l'en-tête). Seule la présence des contacts est visible (membres d'une conversation commune).
+* **Frappe dans la liste** : l'aperçu devient `En train d'écrire…` (privée) ou `Prénom écrit…` (groupe), en italique et texte principal.
 * **Pied de sidebar** : profil (avatar, nom affiché, `@nom_utilisateur`), bouton `Se déconnecter` (icône) et choix du thème (§ 2.5).
 * **Hors de l'onglet** : le titre de l'onglet porte le total des non-lus (`(3) ChatISEN`, plafonné à `99+`). Une notification du navigateur est envoyée pour un message reçu quand l'onglet est caché, seulement si l'utilisateur l'a autorisée par le bouton cloche du pied de sidebar (jamais de demande d'autorisation au chargement). Une notification par conversation (la suivante remplace la précédente).
 * **Notifications** : Uniquement représentées par un **badge numérique de messages non lus** (pilule dorée `#F4C842` ou sombre sobre avec compteur). Aucune pastille animée ni bannière intrusive.
@@ -171,8 +173,10 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
   * Chargement : squelettes (blocs qui respirent) au lieu d'un texte, dans la liste des conversations et le fil.
   * Les messages de l'utilisateur courant sont distingués par un léger repère latéral doré (`2px solid #F4C842`) ou une mention `Vous` discrète, conservant une harmonie visuelle totale.
   * États de livraison discrets (ex. : *Envoi…* puis horodatage confirmé via `seq` serveur).
+  * **Accusé `Vu`** (conversation privée) : en `Caption` secondaire, sous **mon dernier message** seulement, quand l'autre membre l'a lu. Pas d'accusé par message ni dans les groupes (trop bruyant).
   * **Séparateurs de jour** : `Aujourd'hui`, `Hier`, le jour de la semaine dans les 7 derniers jours, sinon la date complète ; libellé `Caption` centré sur un filet `--color-border-subtle`.
-* **En-tête de conversation** : avatar, titre, sous-titre (`N membres` ou `Conversation privée`) et actions à droite.
+* **En-tête de conversation** : avatar, titre, sous-titre (`N membres`, `En ligne` ou `Conversation privée`) et actions à droite.
+* **Indicateur de frappe** : ligne `Caption` italique entre le fil et la zone de saisie (« Bob est en train d'écrire… », « Bob et Claire sont… », « Plusieurs personnes sont… »), à hauteur réservée pour ne pas faire sauter la mise en page ; annoncée poliment aux lecteurs d'écran (`aria-live="polite"`). Elle s'efface à l'envoi, après 4 s sans frappe, ou au bout de 6 s sans nouvelle.
 * **Zone de saisie** : une carte (champ et bouton `Envoyer`) au rayon `12px` avec `--shadow-float` ; elle s'agrandit avec le texte jusqu'à environ 6 lignes (`160px`), puis défile ; `Entrée` envoie, `Maj+Entrée` va à la ligne (rappel en `Caption` sous la carte, masqué sur téléphone) ; contour doré et halo au focus.
 
 ### 5.4 Interface d'Appel (Remplacement de la conversation)

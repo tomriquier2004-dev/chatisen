@@ -244,6 +244,11 @@
   font-weight: 650;
 }
 
+.preview.typing {
+  color: var(--color-text-primary);
+  font-style: italic;
+}
+
 .unread .preview {
   color: var(--color-text-primary);
 }
