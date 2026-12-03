@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { api, realtime, useSession } from "./app/services";
 import { AuthScreen } from "./features/auth/AuthScreen";
 import { Shell } from "./features/shell/Shell";
+import { Logo } from "./ui/Logo";
 
 /**
  * Racine de l'application : restaure la session au chargement (cookie de refresh httpOnly),
@@ -26,7 +27,8 @@ export function App() {
 
   if (restoring) {
     return (
-      <p role="status" style={{ padding: "var(--space-8)", color: "var(--color-text-secondary)" }}>
+      <p role="status" class="app-loading">
+        <Logo size={56} class="app-loading-logo" />
         Chargement…
       </p>
     );

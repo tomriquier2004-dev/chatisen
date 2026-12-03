@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.10.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.9.0...v0.10.0) (2026-12-03)
+
+
+### Fonctionnalités
+
+* **infra:** resize the TURN VM to e2-medium ([#252](https://github.com/tomriquier2004-dev/chatisen/issues/252)) ([aa74078](https://github.com/tomriquier2004-dev/chatisen/commit/aa740780a580eb1ebd827c1b1aaed07f581f3d29))
+
+
+### Documentation
+
+* **adr:** add ADR-0015 on security pipeline blocking thresholds and exception policy ([#239](https://github.com/tomriquier2004-dev/chatisen/issues/239)) ([2c97b1c](https://github.com/tomriquier2004-dev/chatisen/commit/2c97b1c5972f89c44b07c1634c51ee33ef9632f2))
+* **infra:** align hosting documentation with Google Cloud ([#241](https://github.com/tomriquier2004-dev/chatisen/issues/241)) ([05b4644](https://github.com/tomriquier2004-dev/chatisen/commit/05b4644f759ac310d50d4bdaf8f4cae833c8fd4c))
+* **infra:** describe the current GCP architecture ([#244](https://github.com/tomriquier2004-dev/chatisen/issues/244)) ([e96cfe9](https://github.com/tomriquier2004-dev/chatisen/commit/e96cfe937bcc68316da5c98f02bcc3918ec31a7a))
+* **infra:** disable docker-proxy on the TURN VM ([#248](https://github.com/tomriquier2004-dev/chatisen/issues/248)) ([2d3f227](https://github.com/tomriquier2004-dev/chatisen/commit/2d3f22787c9526c69db64647383d61ade6c6f73b))
+* **infra:** refresh deliverables status and supervision, sign-in and deploy docs ([#250](https://github.com/tomriquier2004-dev/chatisen/issues/250)) ([8e66ab2](https://github.com/tomriquier2004-dev/chatisen/commit/8e66ab2c58d4bdc098963b4a7017fe1406aa12f6))
+
 ## [0.9.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.8.0...v0.9.0) (2026-12-03)
 
 

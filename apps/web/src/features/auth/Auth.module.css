@@ -1,8 +1,34 @@
+/* Page de connexion (design system § 2.6) : fond à halo doré et trame de points, présentation
+   à gauche sur grand écran, carte du formulaire à droite. */
 .page {
+  position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: var(--space-8);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Halo doré en haut à gauche et en bas à droite, trame de points estompée vers les bords. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 40rem at 0% 0%, var(--color-brand-glow), transparent 60%),
+    radial-gradient(40rem 30rem at 100% 100%, var(--color-brand-glow), transparent 65%),
+    var(--color-bg-canvas);
+}
+
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--color-pattern) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
 }
 
 /* Choix du thème en haut à droite, hors de la carte de connexion. */
@@ -10,38 +36,191 @@
   position: absolute;
   top: var(--space-6);
   right: var(--space-6);
+  z-index: 1;
 }
 
-.card {
-  width: min(100%, 420px);
-  padding: var(--space-8);
-  background: var(--color-bg-surface);
-  border: var(--border-subtle);
-  border-radius: var(--radius-card);
+.layout {
+  width: min(100%, 1080px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  align-items: center;
+  gap: 72px;
+}
+
+/* Présentation */
+.hero {
   display: grid;
   gap: var(--space-6);
 }
 
-.brand {
+.wordmark {
+  font-size: 1.125rem;
+}
+
+.headline {
+  margin: 0;
+  font: 600 2.75rem/1.1 var(--font-sans);
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+}
+
+/* Surlignage doré sous les mots, jamais en aplat de fond (design system § 1.3). */
+.highlight {
+  background: linear-gradient(transparent 62%, var(--color-brand-glow) 62%);
+}
+
+.features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4) var(--space-6);
+}
+
+.feature {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.featureIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  border: var(--border-subtle);
+  color: var(--color-text-primary);
+}
+
+.featureTitle {
+  display: block;
+  font: var(--text-ui);
+  font-weight: 600;
+}
+
+.featureText {
+  display: block;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+/* Aperçu illustratif : deux messages et un appel, en cartes flottantes. */
+.preview {
+  position: relative;
+  height: 150px;
+  margin-top: var(--space-2);
+}
+
+.bubble,
+.callPill {
+  position: absolute;
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-float);
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
 }
 
-.logo {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-avatar);
-  background: var(--color-brand-primary);
-  color: var(--color-brand-ink);
+.bubble strong {
+  display: block;
+  font: var(--text-ui);
+  color: var(--color-text-primary);
+}
+
+.bubbleA {
+  top: 0;
+  left: 0;
+  transform: rotate(-1.5deg);
+}
+
+.bubbleB {
+  top: 64px;
+  left: 120px;
+  border-left: 2px solid var(--color-brand-primary);
+  transform: rotate(1deg);
+}
+
+.callPill {
+  top: 18px;
+  left: 330px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-status-success);
+  box-shadow: 0 0 0 4px var(--color-status-success-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bubbleA,
+  .bubbleB,
+  .callPill {
+    animation: float-in 600ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .bubbleB {
+    animation-delay: 120ms;
+  }
+
+  .callPill {
+    animation-delay: 240ms;
+  }
+}
+
+@keyframes float-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* Carte du formulaire */
+.card {
+  width: 100%;
+  padding: var(--space-8);
+  background: var(--color-bg-surface);
+  border: var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-float);
   display: grid;
-  place-items: center;
-  font: var(--text-heading);
+  gap: var(--space-6);
+}
+
+.cardHead {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Le logo de la carte ne sert que sur petit écran, où la présentation est réduite. */
+.cardLogo {
+  display: none;
 }
 
 .title {
   margin: 0;
   font: var(--text-display);
+}
+
+
+.tagline {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
 }
 
 .tabs {
@@ -55,6 +234,7 @@
 
 .tab {
   padding: var(--space-2);
+  transition: background var(--motion-fast), color var(--motion-fast);
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -64,6 +244,7 @@
 .tabActive {
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08);
 }
 
 .form {
@@ -83,15 +264,18 @@
 .input {
   font: var(--text-body);
   color: var(--color-text-primary);
+  min-height: 42px;
   padding: var(--space-2) var(--space-3);
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
   background: var(--color-bg-surface);
 }
 
 .input:focus-visible {
-  outline: 2px solid var(--color-brand-primary);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 3px var(--color-brand-glow);
 }
 
 .inputError {
@@ -154,6 +338,8 @@
 
 .primary {
   padding: var(--space-3);
+  font-weight: 600;
+  transition: background var(--motion-fast), transform var(--motion-fast);
   border: 0;
   border-radius: var(--radius-control);
   background: var(--color-brand-primary);
@@ -162,6 +348,10 @@
 
 .primary:hover:not(:disabled) {
   background: var(--color-brand-hover);
+}
+
+.primary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .primary:disabled {
@@ -216,4 +406,49 @@
   content: "";
   flex: 1;
   border-top: var(--border-subtle);
+}
+
+/* Écran moyen : présentation au-dessus, sans l'aperçu. */
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 460px);
+    justify-content: center;
+    gap: var(--space-8);
+  }
+
+  .preview {
+    display: none;
+  }
+
+  .headline {
+    font-size: 2rem;
+  }
+}
+
+/* Petits écrans (design system § 4.1) : logo et carte seulement, thème au-dessus. */
+@media (max-width: 767px) {
+  .page {
+    place-items: start center;
+    align-content: start;
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .theme {
+    position: static;
+    justify-self: end;
+  }
+
+  .hero {
+    display: none;
+  }
+
+  .cardLogo {
+    display: block;
+    margin-bottom: var(--space-2);
+  }
+
+  .card {
+    padding: var(--space-6) var(--space-5);
+  }
 }

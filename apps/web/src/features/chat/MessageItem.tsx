@@ -1,8 +1,14 @@
+import { Avatar } from "../../ui/Avatar";
+import { linkify } from "../../lib/linkify";
 import type { ChatItem } from "./chatState";
 import styles from "./Chat.module.css";
 
+export { initials } from "../../ui/Avatar";
+
 export interface MessageItemProps {
   item: ChatItem;
+  /** Fixe la teinte de l'avatar ; à défaut, le nom affiché. */
+  authorId?: string;
   authorName: string;
   isMine: boolean;
   /** Même auteur que le message précédent : en-tête masqué, espacement réduit (design system § 4). */
@@ -12,23 +18,12 @@ export interface MessageItemProps {
 
 const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
-export function initials(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]!.toUpperCase())
-      .join("") || "?"
-  );
-}
-
 /**
  * Un message, présentation éditoriale sans bulle (design system § 5.3).
  * Le corps est rendu comme du **texte** : Preact échappe tout HTML, et aucun
  * `dangerouslySetInnerHTML` n'est utilisé (protection XSS, architecture § 9).
  */
-export function MessageItem({ item, authorName, isMine, grouped, onRetry }: MessageItemProps) {
+export function MessageItem({ item, authorId, authorName, isMine, grouped, onRetry }: MessageItemProps) {
   const body = item.status === "sent" ? item.message.body : item.body;
   const classes = [styles.message, grouped ? styles.grouped : "", isMine ? styles.mine : ""].join(" ");
   return (
@@ -36,9 +31,7 @@ export function MessageItem({ item, authorName, isMine, grouped, onRetry }: Mess
       {grouped ? (
         <span class={styles.avatarSpacer} aria-hidden="true" />
       ) : (
-        <span class={styles.avatar} aria-hidden="true">
-          {initials(authorName)}
-        </span>
+        <Avatar id={authorId ?? authorName} name={authorName} />
       )}
       <div class={styles.content}>
         {!grouped && (
@@ -51,7 +44,17 @@ export function MessageItem({ item, authorName, isMine, grouped, onRetry }: Mess
             )}
           </div>
         )}
-        <p class={styles.body}>{body}</p>
+        <p class={styles.body}>
+          {linkify(body).map((segment, i) =>
+            segment.kind === "link" ? (
+              <a key={i} class={styles.link} href={segment.href} target="_blank" rel="noopener noreferrer nofollow">
+                {segment.text}
+              </a>
+            ) : (
+              segment.text
+            ),
+          )}
+        </p>
         {item.status === "pending" && <span class={styles.state}>Envoi…</span>}
         {item.status === "failed" && (
           <span class={`${styles.state} ${styles.failed}`} role="alert">
