@@ -1,0 +1,2068 @@
+{
+  "asyncapi": "3.0.0",
+  "channels": {
+    "call_accept": {
+      "address": "call:accept",
+      "messages": {
+        "call_accept.ack": {
+          "$ref": "#/components/messages/call_accept.ack"
+        },
+        "call_accept.request": {
+          "$ref": "#/components/messages/call_accept.request"
+        }
+      }
+    },
+    "call_accepted": {
+      "address": "call:accepted",
+      "messages": {
+        "call_accepted.event": {
+          "$ref": "#/components/messages/call_accepted.event"
+        }
+      }
+    },
+    "call_ended": {
+      "address": "call:ended",
+      "messages": {
+        "call_ended.event": {
+          "$ref": "#/components/messages/call_ended.event"
+        }
+      }
+    },
+    "call_hangup": {
+      "address": "call:hangup",
+      "messages": {
+        "call_hangup.ack": {
+          "$ref": "#/components/messages/call_hangup.ack"
+        },
+        "call_hangup.request": {
+          "$ref": "#/components/messages/call_hangup.request"
+        }
+      }
+    },
+    "call_incoming": {
+      "address": "call:incoming",
+      "messages": {
+        "call_incoming.event": {
+          "$ref": "#/components/messages/call_incoming.event"
+        }
+      }
+    },
+    "call_invite": {
+      "address": "call:invite",
+      "messages": {
+        "call_invite.ack": {
+          "$ref": "#/components/messages/call_invite.ack"
+        },
+        "call_invite.request": {
+          "$ref": "#/components/messages/call_invite.request"
+        }
+      }
+    },
+    "call_media-state": {
+      "address": "call:media-state",
+      "messages": {
+        "call_media-state.ack": {
+          "$ref": "#/components/messages/call_media-state.ack"
+        },
+        "call_media-state.event": {
+          "$ref": "#/components/messages/call_media-state.event"
+        },
+        "call_media-state.request": {
+          "$ref": "#/components/messages/call_media-state.request"
+        }
+      }
+    },
+    "call_reject": {
+      "address": "call:reject",
+      "messages": {
+        "call_reject.ack": {
+          "$ref": "#/components/messages/call_reject.ack"
+        },
+        "call_reject.request": {
+          "$ref": "#/components/messages/call_reject.request"
+        }
+      }
+    },
+    "conversation_member-added": {
+      "address": "conversation:member-added",
+      "messages": {
+        "conversation_member-added.event": {
+          "$ref": "#/components/messages/conversation_member-added.event"
+        }
+      }
+    },
+    "conversation_member-removed": {
+      "address": "conversation:member-removed",
+      "messages": {
+        "conversation_member-removed.event": {
+          "$ref": "#/components/messages/conversation_member-removed.event"
+        }
+      }
+    },
+    "conversation_member-updated": {
+      "address": "conversation:member-updated",
+      "messages": {
+        "conversation_member-updated.event": {
+          "$ref": "#/components/messages/conversation_member-updated.event"
+        }
+      }
+    },
+    "conversation_sync": {
+      "address": "conversation:sync",
+      "messages": {
+        "conversation_sync.ack": {
+          "$ref": "#/components/messages/conversation_sync.ack"
+        },
+        "conversation_sync.request": {
+          "$ref": "#/components/messages/conversation_sync.request"
+        }
+      }
+    },
+    "message_new": {
+      "address": "message:new",
+      "messages": {
+        "message_new.event": {
+          "$ref": "#/components/messages/message_new.event"
+        }
+      }
+    },
+    "message_read": {
+      "address": "message:read",
+      "messages": {
+        "message_read.ack": {
+          "$ref": "#/components/messages/message_read.ack"
+        },
+        "message_read.request": {
+          "$ref": "#/components/messages/message_read.request"
+        }
+      }
+    },
+    "message_send": {
+      "address": "message:send",
+      "messages": {
+        "message_send.ack": {
+          "$ref": "#/components/messages/message_send.ack"
+        },
+        "message_send.request": {
+          "$ref": "#/components/messages/message_send.request"
+        }
+      }
+    },
+    "rtc_answer": {
+      "address": "rtc:answer",
+      "messages": {
+        "rtc_answer.ack": {
+          "$ref": "#/components/messages/rtc_answer.ack"
+        },
+        "rtc_answer.event": {
+          "$ref": "#/components/messages/rtc_answer.event"
+        },
+        "rtc_answer.request": {
+          "$ref": "#/components/messages/rtc_answer.request"
+        }
+      }
+    },
+    "rtc_ice-candidate": {
+      "address": "rtc:ice-candidate",
+      "messages": {
+        "rtc_ice-candidate.ack": {
+          "$ref": "#/components/messages/rtc_ice-candidate.ack"
+        },
+        "rtc_ice-candidate.event": {
+          "$ref": "#/components/messages/rtc_ice-candidate.event"
+        },
+        "rtc_ice-candidate.request": {
+          "$ref": "#/components/messages/rtc_ice-candidate.request"
+        }
+      }
+    },
+    "rtc_offer": {
+      "address": "rtc:offer",
+      "messages": {
+        "rtc_offer.ack": {
+          "$ref": "#/components/messages/rtc_offer.ack"
+        },
+        "rtc_offer.event": {
+          "$ref": "#/components/messages/rtc_offer.event"
+        },
+        "rtc_offer.request": {
+          "$ref": "#/components/messages/rtc_offer.request"
+        }
+      }
+    }
+  },
+  "components": {
+    "messages": {
+      "call_accept.ack": {
+        "name": "call:accept",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "callId": {
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "callId"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de call:accept : { ok: true, data } ou { ok: false, error }",
+        "title": "call:accept (ack)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_accept.request": {
+        "name": "call:accept",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId"
+          ],
+          "type": "object"
+        },
+        "summary": "Accepter un appel entrant",
+        "title": "call:accept (client → serveur)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_accepted.event": {
+        "name": "call:accepted",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "userId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "userId"
+          ],
+          "type": "object"
+        },
+        "summary": "L'appelé a accepté",
+        "title": "call:accepted (serveur → client)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_ended.event": {
+        "name": "call:ended",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "const": "hangup",
+                  "type": "string"
+                },
+                {
+                  "const": "rejected",
+                  "type": "string"
+                },
+                {
+                  "const": "timeout",
+                  "type": "string"
+                },
+                {
+                  "const": "busy",
+                  "type": "string"
+                },
+                {
+                  "const": "removed",
+                  "type": "string"
+                },
+                {
+                  "const": "disconnected",
+                  "type": "string"
+                },
+                {
+                  "const": "failed",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": [
+            "callId",
+            "reason"
+          ],
+          "type": "object"
+        },
+        "summary": "Fin d'appel, avec sa raison",
+        "title": "call:ended (serveur → client)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_hangup.ack": {
+        "name": "call:hangup",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "callId": {
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "callId"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de call:hangup : { ok: true, data } ou { ok: false, error }",
+        "title": "call:hangup (ack)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_hangup.request": {
+        "name": "call:hangup",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "negotiationFailed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "const": "hangup",
+                  "type": "string"
+                },
+                {
+                  "const": "failed",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": [
+            "callId"
+          ],
+          "type": "object"
+        },
+        "summary": "Raccrocher (ou signaler l'échec de la négociation)",
+        "title": "call:hangup (client → serveur)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_incoming.event": {
+        "name": "call:incoming",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "from": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "media": {
+              "anyOf": [
+                {
+                  "const": "audio",
+                  "type": "string"
+                },
+                {
+                  "const": "video",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": [
+            "callId",
+            "conversationId",
+            "from",
+            "media"
+          ],
+          "type": "object"
+        },
+        "summary": "Sonnerie d'un appel entrant",
+        "title": "call:incoming (serveur → client)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_invite.ack": {
+        "name": "call:invite",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "callId": {
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "callId"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de call:invite : { ok: true, data } ou { ok: false, error }",
+        "title": "call:invite (ack)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_invite.request": {
+        "name": "call:invite",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "media": {
+              "anyOf": [
+                {
+                  "const": "audio",
+                  "type": "string"
+                },
+                {
+                  "const": "video",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": [
+            "conversationId",
+            "media"
+          ],
+          "type": "object"
+        },
+        "summary": "Démarrer un appel 1-1",
+        "title": "call:invite (client → serveur)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_media-state.ack": {
+        "name": "call:media-state",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "relayed": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "relayed"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de call:media-state : { ok: true, data } ou { ok: false, error }",
+        "title": "call:media-state (ack)",
+        "x-requirements": [
+          "FR-10"
+        ]
+      },
+      "call_media-state.event": {
+        "name": "call:media-state",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "cameraEnabled": {
+              "type": "boolean"
+            },
+            "from": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "from",
+            "cameraEnabled"
+          ],
+          "type": "object"
+        },
+        "summary": "État de la caméra du pair",
+        "title": "call:media-state (serveur → client)",
+        "x-requirements": [
+          "FR-10"
+        ]
+      },
+      "call_media-state.request": {
+        "name": "call:media-state",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "cameraEnabled": {
+              "type": "boolean"
+            },
+            "to": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "to",
+            "cameraEnabled"
+          ],
+          "type": "object"
+        },
+        "summary": "Relayer l'état de la caméra au pair",
+        "title": "call:media-state (client → serveur)",
+        "x-requirements": [
+          "FR-10"
+        ]
+      },
+      "call_reject.ack": {
+        "name": "call:reject",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "callId": {
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "callId"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de call:reject : { ok: true, data } ou { ok: false, error }",
+        "title": "call:reject (ack)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "call_reject.request": {
+        "name": "call:reject",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId"
+          ],
+          "type": "object"
+        },
+        "summary": "Refuser un appel entrant",
+        "title": "call:reject (client → serveur)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "conversation_member-added.event": {
+        "name": "conversation:member-added",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "by": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "role": {
+              "anyOf": [
+                {
+                  "const": "owner",
+                  "type": "string"
+                },
+                {
+                  "const": "admin",
+                  "type": "string"
+                },
+                {
+                  "const": "member",
+                  "type": "string"
+                }
+              ]
+            },
+            "userId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "conversationId",
+            "userId",
+            "role",
+            "by"
+          ],
+          "type": "object"
+        },
+        "summary": "Un membre a été ajouté (reçu aussi par lui)",
+        "title": "conversation:member-added (serveur → client)",
+        "x-requirements": [
+          "FR-16"
+        ]
+      },
+      "conversation_member-removed.event": {
+        "name": "conversation:member-removed",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "by": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "const": "removed",
+                  "type": "string"
+                },
+                {
+                  "const": "left",
+                  "type": "string"
+                },
+                {
+                  "const": "deleted",
+                  "type": "string"
+                }
+              ]
+            },
+            "userId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "conversationId",
+            "userId",
+            "by",
+            "reason"
+          ],
+          "type": "object"
+        },
+        "summary": "Un membre a été retiré ou est parti (reçu aussi par lui)",
+        "title": "conversation:member-removed (serveur → client)",
+        "x-requirements": [
+          "FR-03",
+          "FR-16"
+        ]
+      },
+      "conversation_member-updated.event": {
+        "name": "conversation:member-updated",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "by": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "role": {
+              "anyOf": [
+                {
+                  "const": "owner",
+                  "type": "string"
+                },
+                {
+                  "const": "admin",
+                  "type": "string"
+                },
+                {
+                  "const": "member",
+                  "type": "string"
+                }
+              ]
+            },
+            "userId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "conversationId",
+            "userId",
+            "role",
+            "by"
+          ],
+          "type": "object"
+        },
+        "summary": "Le rôle d'un membre a changé",
+        "title": "conversation:member-updated (serveur → client)",
+        "x-requirements": [
+          "FR-16"
+        ]
+      },
+      "conversation_sync.ack": {
+        "name": "conversation:sync",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "items": {
+                    "$ref": "#/components/schemas/Message"
+                  },
+                  "type": "array"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de conversation:sync : { ok: true, data } ou { ok: false, error }",
+        "title": "conversation:sync (ack)",
+        "x-requirements": [
+          "FR-17"
+        ]
+      },
+      "conversation_sync.request": {
+        "name": "conversation:sync",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "afterSeq": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "conversationId",
+            "afterSeq"
+          ],
+          "type": "object"
+        },
+        "summary": "Rattraper les messages manqués après une coupure (au plus 200)",
+        "title": "conversation:sync (client → serveur)",
+        "x-requirements": [
+          "FR-17"
+        ]
+      },
+      "message_new.event": {
+        "name": "message:new",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "body": {
+              "type": "string"
+            },
+            "clientMsgId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "id": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "senderId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "seq": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "conversationId",
+            "senderId",
+            "seq",
+            "clientMsgId",
+            "body",
+            "createdAt"
+          ],
+          "type": "object"
+        },
+        "summary": "Nouveau message, diffusé aux membres de la conversation",
+        "title": "message:new (serveur → client)",
+        "x-requirements": [
+          "FR-05"
+        ]
+      },
+      "message_read.ack": {
+        "name": "message:read",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "lastReadSeq": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "lastReadSeq"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de message:read : { ok: true, data } ou { ok: false, error }",
+        "title": "message:read (ack)",
+        "x-requirements": [
+          "FR-06"
+        ]
+      },
+      "message_read.request": {
+        "name": "message:read",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "seq": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "conversationId",
+            "seq"
+          ],
+          "type": "object"
+        },
+        "summary": "Accusé de lecture jusqu'à seq",
+        "title": "message:read (client → serveur)",
+        "x-requirements": [
+          "FR-06"
+        ]
+      },
+      "message_send.ack": {
+        "name": "message:send",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de message:send : { ok: true, data } ou { ok: false, error }",
+        "title": "message:send (ack)",
+        "x-requirements": [
+          "FR-05",
+          "FR-07"
+        ]
+      },
+      "message_send.request": {
+        "name": "message:send",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "body": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "clientMsgId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "conversationId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "conversationId",
+            "clientMsgId",
+            "body"
+          ],
+          "type": "object"
+        },
+        "summary": "Envoyer un message (idempotent par clientMsgId)",
+        "title": "message:send (client → serveur)",
+        "x-requirements": [
+          "FR-05",
+          "FR-07"
+        ]
+      },
+      "rtc_answer.ack": {
+        "name": "rtc:answer",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "relayed": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "relayed"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de rtc:answer : { ok: true, data } ou { ok: false, error }",
+        "title": "rtc:answer (ack)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "rtc_answer.event": {
+        "name": "rtc:answer",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "from": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "sdp": {
+              "maxLength": 16384,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "from",
+            "sdp"
+          ],
+          "type": "object"
+        },
+        "summary": "Réponse SDP du pair",
+        "title": "rtc:answer (serveur → client)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "rtc_answer.request": {
+        "name": "rtc:answer",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "sdp": {
+              "maxLength": 16384,
+              "minLength": 1,
+              "type": "string"
+            },
+            "to": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "to",
+            "sdp"
+          ],
+          "type": "object"
+        },
+        "summary": "Réponse SDP relayée au pair",
+        "title": "rtc:answer (client → serveur)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "rtc_ice-candidate.ack": {
+        "name": "rtc:ice-candidate",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "relayed": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "relayed"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de rtc:ice-candidate : { ok: true, data } ou { ok: false, error }",
+        "title": "rtc:ice-candidate (ack)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "rtc_ice-candidate.event": {
+        "name": "rtc:ice-candidate",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "candidate": {
+              "additionalProperties": false,
+              "properties": {
+                "candidate": {
+                  "maxLength": 4096,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sdpMid": {
+                  "anyOf": [
+                    {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sdpMLineIndex": {
+                  "anyOf": [
+                    {
+                      "maximum": 65535,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "usernameFragment": {
+                  "anyOf": [
+                    {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "candidate"
+              ],
+              "type": "object"
+            },
+            "from": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "from",
+            "candidate"
+          ],
+          "type": "object"
+        },
+        "summary": "Candidat ICE du pair",
+        "title": "rtc:ice-candidate (serveur → client)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "rtc_ice-candidate.request": {
+        "name": "rtc:ice-candidate",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "candidate": {
+              "additionalProperties": false,
+              "properties": {
+                "candidate": {
+                  "maxLength": 4096,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sdpMid": {
+                  "anyOf": [
+                    {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sdpMLineIndex": {
+                  "anyOf": [
+                    {
+                      "maximum": 65535,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "usernameFragment": {
+                  "anyOf": [
+                    {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "candidate"
+              ],
+              "type": "object"
+            },
+            "to": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "to",
+            "candidate"
+          ],
+          "type": "object"
+        },
+        "summary": "Candidat ICE relayé au pair",
+        "title": "rtc:ice-candidate (client → serveur)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "rtc_offer.ack": {
+        "name": "rtc:offer",
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "data": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "relayed": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "relayed"
+                  ],
+                  "type": "object"
+                },
+                "ok": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok",
+                "data"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/AckFailure"
+            }
+          ]
+        },
+        "summary": "Ack de rtc:offer : { ok: true, data } ou { ok: false, error }",
+        "title": "rtc:offer (ack)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "rtc_offer.event": {
+        "name": "rtc:offer",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "from": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "sdp": {
+              "maxLength": 16384,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "from",
+            "sdp"
+          ],
+          "type": "object"
+        },
+        "summary": "Offre SDP du pair",
+        "title": "rtc:offer (serveur → client)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      },
+      "rtc_offer.request": {
+        "name": "rtc:offer",
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            },
+            "sdp": {
+              "maxLength": 16384,
+              "minLength": 1,
+              "type": "string"
+            },
+            "to": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "to",
+            "sdp"
+          ],
+          "type": "object"
+        },
+        "summary": "Offre SDP relayée au pair",
+        "title": "rtc:offer (client → serveur)",
+        "x-requirements": [
+          "FR-09",
+          "FR-10"
+        ]
+      }
+    },
+    "schemas": {
+      "AckFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "const": "VALIDATION_FAILED",
+                    "type": "string"
+                  },
+                  {
+                    "const": "UNAUTHENTICATED",
+                    "type": "string"
+                  },
+                  {
+                    "const": "FORBIDDEN",
+                    "type": "string"
+                  },
+                  {
+                    "const": "NOT_FOUND",
+                    "type": "string"
+                  },
+                  {
+                    "const": "USERNAME_TAKEN",
+                    "type": "string"
+                  },
+                  {
+                    "const": "EMAIL_TAKEN",
+                    "type": "string"
+                  },
+                  {
+                    "const": "INVALID_CREDENTIALS",
+                    "type": "string"
+                  },
+                  {
+                    "const": "CONVERSATION_FORBIDDEN",
+                    "type": "string"
+                  },
+                  {
+                    "const": "ALREADY_MEMBER",
+                    "type": "string"
+                  },
+                  {
+                    "const": "NOT_A_GROUP",
+                    "type": "string"
+                  },
+                  {
+                    "const": "RATE_LIMITED",
+                    "type": "string"
+                  },
+                  {
+                    "const": "CALL_NOT_FOUND",
+                    "type": "string"
+                  },
+                  {
+                    "const": "CALL_NOT_ACTIVE",
+                    "type": "string"
+                  },
+                  {
+                    "const": "CALL_BUSY",
+                    "type": "string"
+                  },
+                  {
+                    "const": "CALL_ALREADY_ENDED",
+                    "type": "string"
+                  },
+                  {
+                    "const": "INTERNAL_ERROR",
+                    "type": "string"
+                  }
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "requestId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "requestId"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "const": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "error"
+        ],
+        "type": "object"
+      },
+      "Message": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "clientMsgId": {
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "type": "string"
+          },
+          "conversationId": {
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "type": "string"
+          },
+          "senderId": {
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "type": "string"
+          },
+          "seq": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "senderId",
+          "seq",
+          "clientMsgId",
+          "body",
+          "createdAt"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "accessToken": {
+        "bearerFormat": "JWT",
+        "description": "Access token (15 min) passé dans socket.handshake.auth.token, vérifié au handshake ; la socket est fermée à son expiration (docs/architecture.md § 6.1).",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "defaultContentType": "application/json",
+  "info": {
+    "description": "Événements Socket.IO, décrits du point de vue du serveur : « receive » = émis par le client, avec un ack ; « send » = émis par le serveur. Spécification générée à partir de packages/shared/src/realtime.ts (apps/api/src/openapi/asyncapi.ts). Les rooms (user:<id>, conv:<id>, session:<id>) sont choisies par le serveur, jamais par le client (docs/architecture.md § 5.2 et § 5.3).",
+    "title": "ChatISEN temps réel (Socket.IO)",
+    "version": "0.0.0"
+  },
+  "operations": {
+    "receive_call_accept": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/call_accept"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_accept/messages/call_accept.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/call_accept"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/call_accept/messages/call_accept.ack"
+          }
+        ]
+      },
+      "summary": "Accepter un appel entrant"
+    },
+    "receive_call_hangup": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/call_hangup"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_hangup/messages/call_hangup.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/call_hangup"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/call_hangup/messages/call_hangup.ack"
+          }
+        ]
+      },
+      "summary": "Raccrocher (ou signaler l'échec de la négociation)"
+    },
+    "receive_call_invite": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/call_invite"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_invite/messages/call_invite.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/call_invite"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/call_invite/messages/call_invite.ack"
+          }
+        ]
+      },
+      "summary": "Démarrer un appel 1-1"
+    },
+    "receive_call_media-state": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/call_media-state"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_media-state/messages/call_media-state.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/call_media-state"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/call_media-state/messages/call_media-state.ack"
+          }
+        ]
+      },
+      "summary": "Relayer l'état de la caméra au pair"
+    },
+    "receive_call_reject": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/call_reject"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_reject/messages/call_reject.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/call_reject"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/call_reject/messages/call_reject.ack"
+          }
+        ]
+      },
+      "summary": "Refuser un appel entrant"
+    },
+    "receive_conversation_sync": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/conversation_sync"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/conversation_sync/messages/conversation_sync.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/conversation_sync"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/conversation_sync/messages/conversation_sync.ack"
+          }
+        ]
+      },
+      "summary": "Rattraper les messages manqués après une coupure (au plus 200)"
+    },
+    "receive_message_read": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/message_read"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/message_read/messages/message_read.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/message_read"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/message_read/messages/message_read.ack"
+          }
+        ]
+      },
+      "summary": "Accusé de lecture jusqu'à seq"
+    },
+    "receive_message_send": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/message_send"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/message_send/messages/message_send.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/message_send"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/message_send/messages/message_send.ack"
+          }
+        ]
+      },
+      "summary": "Envoyer un message (idempotent par clientMsgId)"
+    },
+    "receive_rtc_answer": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/rtc_answer"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/rtc_answer/messages/rtc_answer.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/rtc_answer"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/rtc_answer/messages/rtc_answer.ack"
+          }
+        ]
+      },
+      "summary": "Réponse SDP relayée au pair"
+    },
+    "receive_rtc_ice-candidate": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/rtc_ice-candidate"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/rtc_ice-candidate/messages/rtc_ice-candidate.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/rtc_ice-candidate"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/rtc_ice-candidate/messages/rtc_ice-candidate.ack"
+          }
+        ]
+      },
+      "summary": "Candidat ICE relayé au pair"
+    },
+    "receive_rtc_offer": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/rtc_offer"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/rtc_offer/messages/rtc_offer.request"
+        }
+      ],
+      "reply": {
+        "channel": {
+          "$ref": "#/channels/rtc_offer"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/rtc_offer/messages/rtc_offer.ack"
+          }
+        ]
+      },
+      "summary": "Offre SDP relayée au pair"
+    },
+    "send_call_accepted": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/call_accepted"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_accepted/messages/call_accepted.event"
+        }
+      ],
+      "summary": "L'appelé a accepté"
+    },
+    "send_call_ended": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/call_ended"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_ended/messages/call_ended.event"
+        }
+      ],
+      "summary": "Fin d'appel, avec sa raison"
+    },
+    "send_call_incoming": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/call_incoming"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_incoming/messages/call_incoming.event"
+        }
+      ],
+      "summary": "Sonnerie d'un appel entrant"
+    },
+    "send_call_media-state": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/call_media-state"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/call_media-state/messages/call_media-state.event"
+        }
+      ],
+      "summary": "État de la caméra du pair"
+    },
+    "send_conversation_member-added": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/conversation_member-added"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/conversation_member-added/messages/conversation_member-added.event"
+        }
+      ],
+      "summary": "Un membre a été ajouté (reçu aussi par lui)"
+    },
+    "send_conversation_member-removed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/conversation_member-removed"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/conversation_member-removed/messages/conversation_member-removed.event"
+        }
+      ],
+      "summary": "Un membre a été retiré ou est parti (reçu aussi par lui)"
+    },
+    "send_conversation_member-updated": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/conversation_member-updated"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/conversation_member-updated/messages/conversation_member-updated.event"
+        }
+      ],
+      "summary": "Le rôle d'un membre a changé"
+    },
+    "send_message_new": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/message_new"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/message_new/messages/message_new.event"
+        }
+      ],
+      "summary": "Nouveau message, diffusé aux membres de la conversation"
+    },
+    "send_rtc_answer": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/rtc_answer"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/rtc_answer/messages/rtc_answer.event"
+        }
+      ],
+      "summary": "Réponse SDP du pair"
+    },
+    "send_rtc_ice-candidate": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/rtc_ice-candidate"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/rtc_ice-candidate/messages/rtc_ice-candidate.event"
+        }
+      ],
+      "summary": "Candidat ICE du pair"
+    },
+    "send_rtc_offer": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/rtc_offer"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/rtc_offer/messages/rtc_offer.event"
+        }
+      ],
+      "summary": "Offre SDP du pair"
+    }
+  },
+  "servers": {
+    "chatisen": {
+      "description": "Même origine que le client web, derrière Caddy (Engine.IO, transport WebSocket).",
+      "host": "{host}",
+      "pathname": "/socket.io",
+      "protocol": "wss",
+      "security": [
+        {
+          "$ref": "#/components/securitySchemes/accessToken"
+        }
+      ],
+      "variables": {
+        "host": {
+          "default": "localhost",
+          "description": "Nom de domaine du déploiement"
+        }
+      }
+    }
+  }
+}
