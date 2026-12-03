@@ -250,7 +250,7 @@ Activation (une seule fois) :
 
 Déployer : allumer la VM, attendre que le workflow `Images` du commit soit vert, puis Actions, `Deploy`, « Run workflow » sur `main` (champ `sha` vide = dernier commit), et approuver. En ligne de commande : `gh workflow run deploy.yml --ref main`. Retour arrière volontaire : relancer avec l'ancien SHA.
 
-Le script [`deploy/deploy.sh`](deploy/deploy.sh) s'arrête si un fichier suivi par Git a été modifié sur la VM (drift) : reporter la modification dans une PR, ou l'annuler. Il ne déploie ni la VM TURN, ni la supervision, ni le `.env`.
+Le script [`deploy/deploy.sh`](deploy/deploy.sh) s'arrête si un fichier suivi par Git a été modifié sur la VM, ou si son commit n'est pas dans `main` (drift) : reporter la modification dans une PR, ou l'annuler. Il ne déploie ni la VM TURN, ni la supervision, ni le `.env`.
 
 ## Basculer la base vers Cloud SQL
 
