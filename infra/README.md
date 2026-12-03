@@ -14,7 +14,7 @@ Mode d'emploi de l'hôte de déploiement et du contenu de `infra/`. Décisions :
 | VM TURN | `chatisen-turn`, même zone, `e2-small`, Debian 12, 20 Go, IP statique dédiée `chatisen-turn-ip`, étiquette `chatisen-turn` ; créée par Terraform le 2026-12-02 (`infra/terraform/turn.tf`), coturn dessus (voir « Coturn sur une VM dédiée ») |
 | Base de données | Cloud SQL `chatisen-pg` (PostgreSQL 16, `db-f1-micro`, IP privée), utilisée par l'API depuis le basculement de Theo (voir « Basculer la base vers Cloud SQL ») ; le PostgreSQL du Compose reste démarré comme filet de sécurité |
 
-**La VM est éteinte par défaut.** On l'allume pour travailler et on l'éteint ensuite : un calendrier d'instance l'arrête aussi chaque nuit à 00h00 (Paris), **les deux VM** (web et TURN). Éteinte, une VM ne coûte que son disque et son IP. Cloud SQL, lui, reste facturé tant qu'il est allumé. Le load balancer de la vue cible n'est **pas créé** ; s'il l'était, il serait facturé VM éteintes ou non (voir [`architecture.md`](../docs/architecture.md) § 8.3 et l'[ADR-0018](../docs/adr/0018-terraform-et-load-balancer-gcp.md)). **Éteinte, la VM TURN fait échouer les appels qui ont besoin du relais** : l'allumer avant un test d'appel ou une démonstration.
+**La VM est éteinte par défaut.** On l'allume pour travailler et on l'éteint ensuite : un calendrier d'instance l'arrête aussi chaque nuit à 00h00 (Paris), **les deux VM** (web et TURN). Éteinte, une VM ne coûte que son disque et son IP. Cloud SQL, lui, reste facturé tant qu'il est allumé. Le load balancer web (`infra/terraform/lb.tf`) est facturé VM éteintes ou non, tant que sa règle de transfert existe ; pour l'arrêter hors séance : `terraform apply -var="web_load_balancer=false"` (l'IP revient sur la VM, voir [`terraform/README.md`](terraform/README.md#load-balancer-lbtf)) (voir [`architecture.md`](../docs/architecture.md) § 8.3 et l'[ADR-0018](../docs/adr/0018-terraform-et-load-balancer-gcp.md)). **Éteinte, la VM TURN fait échouer les appels qui ont besoin du relais** : l'allumer avant un test d'appel ou une démonstration.
 
 ## Obtenir l'accès (une seule fois)
 
@@ -70,7 +70,7 @@ Sur la VM, les commandes Docker de ce document s'écrivent avec `sudo` (`sudo do
 
 - **Lire le crédit restant** : console Google Cloud, Facturation, vue d'ensemble : la carte « Welcome credit » affiche le crédit restant et les jours restants. Une alerte de budget prévient par e-mail aux seuils de 25, 50, 75 et 90 % de 135 € ; elle ne coupe rien.
 - **Ne jamais cliquer sur « Mettre à niveau »** : le compte reste en essai gratuit, rien n'est facturé tant qu'on ne passe pas à un compte payant (indication de la console).
-- **Éteinte, la VM coûte encore** son disque et son IP statique, sur le crédit. L'arrêt économise le calcul seulement. Le load balancer de la vue cible, lui, est facturé tant qu'il existe (0,025 $ par heure d'après la page de tarifs de GCP, à confirmer dans le calculateur).
+- **Éteinte, la VM coûte encore** son disque et son IP statique, sur le crédit. L'arrêt économise le calcul seulement. Le load balancer web, lui, est facturé tant que sa règle de transfert existe (0,025 $ par heure d'après la page de tarifs de GCP, à confirmer dans le calculateur).
 - **Arrêt automatique de 00h00** : il a été configuré par Sha et reste à vérifier le premier soir (ADR-0012). Pour une séance qui dépasse minuit (mesures, répétition de démo), suspendre le calendrier d'instance dans la console avant la séance (Compute Engine, calendriers d'instance : l'intitulé exact est à vérifier), puis le réactiver. Après un arrêt automatique, rallumer la VM à la main.
 - Une VM éteinte ne fait ni sauvegarde, ni collecte de métriques, ni déploiement : l'allumer avant toute séance de mesure ou de déploiement.
 - La VM TURN (`e2-small`) et Cloud SQL (`db-f1-micro`) consomment aussi le crédit ; leurs tarifs n'ont pas été relevés dans ce document (à lire dans la console).
@@ -340,7 +340,7 @@ Puis ouvrir `http://localhost:3000` et `http://localhost:9090`.
 | `terraform/` | Ressources GCP décrites en code (ADR-0018) : VM web et ressources reprises, Cloud SQL, VM TURN (`turn.tf`), pare-feu ; état dans un bucket Cloud Storage |
 | `loadtest/` | Scripts k6 du test de charge et du profil d'usage réaliste ([rapport](../docs/reports/charge-k6-2026-12-02.md)) |
 
-Restent à finaliser : l'activation du déploiement par la CI (ADR-0025, aujourd'hui manuel), le load balancer de la vue cible (non créé) et les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
+Restent à finaliser : l'activation du déploiement par la CI (ADR-0025, aujourd'hui manuel), la bascule vers le load balancer web (décrit dans Terraform, pas encore appliqué) et les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
 
 ## Coturn sur une VM dédiée
 
