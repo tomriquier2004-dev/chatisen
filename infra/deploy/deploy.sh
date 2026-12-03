@@ -46,6 +46,10 @@ if [[ "$PREVIOUS_TAG" != "sha-${PREVIOUS:0:12}" ]]; then
 fi
 log "actuel : ${PREVIOUS:0:12} ($PREVIOUS_TAG) -> cible : ${TARGET:0:12}"
 
+# Un commit fait sur la VM (propre pour git status) serait abandonné par le checkout : le refuser aussi.
+git_ fetch --quiet origin main || die "impossible de récupérer main."
+git_ merge-base --is-ancestor "$PREVIOUS" FETCH_HEAD   || die "drift : le commit ${PREVIOUS:0:12} de la VM n'est pas dans main (à reporter par une PR)." 3
+
 # 2. Tout récupérer avant de toucher à la production.
 git_ fetch --quiet origin "$TARGET" || die "commit introuvable sur origin."
 for f in compose.prod.yml compose.observability.yml compose.cloudsql.yml; do
