@@ -1,6 +1,6 @@
 # Design System — ChatISEN
 
-> **Version** : 1.1 (petits écrans, avatars, icônes)  
+> **Version** : 1.2 (logo, ambiance, petits écrans, avatars, icônes)  
 > **Plateforme cible** : Ordinateur (Desktop-first, écrans $\ge 1024\text{px}$) ; affichage adapté aux téléphones (§ 4.1)  
 > **Identité** : Jeune, communautaire, dynamique et sans friction.
 
@@ -81,6 +81,25 @@ Le jaune de marque, les couleurs sémantiques et `--color-border-strong` gardent
 * **Mémorisation** : un thème forcé est enregistré dans le navigateur (`localStorage`, clé `chatisen.theme`) ; revenir à `Système` efface ce choix. Sans stockage disponible (navigation privée), le choix vaut pour la session.
 * **Application** : le thème actif est posé sur `<html data-theme>` avant le premier rendu (`apps/web/src/lib/theme.ts`).
 
+### 2.6 Logo et ambiance
+
+* **Logo** (`apps/web/src/ui/Logo.tsx`, `apps/web/public/favicon.svg`) : carré doré `#F4C842` aux coins arrondis, tracé `#18181B` de `4px`. Un « C » ouvert à droite qui est aussi une bulle (queue en bas à gauche), avec une onde de voix et un point dans son ouverture : messagerie et appels en un seul signe. Couleurs lues depuis les tokens dans l'application ; codées en dur dans le favicon. Le logo est décoratif : le nom « ChatISEN » est toujours écrit à côté (`Wordmark`, « ISEN » en gras).
+* **Ambiance des écrans d'accueil** (connexion, aucune conversation ouverte) : halo doré `--color-brand-glow` en dégradé radial et trame de points `--color-pattern` (pas de `22px`). Le jaune reste un halo, jamais un aplat.
+* **Ombre douce** `--shadow-float` : réservée aux éléments qui flottent (carte de connexion, modales, zone de saisie, aperçu illustratif). Les panneaux et listes gardent la bordure `1px`.
+* **Mouvement** `--motion-fast` (`160ms`) pour les survols et le focus ; apparition des messages et de l'aperçu de connexion seulement si `prefers-reduced-motion` ne le refuse pas.
+
+| Token CSS | Clair | Sombre |
+| :--- | :--- | :--- |
+| `--color-brand-glow` | `rgba(244, 200, 66, 0.35)` | `rgba(244, 200, 66, 0.16)` |
+| `--color-pattern` | `rgba(24, 24, 27, 0.07)` | `rgba(255, 255, 255, 0.05)` |
+| `--shadow-float` | ombre légère | ombre plus dense |
+
+### 2.7 Page de connexion
+
+* **Grand écran** : présentation à gauche (logo, promesse « Discutez, appelez, avancez ensemble. », quatre fonctionnalités, aperçu illustratif de messages et d'un appel), carte du formulaire à droite.
+* **Écran moyen** (< `1024px`) : présentation au-dessus, sans l'aperçu. **Téléphone** (§ 4.1) : carte seule, avec le logo.
+* L'aperçu est décoratif (`aria-hidden`) et ne contient que des noms fictifs.
+
 ---
 
 ## 3. Typographie
@@ -136,6 +155,7 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 * **Catégorisation stricte** : Deux sections distinctes et repliables : **Privées** et **Groupes**.
 * **Avatars de groupe** : **Aucun avatar empilé.** Chaque groupe possède un avatar carré aux coins arrondis (`10px`) affichant soit une icône thématique sobre, soit les initiales du groupe sur un fond pastel cohérent.
 * **Avatars à initiales** (`apps/web/src/ui/Avatar.tsx`) : rond pour une personne, carré `10px` pour un groupe. Le fond est tiré, de façon stable à partir de l'identifiant, parmi les fonds doux de la palette sémantique (§ 2.3 : `*-bg`) et le jaune de marque ; le texte reste `--color-brand-ink` dans les deux thèmes. Même personne, même couleur partout (liste, en-tête, messages).
+* **Conversation ouverte** : fond `--color-brand-soft` et repère doré de `3px` à gauche. **Non-lus** : titre en gras et aperçu en texte principal.
 * **Ligne de conversation** : avatar, titre, heure du dernier message (`HH:MM` aujourd'hui, `Hier`, sinon `JJ/MM`), aperçu sur une ligne et badge de non-lus.
 * **Pied de sidebar** : profil (avatar, nom affiché, `@nom_utilisateur`), bouton `Se déconnecter` (icône) et choix du thème (§ 2.5).
 * **Notifications** : Uniquement représentées par un **badge numérique de messages non lus** (pilule dorée `#F4C842` ou sombre sobre avec compteur). Aucune pastille animée ni bannière intrusive.
@@ -144,11 +164,12 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 * Les messages adoptent une présentation éditoriale épurée, alignée à gauche, sans bulles colorées massives :
   * **Avatar** (`36px`) + **Nom d'affichage** + **Horodatage discret** sur la ligne d'en-tête.
   * **Corps du texte** directement sur la surface blanche (`--color-bg-surface`), limité à une largeur maximale de `72ch` pour un confort de lecture optimal.
+  * Survol d'un message : fond `--color-bg-canvas` discret.
   * Les messages de l'utilisateur courant sont distingués par un léger repère latéral doré (`2px solid #F4C842`) ou une mention `Vous` discrète, conservant une harmonie visuelle totale.
   * États de livraison discrets (ex. : *Envoi…* puis horodatage confirmé via `seq` serveur).
   * **Séparateurs de jour** : `Aujourd'hui`, `Hier`, le jour de la semaine dans les 7 derniers jours, sinon la date complète ; libellé `Caption` centré sur un filet `--color-border-subtle`.
 * **En-tête de conversation** : avatar, titre, sous-titre (`N membres` ou `Conversation privée`) et actions à droite.
-* **Zone de saisie** : s'agrandit avec le texte jusqu'à environ 6 lignes (`160px`), puis défile ; `Entrée` envoie, `Maj+Entrée` va à la ligne ; contour doré au focus.
+* **Zone de saisie** : une carte (champ et bouton `Envoyer`) au rayon `12px` avec `--shadow-float` ; elle s'agrandit avec le texte jusqu'à environ 6 lignes (`160px`), puis défile ; `Entrée` envoie, `Maj+Entrée` va à la ligne (rappel en `Caption` sous la carte, masqué sur téléphone) ; contour doré et halo au focus.
 
 ### 5.4 Interface d'Appel (Remplacement de la conversation)
 * Lorsqu'un appel audio ou vidéo est actif, **la zone de conversation est intégralement remplacée** par la scène d'appel.
