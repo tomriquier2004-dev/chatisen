@@ -2,9 +2,9 @@
 # Aucune IP ni identifiant de projet en clair (dépôt public) : l'adresse sort par `terraform output`.
 
 variable "turn_machine_type" {
-  description = "Type de machine de la VM TURN. e2-small : coturn relaie du média mais ne le transcode pas."
+  description = "Type de machine de la VM TURN. e2-medium : plus de mémoire et de CPU de base qu'e2-small (marge, non mesurée sous charge)."
   type        = string
-  default     = "e2-small"
+  default     = "e2-medium"
 }
 
 resource "google_compute_address" "turn" {
@@ -21,11 +21,14 @@ resource "google_service_account" "turn" {
 }
 
 resource "google_compute_instance" "turn" {
-  name              = "chatisen-turn"
-  zone              = var.zone
-  machine_type      = var.turn_machine_type
-  tags              = ["chatisen-turn"]
-  resource_policies = [google_compute_resource_policy.nightly_stop.self_link]
+  name         = "chatisen-turn"
+  zone         = var.zone
+  machine_type = var.turn_machine_type
+
+  # Changer de type de machine impose un arrêt : sans cette option, Terraform refuse de le faire.
+  allow_stopping_for_update = true
+  tags                      = ["chatisen-turn"]
+  resource_policies         = [google_compute_resource_policy.nightly_stop.self_link]
 
   metadata = {
     enable-oslogin = "TRUE"
