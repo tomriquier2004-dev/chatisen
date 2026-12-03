@@ -1055,7 +1055,7 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | [ADR-0012](adr/0012-deploiement-et-hebergement.md) | Déploiement : Compose vs Kubernetes ; hébergement (Google Cloud) | proposé, rédigé |
 | ADR-0013 | Observabilité : Prometheus + Loki + Grafana | proposé |
 | [ADR-0014](adr/0014-release-please.md) | Versionnement et releases avec release-please | proposé, rédigé |
-| ADR-0015 | Seuils de blocage du pipeline de sécurité | annoncé, pas dans le dépôt |
+| [ADR-0015](adr/0015-seuils-de-blocage-du-pipeline-de-securite.md) | Seuils de blocage du pipeline de sécurité et politique d'exceptions | proposé, rédigé |
 | [ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md) | Point d'entrée Caddy, un seul nom d'hôte, ports de coturn | proposé, rédigé |
 | [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) | Base de données sur Cloud SQL pour PostgreSQL (hors de la VM) | proposé, rédigé |
 | [ADR-0018](adr/0018-terraform-et-load-balancer-gcp.md) | Infrastructure as code (Terraform) et load balancer GCP | proposé, rédigé |
