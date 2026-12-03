@@ -14,7 +14,7 @@ L'accès aux tableaux de bord Grafana depuis un navigateur ou un téléphone est
 ## Décision proposée
 
 1. **Caddy reste l'unique ingress public**. Il publie uniquement Grafana sur `https://dc-ops.isen.fedyna.fr/grafana/`.
-2. **Grafana** utilise `GF_SERVER_ROOT_URL=https://dc-ops.isen.fedyna.fr/grafana/` et `GF_SERVER_SERVE_FROM_SUB_PATH=true`. L'authentification native est conservée, les inscriptions sont désactivées (`GF_USERS_ALLOW_SIGN_UP=false`) et l'accès anonyme reste désactivé (`GF_AUTH_ANONYMOUS_ENABLED=false`).
+2. **Grafana** utilise `GF_SERVER_ROOT_URL=https://dc-ops.isen.fedyna.fr/grafana/` et `GF_SERVER_SERVE_FROM_SUB_PATH=true`. L'authentification native est conservée, les inscriptions sont désactivées (`GF_USERS_ALLOW_SIGN_UP=false`) et l'accès anonyme reste désactivé (`GF_AUTH_ANONYMOUS_ENABLED=false`). La CSP native de Grafana est activée (`GF_SECURITY_CONTENT_SECURITY_POLICY=true`) et les cookies sont marqués Secure (`GF_SECURITY_COOKIE_SECURE=true`).
 3. **Prometheus n'a aucune route Caddy**. Les chemins `/prometheus` et `/prometheus/*` renvoient explicitement HTTP 404. Le service reste lié à `127.0.0.1:9090` sur l'hôte et peut être consulté depuis la VM ou par tunnel SSH. Il n'est pas nécessaire de configurer une URL externe ou un préfixe de route public.
 4. **La communication Grafana → Prometheus reste interne** : la datasource provisionnée utilise `http://prometheus:9090` sur le réseau Docker `chatisen-observability`. Elle ne passe ni par Internet ni par Caddy.
 5. Les ports hôte Grafana (3000) et Prometheus (9090) restent liés à `127.0.0.1`. Aucun port GCP supplémentaire n'est ouvert.
@@ -26,7 +26,7 @@ L'accès aux tableaux de bord Grafana depuis un navigateur ou un téléphone est
 - La surface d'exposition publique est réduite : seule l'interface Grafana est accessible depuis Internet, avec son authentification native.
 - Prometheus n'est pas protégé par Basic Auth Caddy, car il n'est plus routé publiquement. Son port hôte demeure lié à la boucle locale.
 - La datasource Grafana utilise HTTP sur le réseau Docker privé. Ce trafic ne traverse pas Internet ; le réseau Docker constitue la frontière de confiance entre les conteneurs de supervision.
-- HSTS, `nosniff`, `X-Frame-Options: DENY` et Referrer-Policy restent appliqués globalement par Caddy. La CSP stricte du client ChatISEN est exclue uniquement des routes Grafana, qui chargent leurs propres ressources.
+- HSTS, `nosniff`, `X-Frame-Options: DENY` et Referrer-Policy restent appliqués globalement par Caddy. La CSP stricte du client ChatISEN est exclue uniquement des routes Grafana ; Grafana applique sa propre CSP.
 - Toute modification des routes de supervision doit être vérifiée pour garantir qu'aucune route publique Prometheus n'est réintroduite.
 
 ## Vérifications à effectuer après application
@@ -37,3 +37,4 @@ L'accès aux tableaux de bord Grafana depuis un navigateur ou un téléphone est
 - [ ] La datasource Grafana utilise toujours `http://prometheus:9090`.
 - [ ] Les cibles Prometheus API, coturn et Prometheus sont `UP`.
 - [ ] Les ports hôte 3000 et 9090 sont liés uniquement à `127.0.0.1`.
+- [ ] La CSP native Grafana est activée et les cookies de session sont Secure.
