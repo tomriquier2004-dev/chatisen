@@ -29,7 +29,7 @@ Le détail des flux est dans [`architecture.md` § 8.3](../architecture.md#83-fl
 
 - **Un seul nom d'hôte** (`dc-ops.isen.fedyna.fr`), routé par chemin : `/api` et `/socket.io` vers l'API, le reste vers le client statique. Caddy obtient lui-même le certificat Let's Encrypt (ADR-0016).
 - **Pare-feu VPC par étiquette réseau** : `chatisen-web` (80, 443) sur la VM web ; `chatisen-turn` (3478 TCP et UDP, UDP 49152-49252) sur la VM TURN ; SSH **uniquement par IAP** (`35.235.240.0/20`). La règle qui ouvrait le port 22 à tout Internet a été supprimée le 26/11/2026.
-- **Rien d'autre n'est exposé** : PostgreSQL, Redis, l'API, Prometheus, Grafana et les métriques de coturn restent privés. Grafana s'ouvre par tunnel SSH.
+- **Seul Caddy publie les ports web 80/443.** PostgreSQL, Redis, l'API, Loki et les métriques de coturn restent privés. Grafana et Prometheus sont accessibles par les chemins HTTPS `/grafana/` et `/prometheus/` de Caddy ; Grafana utilise son authentification native et Prometheus Basic Auth. Les ports hôte 3000 et 9090 restent liés à `127.0.0.1`. La datasource Grafana appelle Prometheus en interne via `http://prometheus:9090` (ADR-0024).
 
 **Preuves** (balayages depuis l'intérieur de GCP, parce que le réseau de l'auteur répondait « refusé » même vers des adresses étrangères au projet) : seuls 80 et 443 répondent sur la VM web, seul 3478 sur la VM TURN ; l'UDP 49200 atteint la VM TURN et le 49300 non. Voir [`tests-securite-infra-2026-12-02.md`](../reports/tests-securite-infra-2026-12-02.md) et [`ssh-iap-et-rollback-2026-11-26.md`](../reports/ssh-iap-et-rollback-2026-11-26.md).
 
@@ -108,7 +108,7 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 - **Load balancer non créé** : la VM TURN a sa propre IP, ce qui correspond au repli prévu par l'ADR-0018 ; l'hypothèse « coturn derrière un load balancer » n'a pas été testée.
 - **Alertes sans destinataire** : la détection est testée, les notifications ne sont pas configurées ([chapitre 12](12-monitoring-evaluation-operationnelle.md)).
 - **Sauvegarde hors de l'hôte et exercice de restauration par une personne** (RTO humain) : non faits (issues #42 et #46).
-- **ADR 0016 à 0023** : tous « proposé », en attente de relecture.
+- **ADR 0016 à 0025** : tous « proposé », en attente de relecture.
 
 ## Preuves
 
