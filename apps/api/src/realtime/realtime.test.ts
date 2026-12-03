@@ -455,3 +455,91 @@ describe("appels 1-1 et signalisation WebRTC", () => {
     expect(await ended).toEqual({ callId: invite.data.callId, reason: "disconnected" });
   });
 });
+
+describe("typing:set → typing:update", () => {
+  it("relaie la frappe aux autres membres, sur une autre instance, et pas aux non-membres", async () => {
+    const alice = await registerUser(a.app, "alice");
+    const bob = await registerUser(a.app, "bob");
+    const outsider = await registerUser(a.app, "outsider");
+    const conv = await groupOf(alice, [bob]);
+    const aliceSocket = await open(a, alice);
+    const bobSocket = await open(b, bob);
+    const outsiderSocket = await open(a, outsider);
+
+    const received = nextEvent(bobSocket, "typing:update");
+    const silent = noEvent(outsiderSocket, "typing:update");
+    const ack = await aliceSocket.timeout(2000).emitWithAck("typing:set", { conversationId: conv.id, typing: true });
+    expect(ack).toEqual({ ok: true, data: { relayed: true } });
+    expect(await received).toEqual({ conversationId: conv.id, userId: alice.user.id, typing: true });
+    expect(await silent).toBe(true);
+  });
+
+  it("refuse un non-membre", async () => {
+    const alice = await registerUser(a.app, "alice");
+    const outsider = await registerUser(a.app, "outsider");
+    const conv = await groupOf(alice, []);
+    const outsiderSocket = await open(a, outsider);
+    const ack = await outsiderSocket.timeout(2000).emitWithAck("typing:set", { conversationId: conv.id, typing: true });
+    expect(ack).toMatchObject({ ok: false, error: { code: "CONVERSATION_FORBIDDEN" } });
+  });
+});
+
+describe("message:read → message:read-by", () => {
+  it("prévient les autres membres de la lecture, et la position est rendue par GET /conversations", async () => {
+    const alice = await registerUser(a.app, "alice");
+    const bob = await registerUser(a.app, "bob");
+    const conv = await privateOf(alice, bob);
+    const aliceSocket = await open(a, alice);
+    const bobSocket = await open(b, bob);
+    await send(aliceSocket, conv.id, "tu as vu ?");
+
+    const readBy = nextEvent(aliceSocket, "message:read-by");
+    const ack = await bobSocket.timeout(2000).emitWithAck("message:read", { conversationId: conv.id, seq: 1 });
+    expect(ack).toEqual({ ok: true, data: { lastReadSeq: 1 } });
+    expect(await readBy).toEqual({ conversationId: conv.id, userId: bob.user.id, lastReadSeq: 1 });
+
+    const res = await a.app.inject({ method: "GET", url: "/api/v1/conversations", headers: { authorization: `Bearer ${alice.accessToken}` } });
+    const view = (res.json() as ConversationView[]).find((c) => c.id === conv.id);
+    expect(view?.members.find((m) => m.user.id === bob.user.id)?.lastReadSeq).toBe(1);
+  });
+});
+
+describe("présence", () => {
+  it("annonce l'arrivée et le départ d'un contact, et répond aux requêtes limitées aux contacts", async () => {
+    const alice = await registerUser(a.app, "alice");
+    const bob = await registerUser(a.app, "bob");
+    const stranger = await registerUser(a.app, "stranger");
+    await privateOf(alice, bob);
+    const aliceSocket = await open(a, alice);
+
+    const online = nextEvent(aliceSocket, "presence:update");
+    const bobSocket = await open(b, bob);
+    expect(await online).toEqual({ userId: bob.user.id, online: true });
+
+    // Un inconnu connecté n'est jamais révélé, même s'il est demandé explicitement.
+    await open(a, stranger);
+    const query = await aliceSocket.timeout(2000).emitWithAck("presence:query", { userIds: [bob.user.id, stranger.user.id] });
+    expect(query).toEqual({ ok: true, data: { online: [bob.user.id] } });
+
+    const offline = nextEvent(aliceSocket, "presence:update");
+    bobSocket.close();
+    expect(await offline).toEqual({ userId: bob.user.id, online: false });
+  });
+
+  it("reste « en ligne » tant qu'il reste une socket ouverte", async () => {
+    const alice = await registerUser(a.app, "alice");
+    const bob = await registerUser(a.app, "bob");
+    await privateOf(alice, bob);
+    const aliceSocket = await open(a, alice);
+    const online = nextEvent(aliceSocket, "presence:update");
+    const first = await open(a, bob);
+    await online;
+    await open(b, bob);
+    // La deuxième socket ne réannonce pas « en ligne » (le calcul côté serveur est asynchrone :
+    // on l'attend avant de fermer la première, sinon le test mesurerait une course).
+    expect(await noEvent(aliceSocket, "presence:update", 400)).toBe(true);
+    const silent = noEvent(aliceSocket, "presence:update", 600);
+    first.close();
+    expect(await silent).toBe(true);
+  });
+});

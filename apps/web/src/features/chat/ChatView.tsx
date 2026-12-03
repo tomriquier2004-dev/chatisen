@@ -2,7 +2,8 @@ import { Fragment } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MessageBody, MessageHistory, type CallMedia, type ConversationView } from "@chatisen/shared";
 import { Value } from "@sinclair/typebox/value";
-import { api, realtime } from "../../app/services";
+import { api, realtime, useLive } from "../../app/services";
+import { typingLabel } from "../../lib/live";
 import { ApiError } from "../../lib/errors";
 import { addPending, firstSeqOf, keyOf, lastSeqOf, markFailed, mergeMessages, type ChatItem } from "./chatState";
 import { MessageItem } from "./MessageItem";
@@ -45,6 +46,10 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
   const loadingOlder = useRef(false);
   const stickToBottom = useRef(true);
   const conversationId = conversation.id;
+  const live = useLive();
+
+  // Fin de frappe en quittant la conversation.
+  useEffect(() => () => live.stopTyping(conversationId), [conversationId]);
 
   // Historique récent, puis abonnement au temps réel pour cette conversation.
   useEffect(() => {
@@ -147,6 +152,7 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
     const body = draft.trim();
     if (!Value.Check(MessageBody, body)) return;
     setDraft("");
+    live.stopTyping(conversationId);
     void send(crypto.randomUUID(), body);
   }
 
@@ -164,6 +170,12 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
 
   const names = new Map(conversation.members.map((m) => [m.user.id, m.user.displayName]));
   const sent = lastSeqOf(items);
+  const peer = conversation.type === "private" ? conversation.members.find((m) => m.user.id !== meId) : undefined;
+  const peerOnline = peer !== undefined && live.isOnline(peer.user.id);
+  const typing = typingLabel(live.typingIn(conversationId).map((id) => names.get(id) ?? "Quelqu'un"));
+  // « Vu » (conversation privée) : sous mon dernier message, s'il est lu par l'autre membre.
+  const lastMine = items.findLast((item) => item.status === "sent" && item.message.senderId === meId);
+  const seenSeq = lastMine?.status === "sent" && peer && peer.lastReadSeq >= lastMine.message.seq ? lastMine.message.seq : null;
 
   return (
     <section class={styles.chat} aria-labelledby="chat-title">
@@ -173,7 +185,7 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
             <BackIcon />
           </button>
         )}
-        <Avatar id={conversation.id} name={title} shape={conversation.type === "group" ? "square" : "round"} size="lg" />
+        <Avatar id={conversation.id} name={title} shape={conversation.type === "group" ? "square" : "round"} size="lg" online={peerOnline} />
         <div class={styles.heading}>
           <h2 id="chat-title" class={styles.title}>
             {title}
@@ -181,7 +193,9 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
           <span class={styles.subtitle}>
             {conversation.type === "group"
               ? `${conversation.members.length} membre${conversation.members.length > 1 ? "s" : ""}`
-              : "Conversation privée"}
+              : peerOnline
+                ? "En ligne"
+                : "Conversation privée"}
           </span>
         </div>
         {conversation.type === "private" && onStartCall && (
@@ -264,12 +278,17 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
                 authorName={names.get(author) ?? "Ancien membre"}
                 isMine={author === meId}
                 grouped={prevAuthor === author && !newDay}
+                seen={item.status === "sent" && item.message.seq === seenSeq}
                 onRetry={item.status === "failed" ? () => void send(item.clientMsgId, item.body) : undefined}
               />
             </Fragment>
           );
         })}
       </ol>
+
+      <p class={styles.typing} aria-live="polite">
+        {typing}
+      </p>
 
       {error && (
         <p class={styles.error} role="alert">
@@ -290,7 +309,12 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
             maxLength={4000}
             placeholder={`Écrire à ${title}`}
             value={draft}
-            onInput={(e) => setDraft(e.currentTarget.value)}
+            onInput={(e) => {
+              const value = e.currentTarget.value;
+              setDraft(value);
+              if (value.trim()) live.keystroke(conversationId);
+              else live.stopTyping(conversationId);
+            }}
             onKeyDown={(e) => {
               // Entrée envoie, Maj+Entrée va à la ligne.
               if (e.key === "Enter" && !e.shiftKey) {

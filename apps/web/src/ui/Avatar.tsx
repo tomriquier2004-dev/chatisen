@@ -30,14 +30,17 @@ export interface AvatarProps {
   /** Groupe : carré aux coins arrondis ; personne : rond (design system § 5.2). */
   shape?: "round" | "square";
   size?: "sm" | "md" | "lg" | "xl";
+  /** Pastille verte « en ligne ». Décorative : l'état est aussi écrit en texte à côté. */
+  online?: boolean;
 }
 
 /** Avatar décoratif à initiales : le nom est toujours écrit à côté, il est donc masqué aux lecteurs d'écran. */
-export function Avatar({ id, name, shape = "round", size = "md" }: AvatarProps) {
+export function Avatar({ id, name, shape = "round", size = "md", online = false }: AvatarProps) {
   const classes = [styles.avatar, styles[size], shape === "square" ? styles.square : "", styles[toneOf(id)]].join(" ");
   return (
     <span class={classes} aria-hidden="true">
       {initials(name)}
+      {online && <span class={styles.presence} data-testid="presence-dot" />}
     </span>
   );
 }

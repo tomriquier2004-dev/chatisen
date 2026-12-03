@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { ConversationList, ConversationView } from "@chatisen/shared";
 import { api, realtime } from "../../app/services";
 import { ApiError } from "../../lib/errors";
-import { applyMessage, markRead, reconcile, remove, sortByActivity, titleOf, upsert } from "./model";
+import { applyMessage, applyReadBy, markRead, reconcile, remove, sortByActivity, titleOf, upsert } from "./model";
 
 export interface ConversationsState {
   conversations: ConversationView[];
@@ -102,7 +102,11 @@ export function useConversations(meId: string, { autoSelect = true }: { autoSele
     socket.on("conversation:member-added", onAdded);
     socket.on("conversation:member-updated", onUpdated);
     socket.on("conversation:member-removed", onRemoved);
+    const onReadBy = (e: { conversationId: string; userId: string; lastReadSeq: number }) =>
+      setConversations((list) => applyReadBy(list, e));
+    socket.on("message:read-by", onReadBy);
     return () => {
+      socket.off("message:read-by", onReadBy);
       offMessage();
       socket.off("conversation:member-added", onAdded);
       socket.off("conversation:member-updated", onUpdated);

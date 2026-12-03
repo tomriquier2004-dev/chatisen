@@ -16,7 +16,12 @@ export const GroupTitle = Type.String({ minLength: 1, maxLength: 64 });
 export const MAX_GROUP_MEMBERS = 50;
 
 export const ConversationMember = Type.Object(
-  { user: PublicUser, role: MemberRole },
+  {
+    user: PublicUser,
+    role: MemberRole,
+    /** Dernier seq lu par ce membre : accusés « Vu » côté client (FR-06). */
+    lastReadSeq: Type.Integer({ minimum: 0 }),
+  },
   { additionalProperties: false },
 );
 export type ConversationMember = Static<typeof ConversationMember>;

@@ -19,6 +19,8 @@ const VALID: Record<string, unknown> = {
   "rtc:offer": { callId: ID, to: OTHER, sdp: "v=0" },
   "rtc:answer": { callId: ID, to: OTHER, sdp: "v=0" },
   "rtc:ice-candidate": { callId: ID, to: OTHER, candidate: { candidate: "candidate:1 1 udp 1 10.0.0.1 9 typ host", sdpMid: "0", sdpMLineIndex: 0 } },
+  "typing:set": { conversationId: ID, typing: true },
+  "presence:query": { userIds: [OTHER] },
 };
 const VALID_SERVER: Record<string, unknown> = {
   "message:new": { id: ID, conversationId: ID, senderId: OTHER, seq: 1, clientMsgId: OTHER, body: "Bonjour", createdAt: "2026-12-03T08:00:00.000Z" },
@@ -32,6 +34,9 @@ const VALID_SERVER: Record<string, unknown> = {
   "rtc:offer": { callId: ID, from: OTHER, sdp: "v=0" },
   "rtc:answer": { callId: ID, from: OTHER, sdp: "v=0" },
   "rtc:ice-candidate": { callId: ID, from: OTHER, candidate: { candidate: "candidate:1 1 udp 1 10.0.0.1 9 typ host", sdpMid: "0", sdpMLineIndex: 0 } },
+  "typing:update": { conversationId: ID, userId: OTHER, typing: false },
+  "message:read-by": { conversationId: ID, userId: OTHER, lastReadSeq: 3 },
+  "presence:update": { userId: OTHER, online: true },
 };
 
 const cases = (catalog: Record<string, { payload: TSchema }>, examples: Record<string, unknown>) =>

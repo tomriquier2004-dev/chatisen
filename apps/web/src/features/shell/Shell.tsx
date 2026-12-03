@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { calls, realtime, signOut } from "../../app/services";
+import { calls, realtime, signOut, useLive } from "../../app/services";
 import type { Session } from "../../lib/api";
 import type { ConnectionState } from "../../lib/socket";
 import { ChatView } from "../chat/ChatView";
@@ -66,6 +66,11 @@ export function Shell({ session }: { session: Session }) {
 
   useEffect(() => realtime.onState(setConnection), []);
   useUnreadSignals(state.conversations, meId, state.select);
+  const live = useLive();
+  // Présence suivie pour tous ses contacts (membres de ses conversations).
+  const contactIds = state.conversations.flatMap((c) => c.members.map((m) => m.user.id)).filter((id) => id !== meId);
+  const contactKey = [...new Set(contactIds)].sort().join();
+  useEffect(() => live.watch(contactKey ? contactKey.split(",") : []), [contactKey]);
 
   function toggleCollapsed() {
     setCollapsed((c) => {
@@ -146,46 +151,60 @@ export function Shell({ session }: { session: Session }) {
                 <p class={styles.empty}>{query.trim() ? "Aucun résultat." : "Aucune conversation."}</p>
               ) : (
                 <ul class={styles.items}>
-                  {list.map((c) => (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        class={[
-                          styles.item,
-                          c.id === state.selectedId ? styles.active : "",
-                          c.unreadCount > 0 && c.id !== state.selectedId ? styles.unread : "",
-                        ].join(" ")}
-                        aria-current={c.id === state.selectedId ? "page" : undefined}
-                        title={collapsed ? titleOf(c, meId) : undefined}
-                        onClick={() => state.select(c.id)}
-                      >
-                        <Avatar id={c.id} name={titleOf(c, meId)} shape={type === "group" ? "square" : "round"} />
-                        {collapsed && c.unreadCount > 0 && c.id !== state.selectedId && (
-                          <span class={styles.miniBadge} aria-hidden="true">
-                            {c.unreadCount > 9 ? "9+" : c.unreadCount}
-                          </span>
-                        )}
-                        <span class={styles.itemText}>
-                          <span class={styles.itemTop}>
-                            <span class={styles.itemTitle}>{titleOf(c, meId)}</span>
-                            {c.lastMessage && (
-                              <time class={styles.stamp} dateTime={c.lastMessage.createdAt}>
-                                {shortStamp(new Date(c.lastMessage.createdAt))}
-                              </time>
-                            )}
-                          </span>
-                          <span class={styles.itemBottom}>
-                            <span class={styles.preview}>{previewOf(c, meId)}</span>
-                            {c.unreadCount > 0 && c.id !== state.selectedId && (
-                              <span class={styles.badge} aria-label={`${c.unreadCount} non lus`}>
-                                {c.unreadCount}
+                  {list.map((c) => {
+                    const peerId = c.type === "private" ? c.members.find((m) => m.user.id !== meId)?.user.id : undefined;
+                    const online = peerId !== undefined && live.isOnline(peerId);
+                    const typing = live.typingIn(c.id);
+                    return (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          class={[
+                            styles.item,
+                            c.id === state.selectedId ? styles.active : "",
+                            c.unreadCount > 0 && c.id !== state.selectedId ? styles.unread : "",
+                          ].join(" ")}
+                          aria-current={c.id === state.selectedId ? "page" : undefined}
+                          title={collapsed ? titleOf(c, meId) : undefined}
+                          onClick={() => state.select(c.id)}
+                        >
+                          <Avatar id={c.id} name={titleOf(c, meId)} shape={type === "group" ? "square" : "round"} online={online} />
+                          {collapsed && c.unreadCount > 0 && c.id !== state.selectedId && (
+                            <span class={styles.miniBadge} aria-hidden="true">
+                              {c.unreadCount > 9 ? "9+" : c.unreadCount}
+                            </span>
+                          )}
+                          <span class={styles.itemText}>
+                            <span class={styles.itemTop}>
+                              <span class={styles.itemTitle}>
+                                {titleOf(c, meId)}
+                                {online && <span class={styles.visuallyHidden}>, en ligne</span>}
                               </span>
-                            )}
+                              {c.lastMessage && (
+                                <time class={styles.stamp} dateTime={c.lastMessage.createdAt}>
+                                  {shortStamp(new Date(c.lastMessage.createdAt))}
+                                </time>
+                              )}
+                            </span>
+                            <span class={styles.itemBottom}>
+                              {typing.length > 0 ? (
+                                <span class={`${styles.preview} ${styles.typing}`}>
+                                  {c.type === "private" ? "En train d'écrire…" : `${c.members.find((m) => m.user.id === typing[0])?.user.displayName ?? "Quelqu'un"} écrit…`}
+                                </span>
+                              ) : (
+                                <span class={styles.preview}>{previewOf(c, meId)}</span>
+                              )}
+                              {c.unreadCount > 0 && c.id !== state.selectedId && (
+                                <span class={styles.badge} aria-label={`${c.unreadCount} non lus`}>
+                                  {c.unreadCount}
+                                </span>
+                              )}
+                            </span>
                           </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </nav>

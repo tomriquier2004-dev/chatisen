@@ -99,8 +99,8 @@ describe("groupes", () => {
     expect(view.lastMessage).toBeNull();
     expect(view.title).toBe("Projet DevOps");
     expect(view.members).toEqual([
-      { user: { id: owner.user.id, username: owner.user.username, displayName: owner.user.displayName }, role: "owner" },
-      { user: { id: m1.user.id, username: m1.user.username, displayName: m1.user.displayName }, role: "member" },
+      { user: { id: owner.user.id, username: owner.user.username, displayName: owner.user.displayName }, role: "owner", lastReadSeq: 0 },
+      { user: { id: m1.user.id, username: m1.user.username, displayName: m1.user.displayName }, role: "member", lastReadSeq: 0 },
     ]);
     expect(recorded).toEqual([
       `added ${owner.user.id} to ${view.id} as owner`,
