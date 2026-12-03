@@ -6,6 +6,8 @@ Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (s
 
 **VM TURN (02/12/2026)** : `turn.tf` décrit la VM dédiée à coturn (`chatisen-turn`, `e2-small`, IP statique `chatisen-turn-ip`, étiquette `chatisen-turn`), ajoutée au code avant sa création. La règle `chatisen-turn` ne vise plus la VM web, et l'accès SSH par IAP couvre les deux étiquettes. `terraform output turn_external_ip` et `turn_internal_ip` donnent les adresses à reporter dans `infra/coturn/.env` (jamais dans le dépôt).
 
+**VM TURN (03/12/2026)** : passée d'`e2-small` à `e2-medium` après un blocage par manque de mémoire (#247, #251). Modification en place, avec arrêt de la VM (`allow_stopping_for_update`). La marge sous charge n'est pas mesurée.
+
 ## Règles
 
 - Aucun identifiant de projet, IP, état ni secret dans le dépôt (il est public). Ils passent par `terraform.tfvars` (ignoré par Git) ou `-backend-config`.
