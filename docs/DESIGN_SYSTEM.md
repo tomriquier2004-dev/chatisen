@@ -1,7 +1,7 @@
 # Design System — ChatISEN
 
-> **Version** : 1.0 (Initiale)  
-> **Plateforme cible** : Ordinateur (Desktop-first, écrans $\ge 1024\text{px}$)  
+> **Version** : 1.1 (petits écrans, avatars, icônes)  
+> **Plateforme cible** : Ordinateur (Desktop-first, écrans $\ge 1024\text{px}$) ; affichage adapté aux téléphones (§ 4.1)  
 > **Identité** : Jeune, communautaire, dynamique et sans friction.
 
 ---
@@ -110,6 +110,19 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
   * Badges de non-lus et statuts : `9999px` (pilule)
 * **Bordures** : `1px solid var(--color-border-subtle)` privilégiée sur les ombres portées.
 
+### 4.1 Petits écrans (téléphone)
+
+* **Seuil** : `767px` de large ou moins (`@media (max-width: 767px)`, même valeur côté script dans `Shell.tsx`).
+* **Une seule colonne** : la liste des conversations **ou** la conversation ouverte, jamais les deux. Un bouton `Retour aux conversations` (icône chevron) ramène à la liste ; il est masqué au-delà du seuil.
+* **Arrivée sur la liste** : aucune conversation n'est ouverte automatiquement au chargement (sur ordinateur, la plus récente l'est).
+* **Marges** : `16px` au lieu de `32px` ; les actions d'en-tête (`Appel vocal`, `Appel vidéo`, `Membres`) et le bouton `Envoyer` passent en icône seule, leur libellé reste lu par les lecteurs d'écran.
+* **Cibles tactiles** : `44px` minimum (éléments de liste `56px`). Les zones basses respectent `env(safe-area-inset-bottom)`.
+
+### 4.2 Icônes
+
+* SVG inline (`apps/web/src/ui/icons.tsx`), trait `2px`, couleur héritée du texte, aucune bibliothèque d'icônes.
+* Toujours décoratives (`aria-hidden`) : le bouton qui les porte garde un nom accessible.
+
 ---
 
 ## 5. Composants Clés & Règles Métiers
@@ -122,6 +135,9 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 ### 5.2 Liste des Conversations & Notifications
 * **Catégorisation stricte** : Deux sections distinctes et repliables : **Privées** et **Groupes**.
 * **Avatars de groupe** : **Aucun avatar empilé.** Chaque groupe possède un avatar carré aux coins arrondis (`10px`) affichant soit une icône thématique sobre, soit les initiales du groupe sur un fond pastel cohérent.
+* **Avatars à initiales** (`apps/web/src/ui/Avatar.tsx`) : rond pour une personne, carré `10px` pour un groupe. Le fond est tiré, de façon stable à partir de l'identifiant, parmi les fonds doux de la palette sémantique (§ 2.3 : `*-bg`) et le jaune de marque ; le texte reste `--color-brand-ink` dans les deux thèmes. Même personne, même couleur partout (liste, en-tête, messages).
+* **Ligne de conversation** : avatar, titre, heure du dernier message (`HH:MM` aujourd'hui, `Hier`, sinon `JJ/MM`), aperçu sur une ligne et badge de non-lus.
+* **Pied de sidebar** : profil (avatar, nom affiché, `@nom_utilisateur`), bouton `Se déconnecter` (icône) et choix du thème (§ 2.5).
 * **Notifications** : Uniquement représentées par un **badge numérique de messages non lus** (pilule dorée `#F4C842` ou sombre sobre avec compteur). Aucune pastille animée ni bannière intrusive.
 
 ### 5.3 Flux de Messages (Sans bulles massives)
@@ -130,6 +146,9 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
   * **Corps du texte** directement sur la surface blanche (`--color-bg-surface`), limité à une largeur maximale de `72ch` pour un confort de lecture optimal.
   * Les messages de l'utilisateur courant sont distingués par un léger repère latéral doré (`2px solid #F4C842`) ou une mention `Vous` discrète, conservant une harmonie visuelle totale.
   * États de livraison discrets (ex. : *Envoi…* puis horodatage confirmé via `seq` serveur).
+  * **Séparateurs de jour** : `Aujourd'hui`, `Hier`, le jour de la semaine dans les 7 derniers jours, sinon la date complète ; libellé `Caption` centré sur un filet `--color-border-subtle`.
+* **En-tête de conversation** : avatar, titre, sous-titre (`N membres` ou `Conversation privée`) et actions à droite.
+* **Zone de saisie** : s'agrandit avec le texte jusqu'à environ 6 lignes (`160px`), puis défile ; `Entrée` envoie, `Maj+Entrée` va à la ligne ; contour doré au focus.
 
 ### 5.4 Interface d'Appel (Remplacement de la conversation)
 * Lorsqu'un appel audio ou vidéo est actif, **la zone de conversation est intégralement remplacée** par la scène d'appel.
