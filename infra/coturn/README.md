@@ -10,6 +10,29 @@ Cette pile prépare coturn pour la vue cible où le relais TURN est isolé de la
 - Vérifier que le sous-réseau Docker `172.30.0.0/24` ne chevauche aucun réseau VPC / VPN.
 - Accord infra sur la topologie et le coût ; voir [ADR-0019](../../docs/adr/0019-coturn-vm-dediee.md).
 
+## Réglage Docker obligatoire : désactiver `docker-proxy`
+
+Par défaut, Docker lance un processus `docker-proxy` par port publié. Avec la plage relais, cela fait plus de 200 processus. À poser sur la VM TURN **avant** de démarrer la pile :
+
+```bash
+test ! -e /etc/docker/daemon.json   # sinon, ajouter la clé au fichier existant
+echo '{ "userland-proxy": false }' | sudo tee /etc/docker/daemon.json
+sudo dockerd --validate --config-file=/etc/docker/daemon.json
+sudo systemctl restart docker       # coupe TURN quelques secondes
+pgrep -c docker-proxy               # attendu : 0
+```
+
+Le trafic passe alors par les règles iptables de Docker. Ce réglage vit sur le disque de la VM : Terraform ne le pose pas, une VM recréée doit le recevoir à nouveau.
+
+**Constat du 03/12/2026** (`e2-small`, 2 Go, sans swap) : 207 processus `docker-proxy` d'environ 5,4 Mo chacun (PSS), soit près de 1,1 Go. La VM s'est ensuite figée : lecture disque continue d'environ 150 Mo/s, SSH et serveur de métadonnées en échec, redémarrage forcé nécessaire. La saturation mémoire est la cause probable ; l'heure du blocage coïncide avec la tâche `apt-daily`, sans preuve d'un lien.
+
+| Mesure sur la VM (`free -m`) | Avant | Après |
+| --- | --- | --- |
+| Processus `docker-proxy` | 207 | 0 |
+| Mémoire disponible | 342 à 526 Mo | 1517 Mo |
+
+Après le réglage : conteneur `healthy`, STUN 10/10 depuis un poste externe, relais `turnutils_uclient` 40/40 paquets sans perte (lancé depuis la VM vers son IP publique). **Limites** : mesures prises quelques minutes après un redémarrage, sans charge ni appel réel, et pas de recul sur la durée.
+
 ## Configuration et secret
 
 ```bash
