@@ -67,5 +67,21 @@ Des comptes de test `infratest_*` ont été créés en production par ces tests 
 4. ~~Réponse 413 pour les corps trop gros~~ : limite de 64 Ko sur `/api/*` dans Caddy (issue #205).
 
 > **Vérification des points 3 et 4** (2026-12-02, en local, hors production) : Caddy 2.11.9 en conteneur avec le build du client et une fausse API. Les en-têtes sont renvoyés ; un corps de 1 Ko passe (200), un corps de 2 Mo reçoit 413 (en `Content-Length` comme en chunked) ; le client se charge, change de thème et affiche les règles du mot de passe sans violation CSP, alors qu'un script en ligne, un style en ligne et un appel vers un autre domaine sont bloqués. **Limites** : testé en HTTP (HSTS ignoré par le navigateur dans ce cas), avec une fausse API (ni WebSocket réel, ni appel audio/vidéo, ni connexion Microsoft exercés) ; à reconstater en production après déploiement.
+
+> **Constat en production** (2026-12-03, après déploiement de `12693e6` puis `82cc5cd` par le workflow `Deploy`) :
+>
+> | Contrôle | Méthode | Résultat |
+> | --- | --- | --- |
+> | CSP, HSTS (`max-age=15552000`), `X-Frame-Options: DENY` | `curl -I` | présents (déjà appliqués à la main avant le premier déploiement) |
+> | `/prometheus/` | `curl` | 404 |
+> | Corps de plus de 64 Ko sur la connexion | `curl`, 70 000 caractères | 413 |
+> | `/api/v1/health/ready` | `curl` | 200, PostgreSQL et Redis `up` |
+> | Page de connexion sous CSP | navigateur, console | aucune violation (deux 401 attendus sans session), premier déploiement seulement |
+> | Connexion par mot de passe et par compte Microsoft, messages | manuel, par une personne de l'équipe | fonctionnent |
+> | Appels audio et vidéo dans les deux sens, coupure du micro et de la caméra | manuel | fonctionnent |
+> | Tableaux de bord Grafana | manuel | affichent des données |
+> | Saisie en cours, présence, « Vu » (après `82cc5cd`) | manuel, à deux | fonctionnent |
+>
+> **Limites** : navigateurs, réseaux et type de candidat ICE des appels non relevés (le passage par le relais TURN n'est donc pas démontré) ; tests manuels non répétés ; les parcours connectés n'ont pas été contrôlés à la console pour des violations CSP. Un compte Microsoft de l'école est refusé tant que l'administration n'a pas autorisé l'application. Le partage d'écran (FR-15) n'est pas développé.
 5. Mettre à jour `engine.io-client` quand une version corrigée existe (`ws`).
 6. ~~Supprimer les comptes `infratest_*`~~ : fait.
