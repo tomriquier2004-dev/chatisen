@@ -11,7 +11,7 @@
 | **Core uniquement**, « on verra par la suite » pour les extensions | Conférences, partage de fichiers/d'écran, k3s, contrôle d'accès avancé : **suspendus** |
 | **Les 6 axes d'investigation sont obligatoires**, « tout au long du développement » | On mesure dès que quelque chose tourne, pas à la fin |
 | **Notes individuelles et collective** | Chacun a des contributions visibles et nominatives (issues, PR, axes) |
-| **Auto-hébergement** | Un hôte à nous avec IP publique et ports UDP ouverts pour coturn (voir risque R10) |
+| ~~Auto-hébergement~~ **Google Cloud** (mis à jour le 3 décembre) | La contrainte initiale (hôte à nous, puis free tier Oracle cité par l'encadrant) est remplacée par GCP sur crédit d'essai : inscription Oracle bloquée ([ADR-0012](adr/0012-deploiement-et-hebergement.md)) |
 | Grille, démo et réseau de la salle : non définis | À redemander (voir « Questions ouvertes ») |
 
 ## Périmètre figé
@@ -66,7 +66,7 @@ Chaque membre porte au moins un axe, ce qui rend les contributions individuelles
 
 ## Questions ouvertes
 
-1. **Auto-hébergement** : machine d'un membre, ou serveur loué ? TURN exige une IP publique et des ports UDP joignables (issue #10).
+1. ~~Auto-hébergement ou serveur loué ?~~ Tranché : Google Cloud ([ADR-0012](adr/0012-deploiement-et-hebergement.md), issue #10). L'encadrant est informé du changement.
 2. Grille de notation et poids des 10 livrables.
 3. Durée de la démo, présence d'internet et filtrage UDP dans la salle, heure de la soutenance.
 4. Les 6 axes sont-ils attendus avec la même profondeur ?
