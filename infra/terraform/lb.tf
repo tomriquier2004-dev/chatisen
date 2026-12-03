@@ -8,9 +8,9 @@
 variable "web_load_balancer" {
   description = "true : l'IP chatisen-ip est portée par le load balancer et la VM web n'a plus d'IP publique. false : retour à l'IP sur la VM (retour arrière, ou économie hors séance : la règle de transfert est facturée à l'heure)."
   type        = bool
-  # false jusqu'à la bascule : un `apply` complet (par exemple celui de deploy.tf) ne doit pas couper le HTTPS par
-  # surprise. Passé à true dans la PR, une fois la bascule faite (le code décrit alors l'état réel).
-  default = false
+  # true depuis la bascule du 2026-12-03 : le code décrit l'état réel. Pour revenir à l'IP sur la VM, suivre
+  # le retour arrière de README.md puis repasser ce défaut à false par PR.
+  default = true
 }
 
 # Sonde TCP sur le port de Caddy. Limite : elle vérifie que Caddy accepte la connexion, pas que l'API répond
