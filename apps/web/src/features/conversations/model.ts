@@ -32,7 +32,9 @@ export function applyMessage(
     ...conv,
     lastMessage: message,
     lastSeq: Math.max(conv.lastSeq, message.seq),
-    lastReadSeq: read ? Math.max(conv.lastReadSeq, message.seq) : conv.lastReadSeq,
+    // lastReadSeq n'avance qu'avec l'accusé envoyé au serveur (markRead) : l'avancer ici
+    // empêchait la vue ouverte de l'envoyer, et le serveur gardait des non-lus déjà vus.
+    lastReadSeq: conv.lastReadSeq,
     unreadCount: read ? 0 : conv.unreadCount + 1,
   });
 }
@@ -41,6 +43,20 @@ export function markRead(list: ConversationView[], conversationId: string, lastR
   return list.map((c) =>
     c.id === conversationId
       ? { ...c, lastReadSeq: Math.max(c.lastReadSeq, lastReadSeq), unreadCount: Math.max(0, c.lastSeq - Math.max(c.lastReadSeq, lastReadSeq)) }
+      : c,
+  );
+}
+
+/** Accusé « Vu » reçu : un membre a lu jusqu'à `lastReadSeq` (jamais de retour en arrière). */
+export function applyReadBy(list: ConversationView[], e: { conversationId: string; userId: string; lastReadSeq: number }): ConversationView[] {
+  return list.map((c) =>
+    c.id === e.conversationId
+      ? {
+          ...c,
+          members: c.members.map((m) =>
+            m.user.id === e.userId ? { ...m, lastReadSeq: Math.max(m.lastReadSeq, e.lastReadSeq) } : m,
+          ),
+        }
       : c,
   );
 }
