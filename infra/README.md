@@ -298,7 +298,7 @@ sudo docker compose $C up -d && sudo docker compose $C ps
 
 ## Accéder aux interfaces de supervision
 
-Les interfaces sont publiées par Caddy sur le nom d'hôte existant, sans nouveau sous-domaine ni ouverture de port GCP :
+Grafana est publiée par Caddy sur le nom d'hôte existant, sans nouveau sous-domaine ni ouverture de port GCP :
 
 - Grafana : https://dc-ops.isen.fedyna.fr/grafana/ — authentification native Grafana ; les inscriptions sont désactivées.
 - Prometheus : aucune URL publique. Accès depuis la VM via `http://127.0.0.1:9090` ou par tunnel SSH.
