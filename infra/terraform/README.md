@@ -88,7 +88,7 @@ Load balancer réseau passthrough externe régional devant la VM web ([ADR-0018]
   - Cloud NAT : passerelle 0,0014 $ par heure et par VM qui l'utilise (la seule VM web), IP de la passerelle 0,005 $ par heure, et 0,045 $ par Gio traité dans les deux sens (images Docker surtout) ;
   - ordre de grandeur pour 8 jours (192 h) : 4,80 $ (règle) + 0,27 $ (passerelle) + 0,96 $ (IP du NAT), soit environ 6 $ hors volume ; un tirage complet des images (de l'ordre du Gio) ajoute moins de 0,10 $. À relever dans le rapport de facturation.
   - Pour arrêter la règle hors séance : même procédure que le retour arrière.
-- **Valeur par défaut `web_load_balancer = false`** tant que la bascule n'est pas faite : un `apply` complet, par exemple celui de `deploy.tf`, ne bascule rien. La bascule passe `-var="web_load_balancer=true"` ; la PR passe ensuite le défaut à `true` avant d'être fusionnée. Après la fusion, appliquer `deploy.tf` ou toute autre ressource avec des `-target` reste prudent.
+- **Valeur par défaut `web_load_balancer = true`** depuis la bascule du 2026-12-03 (coupure mesurée : environ 38 s). Avant, elle valait `false` pour qu'un `apply` complet, par exemple celui de `deploy.tf`, ne bascule rien. Appliquer `deploy.tf` ou toute autre ressource avec des `-target` reste prudent.
 - **Calendrier** : jamais pendant une répétition (9 et 10 décembre) ni la veille de la soutenance (10 décembre).
 - **Limite de la sonde** : TCP 443, elle vérifie que Caddy accepte la connexion, pas que l'API répond (alerte Prometheus `ApiUnavailable`).
 

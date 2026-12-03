@@ -340,7 +340,7 @@ Puis ouvrir `http://localhost:3000` et `http://localhost:9090`.
 | `terraform/` | Ressources GCP décrites en code (ADR-0018) : VM web et ressources reprises, Cloud SQL, VM TURN (`turn.tf`), pare-feu ; état dans un bucket Cloud Storage |
 | `loadtest/` | Scripts k6 du test de charge et du profil d'usage réaliste ([rapport](../docs/reports/charge-k6-2026-12-02.md)) |
 
-Restent à finaliser : l'activation du déploiement par la CI (ADR-0025, aujourd'hui manuel), la bascule vers le load balancer web (décrit dans Terraform, pas encore appliqué) et les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
+Restent à finaliser : l'activation du déploiement par la CI (ADR-0025, aujourd'hui manuel) et les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
 
 ## Coturn sur une VM dédiée
 

@@ -105,7 +105,7 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 
 - **Déploiement manuel** : pas de déploiement automatique ; un humain peut se tromper de tag ou oublier un fichier Compose.
 - **Pas de préproduction** : un changement de configuration (par exemple la CSP du point d'entrée) n'est testé qu'en local avant la production.
-- **Load balancer non créé** : la VM TURN a sa propre IP, ce qui correspond au repli prévu par l'ADR-0018 ; l'hypothèse « coturn derrière un load balancer » n'a pas été testée.
+- **Load balancer web en service depuis le 2026-12-03** ([ADR-0018](../adr/0018-terraform-et-load-balancer-gcp.md), `infra/terraform/lb.tf`) : l'IP publique est portée par un load balancer réseau passthrough, la VM web sort par Cloud NAT. Bascule mesurée à environ 38 s de coupure HTTPS (8 requêtes sur 78 en échec, une par seconde). Limites : une seule VM derrière le load balancer (pas de redondance), sonde TCP qui ne teste pas l'API ; TURN reste hors du load balancer, sur sa propre IP.
 - **Alertes sans destinataire** : la détection est testée, les notifications ne sont pas configurées ([chapitre 12](12-monitoring-evaluation-operationnelle.md)).
 - **Sauvegarde hors de l'hôte et exercice de restauration par une personne** (RTO humain) : non faits (issues #42 et #46).
 - **ADR 0016 à 0025** : tous « proposé », en attente de relecture.

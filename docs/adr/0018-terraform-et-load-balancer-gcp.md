@@ -52,7 +52,7 @@ Le load balancer est décrit dans [`infra/terraform/lb.tf`](../../infra/terrafor
 - La VM web n'a plus d'IP publique ; elle sort par **Cloud NAT** (`chatisen-router`, `chatisen-nat`) pour GHCR, Let's Encrypt, Microsoft Entra ID et les API Google.
 - **coturn reste hors du load balancer**, sur sa propre IP (option D) : les paquets qu'il relaie vers les pairs, émis à son initiative, ne porteraient pas l'adresse du load balancer. Le premier point de la liste ci-dessous est donc abandonné.
 - La variable `web_load_balancer` (faux par défaut jusqu'à la bascule, pour qu'un `apply` complet ne coupe pas le HTTPS par surprise) rend le load balancer réversible : à `false`, la règle de transfert est supprimée et l'IP revient sur la VM, **sans changer d'adresse**. La crainte « chaque création déplace l'IP statique » ne s'applique pas : l'IP est une ressource réservée, distincte de la règle.
-- **État** : code validé (`terraform validate`), **pas encore appliqué**. La bascule, sa durée et le coût réel seront relevés ici et dans le chapitre 9 du rapport.
+- **État** : **appliqué le 2026-12-03**, bascule de 13:32:24 à 13:33:00 (heure de Paris). Coupure HTTPS mesurée : **environ 38 s** (une requête par seconde sur `/api/v1/health/ready` depuis un poste : dernière réponse 200 à 13:32:31, 8 requêtes sur 78 en échec, retour à 200 à 13:33:09). Backend `HEALTHY` à 13:33:25. Limites : mesure depuis un seul poste, à la seconde près.
 
 ## Conséquences
 
@@ -71,8 +71,8 @@ Le load balancer est décrit dans [`infra/terraform/lb.tf`](../../infra/terrafor
 - [x] ~~Un appel relayé par TURN passe, coturn étant derrière le load balancer.~~ Abandonné le 2026-12-03 : TURN garde sa propre IP (option D), seul le web passe par le load balancer.
 - [x] Emplacement de l'état Terraform décidé et documenté : bucket Cloud Storage versionné, nom passé à `terraform init` ([`infra/terraform/README.md`](../../infra/terraform/README.md)).
 - [x] Ressources existantes importées, `terraform plan` sans changement : « 5 to import, 0 to add, 0 to change, 0 to destroy » le 26/11/2026 (#160).
-- [ ] Bascule de l'IP testée, durée de l'interruption mesurée (procédure : [`infra/terraform/README.md`](../../infra/terraform/README.md#load-balancer-lbtf)).
-- [ ] Sorties de la VM web par Cloud NAT vérifiées (tirage d'image, connexion Microsoft, renouvellement Let's Encrypt).
+- [x] Bascule de l'IP testée, durée de l'interruption mesurée : environ 38 s le 2026-12-03 (procédure : [`infra/terraform/README.md`](../../infra/terraform/README.md#load-balancer-lbtf)).
+- [ ] Sorties de la VM web par Cloud NAT vérifiées (tirage d'image, connexion Microsoft, renouvellement Let's Encrypt). Le 2026-12-03 : sortie vers ghcr.io vérifiée depuis la VM ; restent la connexion Microsoft et le renouvellement Let's Encrypt.
 - [ ] Coût du load balancer relevé dans le rapport de facturation et joint au chapitre 12.
-- [ ] Règle d'extinction de `infra/README.md` corrigée au moment où le load balancer est créé.
+- [x] Règle d'extinction de `infra/README.md` corrigée au moment où le load balancer est créé.
 - [ ] Avis du prof et de Tom sur la VM TURN séparée.
