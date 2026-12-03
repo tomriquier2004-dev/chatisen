@@ -108,7 +108,7 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 - **Load balancer non créé** : la VM TURN a sa propre IP, ce qui correspond au repli prévu par l'ADR-0018 ; l'hypothèse « coturn derrière un load balancer » n'a pas été testée.
 - **Alertes sans destinataire** : la détection est testée, les notifications ne sont pas configurées ([chapitre 12](12-monitoring-evaluation-operationnelle.md)).
 - **Sauvegarde hors de l'hôte et exercice de restauration par une personne** (RTO humain) : non faits (issues #42 et #46).
-- **ADR 0016 à 0024** : tous « proposé », en attente de relecture.
+- **ADR 0016 à 0025** : tous « proposé », en attente de relecture.
 
 ## Preuves
 

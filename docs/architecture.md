@@ -14,7 +14,7 @@
 | Diagramme de classes du domaine | [§ 4.1](#41-diagramme-de-classes-du-domaine) | rédigé à partir du code |
 | Schéma d'architecture générale | [§ 1](#1-vue-densemble) et [§ 2](#2-composants) | rédigé |
 | Découpage en micro-services ou monolithe modulaire, défini et justifié | [§ 13.1](#131-décision-et-justification), [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | rédigé, ADR « proposé », à relire par le back |
-| Pour chaque module : interfaces d'exploitation (OpenAPI 3.0) | [§ 13.4](#134-interfaces-openapi-30-par-module), [`docs/api/openapi/`](api/openapi/) | une spécification par module et une complète, **générées du code** et validées ; événements Socket.IO en [§ 5.2](#52-événements-socketio) |
+| Pour chaque module : interfaces d'exploitation (OpenAPI 3.0) | [§ 13.4](#134-interfaces-openapi-30-par-module), [`docs/api/openapi/`](api/openapi/) | une spécification par module et une complète, **générées du code** et validées ; événements Socket.IO en AsyncAPI 3.0 ([`docs/api/asyncapi/`](api/asyncapi/), [§ 5.2](#52-événements-socketio)) ; la CI échoue si l'une d'elles n'est plus à jour |
 | Pour chaque module : décomposition hexagonale | [§ 13.3](#133-décomposition-hexagonale-par-module) | état actuel et cible, un diagramme par module |
 | Pour chaque module : interfaces avec les autres modules | [§ 13.2](#132-interfaces-entre-modules) | rédigé, avec les écarts constatés |
 | Diagramme de déploiement | [§ 8.3](#83-flux-réseau-frontières-de-confiance-vues-j1-et-cible) | rédigé (vues J1 et cible) |
@@ -470,24 +470,30 @@ Correspondance entre statut HTTP et code (`apps/api/src/app.ts`, issue #60) : le
 
 ### 5.2 Événements Socket.IO
 
-Convention : `domaine:action`. Les événements client → serveur utilisent l'**ack** Socket.IO pour renvoyer un résultat ou une erreur.
+Convention : `domaine:action`. Les événements client → serveur utilisent l'**ack** Socket.IO pour renvoyer `{ ok: true, data }` ou `{ ok: false, error }` (même format d'erreur que le REST, FR-18).
 
-| Sens | Événement | Payload (résumé) | Rôle |
+Le contrat est le **catalogue** `CLIENT_EVENTS` / `SERVER_EVENTS` de [`packages/shared/src/realtime.ts`](../packages/shared/src/realtime.ts) : un schéma TypeBox pour chaque payload et chaque ack, vérifié **à la compilation** contre `ClientToServerEvents` et `ServerToClientEvents`, les interfaces qui typent le serveur Socket.IO et le client. Un événement ajouté sans entrée au catalogue, ou un schéma qui ne correspond plus à la signature, fait échouer `pnpm typecheck`. La spécification **AsyncAPI 3.0** [`docs/api/asyncapi/asyncapi.json`](api/asyncapi/asyncapi.json) en est générée (`pnpm --filter @chatisen/api asyncapi`), et la CI échoue si elle n'est pas à jour (§ 13.4). Le tableau ci-dessous en est le résumé.
+
+| Sens | Événement | Payload (résumé) → ack | Rôle |
 | --- | --- | --- | --- |
-| C → S | `message:send` | `{ conversationId, clientMsgId, body }` → ack `{ id, seq, createdAt }` | Envoi (FR-05) |
+| C → S | `message:send` | `{ conversationId, clientMsgId, body }` → `Message` | Envoi, idempotent par `clientMsgId` (FR-05, FR-07) |
 | S → C | `message:new` | `Message` | Diffusion aux membres (FR-05) |
-| C → S | `conversation:sync` | `{ conversationId, afterSeq }` → ack `Message[]` | Rattrapage après coupure (FR-17) |
-| C → S | `message:read` | `{ conversationId, seq }` | Accusé de lecture |
+| C → S | `conversation:sync` | `{ conversationId, afterSeq }` → `Message[]` (200 au plus) | Rattrapage après coupure (FR-17) |
+| C → S | `message:read` | `{ conversationId, seq }` → `{ lastReadSeq }` | Accusé de lecture |
 | S → C | `conversation:member-added` | `{ conversationId, userId, role, by }` | Un membre a été ajouté ; reçu aussi par le membre ajouté (FR-16, § 5.3) |
 | S → C | `conversation:member-removed` | `{ conversationId, userId, by, reason }` | Un membre a été retiré ou a quitté ; reçu aussi par le membre retiré (FR-03, FR-16, § 5.3) |
-| S → C | `presence:update` | `{ userId, status }` | Présence |
-| C ↔ S | `typing:start` / `typing:stop` | `{ conversationId }` | Indicateur de saisie |
-| C → S | `call:invite` | `{ conversationId, media }` → ack `{ callId }` | Démarrer un appel (FR-09, FR-10) |
-| S → C | `call:incoming` | `{ callId, from, media }` | Sonnerie |
-| C → S | `call:accept` / `call:reject` / `call:hangup` | `{ callId }` | Cycle de vie de l'appel |
-| C ↔ S | `rtc:offer` / `rtc:answer` | `{ callId, to, sdp }` | Signalisation SDP |
-| C ↔ S | `rtc:ice-candidate` | `{ callId, to, candidate }` | Candidats ICE |
+| S → C | `conversation:member-updated` | `{ conversationId, userId, role, by }` | Le rôle d'un membre a changé (FR-16) |
+| C → S | `call:invite` | `{ conversationId, media }` → `{ callId }` | Démarrer un appel (FR-09, FR-10) |
+| S → C | `call:incoming` | `{ callId, conversationId, from, media }` | Sonnerie |
+| C → S | `call:accept` / `call:reject` | `{ callId }` → `{ callId }` | Réponse à l'appel |
+| S → C | `call:accepted` | `{ callId, userId }` | L'appelé a accepté |
+| C → S | `call:hangup` | `{ callId, reason?, negotiationFailed? }` → `{ callId }` | Raccrocher, ou signaler l'échec de la négociation |
+| C ↔ S | `call:media-state` | `{ callId, to, cameraEnabled }` → `{ relayed }` ; reçu `{ callId, from, cameraEnabled }` | État de la caméra relayé au pair |
+| C ↔ S | `rtc:offer` / `rtc:answer` | `{ callId, to, sdp }` → `{ relayed }` ; reçu `{ callId, from, sdp }` | Signalisation SDP |
+| C ↔ S | `rtc:ice-candidate` | `{ callId, to, candidate }` → `{ relayed }` ; reçu `{ callId, from, candidate }` | Candidats ICE |
 | S → C | `call:ended` | `{ callId, reason }` | Fin d'appel |
+
+**Non implémentés** (décrits dans une version antérieure de ce tableau, absents du code et du catalogue) : `presence:update` `{ userId, status }` (présence) et `typing:start` / `typing:stop` `{ conversationId }` (indicateur de saisie). Les ajouter demande de les déclarer dans `ClientToServerEvents` / `ServerToClientEvents` et dans le catalogue, ce que la compilation impose.
 
 Rooms Socket.IO : `user:<userId>` (toutes les connexions d'un utilisateur, pour les notifications et la sonnerie) et `conv:<conversationId>` (diffusion des messages). Le serveur fait rejoindre les rooms `conv:*` **lui-même**, d'après la base, au handshake : le client ne choisit jamais les rooms qu'il écoute (FR-03). Quand l'appartenance change pendant qu'un membre est connecté, le serveur met ses rooms à jour en direct (§ 5.3).
 
@@ -756,7 +762,7 @@ flowchart LR
     U -- "F22 HTTPS /prometheus + Basic Auth" --> CAD
     CI -- "F19 push" --> REG
     VM -- "F20 pull" --> REG
-    CI -. "F09 à trancher" .-> SSHD
+    CI -. "F09 via IAP (ADR-0025)" .-> SSHD
     API -. "F17 secret HMAC partagé, aucun flux" .- COT
 ```
 
@@ -804,7 +810,7 @@ flowchart LR
     U -- "F04 TURN 3478, F05 relais UDP" --> IP
     ACME -- "F03 HTTP-01 80" --> IP
     ADM -- "F08 SSH via IAP" --> IAP
-    CI -. "F09 à trancher" .-> IAP
+    CI -. "F09 via IAP (ADR-0025)" .-> IAP
     IAP --> SSHD
     IP --> LB
     LB --> FW
@@ -878,7 +884,7 @@ Ces flux servent tels quels à l'atelier STRIDE (#27).
 | F06 | J1 | Internet | IP | 5349/tcp | TURN sur TLS | — | à fermer (ouvert sans service) | `Test-NetConnection <IP> -Port 5349` : aujourd'hui refus (ouvert sans service) ; après fermeture par le pare-feu : délai dépassé | ADR-0016 § 5 |
 | F07 | J1 | Admin | VM | 22/tcp | SSH (OS Login) | SSH | **faiblesse** : `default-allow-ssh` ouvert à `0.0.0.0/0` | `gcloud compute firewall-rules list` | `infra/README.md` |
 | F08 | cible (possible dès J1) | Admin | IAP `35.235.240.0/20` → VM | 22/tcp | SSH via tunnel IAP | SSH dans HTTPS | proposé (remplace F07) | `gcloud compute ssh chatisen-prod --tunnel-through-iap` | `infra/README.md` |
-| F09 | à trancher | GitHub Actions | VM | 22/tcp via IAP, ou aucun (pull depuis la VM) | SSH ou HTTPS sortant | SSH / TLS | à trancher | job de déploiement vert | ADR-0012 § 6, #12 |
+| F09 | cible | GitHub Actions (identité `chatisen-deployer`, OIDC) | IAP → VM | 22/tcp via IAP | SSH dans HTTPS | SSH / TLS | code écrit, non activé | job de déploiement vert (pas encore exécuté) | ADR-0025, #12 |
 | F10 | cible | Sondes de santé GCP `35.191.0.0/16`, `209.85.152.0/22`, `209.85.204.0/22` | VM web, VM TURN | port de santé à choisir | TCP ou HTTP | aucun | proposé, plages à vérifier | backends « HEALTHY » (`gcloud compute backend-services get-health`) | — |
 
 #### Flux internes, déploiement et sortants
@@ -1058,6 +1064,7 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | [ADR-0022](adr/0022-registre-ghcr-et-deploiement-manuel-j1.md) | Registre GHCR, images taguées par SHA, scan Trivy et déploiement manuel en J1 | proposé, rédigé |
 | [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | Monolithe modulaire, puis architecture hexagonale par module | proposé, rédigé |
 | [ADR-0024](adr/0024-acces-public-grafana-prometheus.md) | Accès public aux interfaces Grafana et Prometheus via Caddy | proposé, à valider |
+| [ADR-0025](adr/0025-deploiement-lance-par-la-ci.md) | Déploiement lancé par la CI avec approbation (OIDC, IAP) | proposé, rédigé |
 
 ---
 
@@ -1111,7 +1118,7 @@ Colonne « État » : **port** = interface TypeScript explicite dans le code ; *
 
 **Ports cibles** (à créer après le cours, un par frontière) : `ConversationAccess` (appartenance et type de conversation, fourni par `conversations` à `messages` et `calls`), `UserDirectory` (profils et recherche, fourni par `users`), `MessagePublisher` (diffusion temps réel d'un message), un dépôt par module (`UserRepository`, `ConversationRepository`, `MessageRepository`, `CallRepository`) et `Clock`. Ces ports remplaceraient les écarts et les fonctions utilisées directement ci-dessus.
 
-Contrats d'événements, communs aux modules : [§ 5.2](#52-événements-socketio). Deux écarts entre ce tableau et le code : `call:media-state` (état micro et caméra relayé entre pairs) existe dans `realtime/calls.ts` et n'est pas dans la § 5.2 ; à l'inverse, `presence:update` et `typing:start` / `typing:stop` y sont décrits mais **ne sont pas implémentés** (aucun gestionnaire dans `apps/api/src`).
+Contrats d'événements, communs aux modules : [§ 5.2](#52-événements-socketio), alignée sur le code depuis l'issue des contrats d'API (catalogue vérifié à la compilation, AsyncAPI générée). `presence:update` et `typing:start` / `typing:stop` ne sont **pas implémentés**.
 
 ### 13.3 Décomposition hexagonale par module
 
@@ -1302,6 +1309,8 @@ pnpm --filter @chatisen/api openapi
 
 - **Comment** : le script `apps/api/src/openapi/generate.ts` démarre l'application sans base de données, relève chaque route par le hook `onRoute` de Fastify, convertit les schémas TypeBox (déjà du JSON Schema) en OpenAPI 3.0 et écrit un fichier par module. Aucune dépendance n'est ajoutée.
 - **Ce qu'elles décrivent** : chemins, méthodes, paramètres, corps de requête, réponses, schémas, authentification par jeton (`bearerAuth`), exigences (`x-requirements`) et le format d'erreur unique (`4XX`/`5XX`).
-- **Vérifié** : les huit fichiers passent la validation de `swagger-parser` (OpenAPI 3.0.3). La conformité de l'API à sa spécification n'est pas encore testée en CI.
-- **Hors périmètre** : les événements Socket.IO (décrits en [§ 5.2](#52-événements-socketio)), `/metrics` (réseau interne) et les redirections de la connexion Microsoft, dont le détail des réponses n'est pas typé par un schéma.
+- **Vérifié** : les huit fichiers passent la validation de `swagger-parser` (OpenAPI 3.0.3).
+- **À jour, contrôlé en CI** : l'étape « Contrats d'API à jour » du workflow `CI` régénère les spécifications OpenAPI et AsyncAPI et échoue si `docs/api/` diffère du résultat. Une route ou un schéma modifié sans régénérer la spécification bloque donc la PR. Ce contrôle prouve que la spécification décrit les schémas déclarés ; il ne prouve pas que chaque réponse réelle les respecte (Fastify sérialise les réponses avec leur schéma, ce qui retire les champs non déclarés, mais ne rejette pas une valeur d'un mauvais type), ce qui reste à tester.
+- **Événements Socket.IO** : spécification AsyncAPI 3.0 générée à part (`pnpm --filter @chatisen/api asyncapi`, script `apps/api/src/openapi/asyncapi.ts`), voir [§ 5.2](#52-événements-socketio). Toutes ses références internes se résolvent ; elle n'a **pas** été validée par le parseur officiel `@asyncapi/parser` (à faire, sans l'ajouter aux dépendances sans accord).
+- **Hors périmètre** : `/metrics` (réseau interne) et les redirections de la connexion Microsoft, dont le détail des réponses n'est pas typé par un schéma.
 - **Limites** : les réponses `204`, `302` et `303` sont déclarées à la main dans le script ; une route ajoutée sans entrée dans la table `DOC` du script fait échouer la génération, ce qui oblige à la documenter.

@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "openapi": "tsx src/openapi/generate.ts",
+    "asyncapi": "tsx src/openapi/asyncapi.ts",
     "test": "vitest run"
   },
   "dependencies": {
