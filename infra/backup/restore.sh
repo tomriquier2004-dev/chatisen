@@ -12,6 +12,9 @@ if [[ $# -ne 2 ]]; then
 fi
 file="$1"
 identity="$2"
+# Échouer tout de suite et clairement : sans ces contrôles, age puis pg_restore affichent des erreurs trompeuses.
+[[ -f "$file" ]] || { echo "Fichier introuvable : $file" >&2; exit 2; }
+[[ -f "$identity" ]] || { echo "Fichier d'identité age introuvable : $identity" >&2; exit 2; }
 
 if [[ -n "${PGPASSWORD_FILE:-}" ]]; then
   PGPASSWORD="$(<"$PGPASSWORD_FILE")"

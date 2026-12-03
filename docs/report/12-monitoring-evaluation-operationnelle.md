@@ -65,6 +65,15 @@ docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q postg
 9. **Rouvrir** : `docker compose start api`. Les clients se reconnectent et rattrapent par `seq` (§ 6.3) ; les messages postérieurs à la sauvegarde sont perdus (RPO). Les messages restés en file d'attente locale côté client sont renvoyés avec leur `clientMsgId`.
 10. **Post-mortem** : heure de l'incident, sauvegarde utilisée, données perdues, RTO réel, cause.
 
+### Restaurer sur un poste (exercice, sans toucher la production)
+
+1. Sur la VM, sortir la sauvegarde et son `.sha256` du volume : `sudo docker cp chatisen-postgres-backup-1:/backups/<fichier> /tmp/rt/`, puis les rendre lisibles (`sudo chmod 644 /tmp/rt/*`).
+2. Les copier sur le poste avec `gcloud compute scp --tunnel-through-iap`. À la première connexion depuis un poste, valider la clé d'hôte (`y`).
+3. Démarrer une base `postgres:16-bookworm` jetable et y lancer `restore.sh` depuis l'image `postgres-backup`, avec la clé privée montée en lecture seule.
+4. Comparer les compteurs, puis **supprimer** la base et les copies de la sauvegarde (poste et VM) : elle contient des données d'utilisateurs.
+
+Durée mesurée et limites : [exercice du 2026-12-03](../reports/exercice-restauration-2026-12-03.md).
+
 ### Tester la restauration sans toucher la production
 
 ```bash
