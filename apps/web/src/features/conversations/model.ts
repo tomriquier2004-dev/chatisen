@@ -105,3 +105,10 @@ export function reconcile(
   const list = server.map((c) => (c.id === openId ? { ...c, unreadCount: 0 } : c));
   return { list: sortByActivity(list), lostSelected: lost };
 }
+
+/** Recherche dans la liste : sans tenir compte des majuscules ni des accents. */
+export function matchesQuery(title: string, query: string): boolean {
+  const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+  const q = fold(query);
+  return q === "" || fold(title).includes(q);
+}

@@ -52,3 +52,16 @@ describe("MessageItem", () => {
     expect(initials("  ")).toBe("?");
   });
 });
+
+describe("MessageItem, liens", () => {
+  it("rend les liens http(s) cliquables, ouverts sans accès à la page (noopener)", () => {
+    const html = render(<MessageItem item={sent("voir https://isen.fr")} authorName="Bob" isMine={false} grouped={false} />);
+    expect(html).toContain('href="https://isen.fr"');
+    expect(html).toContain('rel="noopener noreferrer nofollow"');
+  });
+
+  it("ne crée pas de lien javascript:", () => {
+    const html = render(<MessageItem item={sent("javascript:alert(1)")} authorName="Bob" isMine={false} grouped={false} />);
+    expect(html).not.toContain("<a");
+  });
+});

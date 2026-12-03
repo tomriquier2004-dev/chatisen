@@ -10,6 +10,8 @@ export interface ConversationsState {
   /** Message à afficher quand la conversation ouverte disparaît (retrait, suppression). */
   notice: string | null;
   selectedId: string | null;
+  /** Vrai jusqu'à la première réponse de GET /conversations. */
+  loading: boolean;
   select(id: string | null): void;
   /** Ajoute ou rafraîchit une conversation (après création, ajout de membre…). */
   put(view: ConversationView): void;
@@ -29,6 +31,7 @@ export interface ConversationsState {
 export function useConversations(meId: string, { autoSelect = true }: { autoSelect?: boolean } = {}): ConversationsState {
   const [conversations, setConversations] = useState<ConversationView[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const selectedRef = useRef<string | null>(null);
@@ -55,7 +58,8 @@ export function useConversations(meId: string, { autoSelect = true }: { autoSele
         setConversations(sortByActivity(list));
         if (autoSelect) setSelectedId((current) => current ?? list[0]?.id ?? null);
       })
-      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Chargement impossible."));
+      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Chargement impossible."))
+      .finally(() => setLoading(false));
   }, []);
 
   // Après une coupure, la liste est rechargée depuis le serveur (issue #98) : aperçus, non-lus,
@@ -111,6 +115,7 @@ export function useConversations(meId: string, { autoSelect = true }: { autoSele
     error,
     notice,
     selectedId,
+    loading,
     select: (id) => {
       setNotice(null);
       setSelectedId(id);

@@ -29,7 +29,7 @@ export interface AvatarProps {
   name: string;
   /** Groupe : carré aux coins arrondis ; personne : rond (design system § 5.2). */
   shape?: "round" | "square";
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 }
 
 /** Avatar décoratif à initiales : le nom est toujours écrit à côté, il est donc masqué aux lecteurs d'écran. */

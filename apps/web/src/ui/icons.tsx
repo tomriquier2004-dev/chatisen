@@ -86,3 +86,65 @@ export const ShieldIcon = ({ size = 18 }: { size?: number }) => (
     <path d="m9 12 2 2 4-4" />
   </Icon>
 );
+
+export const MicIcon = ({ size = 22 }: { size?: number }) => (
+  <Icon size={size}>
+    <rect x="9" y="2" width="6" height="12" rx="3" />
+    <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4" />
+  </Icon>
+);
+
+export const MicOffIcon = ({ size = 22 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="m2 2 20 20" />
+    <path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7" />
+    <path d="M19 10v1a7 7 0 0 1-.6 2.8M5 10v1a7 7 0 0 0 11.2 5.6M12 18v4" />
+  </Icon>
+);
+
+export const VideoOffIcon = ({ size = 22 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="m2 2 20 20" />
+    <path d="M16 16v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m4 0h4a2 2 0 0 1 2 2v3.3l1 1L22 8v8" />
+  </Icon>
+);
+
+export const HangUpIcon = ({ size = 22 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M10.7 13.3a16 16 0 0 0 3.4 2.6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 4.2 2 2 0 0 1 5.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L9 9.8" />
+    <path d="m22 2-20 20" />
+  </Icon>
+);
+
+export const CloseIcon = ({ size = 22 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </Icon>
+);
+
+export const BellIcon = ({ size = 16 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+    <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+  </Icon>
+);
+
+export const SearchIcon = ({ size = 16 }: { size?: number }) => (
+  <Icon size={size}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </Icon>
+);
+
+export const SidebarIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size}>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M9 3v18" />
+  </Icon>
+);
+
+export const PlusIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);

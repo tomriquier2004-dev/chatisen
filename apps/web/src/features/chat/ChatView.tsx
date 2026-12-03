@@ -224,7 +224,22 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
             </button>
           </li>
         )}
-        {loading && <li class={styles.notice}>Chargement…</li>}
+        {loading && (
+          <>
+            <li class={styles.visuallyHidden} role="status">
+              Chargement…
+            </li>
+            {[72, 48, 64].map((width) => (
+              <li key={width} class={styles.skeleton} aria-hidden="true">
+                <span class={styles.skeletonAvatar} />
+                <span class={styles.skeletonLines}>
+                  <span class={styles.skeletonLine} style={{ width: "120px" }} />
+                  <span class={styles.skeletonLine} style={{ width: `${width}%` }} />
+                </span>
+              </li>
+            ))}
+          </>
+        )}
         {!loading && items.length === 0 && !error && (
           <li class={`${styles.notice} ${styles.emptyThread}`}>Aucun message pour l'instant. Écrivez le premier !</li>
         )}
@@ -239,7 +254,7 @@ export function ChatView({ conversation, meId, title, onRead, onShowMembers, onS
           return (
             <Fragment key={keyOf(item)}>
               {newDay && (
-                <li class={styles.day} role="separator" aria-label={dayLabel(date)}>
+                <li class={styles.day}>
                   <span>{dayLabel(date)}</span>
                 </li>
               )}

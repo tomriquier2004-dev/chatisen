@@ -1,4 +1,5 @@
 import { Avatar } from "../../ui/Avatar";
+import { linkify } from "../../lib/linkify";
 import type { ChatItem } from "./chatState";
 import styles from "./Chat.module.css";
 
@@ -43,7 +44,17 @@ export function MessageItem({ item, authorId, authorName, isMine, grouped, onRet
             )}
           </div>
         )}
-        <p class={styles.body}>{body}</p>
+        <p class={styles.body}>
+          {linkify(body).map((segment, i) =>
+            segment.kind === "link" ? (
+              <a key={i} class={styles.link} href={segment.href} target="_blank" rel="noopener noreferrer nofollow">
+                {segment.text}
+              </a>
+            ) : (
+              segment.text
+            ),
+          )}
+        </p>
         {item.status === "pending" && <span class={styles.state}>Envoi…</span>}
         {item.status === "failed" && (
           <span class={`${styles.state} ${styles.failed}`} role="alert">
