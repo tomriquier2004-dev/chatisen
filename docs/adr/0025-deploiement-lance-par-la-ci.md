@@ -39,7 +39,7 @@
 
 ## À vérifier avant de passer à « accepté »
 
-- [ ] `terraform apply` de `deploy.tf` et secrets de l'environnement `prod` renseignés.
-- [ ] Un déploiement réussi depuis Actions, avec approbation.
+- [x] `terraform apply` de `deploy.tf` et secrets de l'environnement `prod` renseignés (2026-12-03).
+- [x] Un déploiement réussi depuis Actions, avec approbation (2026-12-03 : `12693e6`, [exécution](https://github.com/tomriquier2004-dev/chatisen/actions/runs/47134264429) ; puis `82cc5cd`, [exécution](https://github.com/tomriquier2004-dev/chatisen/actions/runs/47138045578)). Les fichiers modifiés à la main sur la VM, identiques à `main`, ont été restaurés avant.
 - [ ] Un retour arrière essayé sur la VM (ancien SHA, puis échec provoqué).
 - [ ] Un refus sur drift constaté.
