@@ -66,7 +66,7 @@ Lecture :
 - **Les failles sans correctif ne sont pas surveillées.** 25 (`api`), 103 (`postgres-backup`) et 1 (`web`) au 2026-12-03 sont hors du résultat du scan. Un correctif publié plus tard ne sera vu qu'au prochain scan.
 - **Le scan a lieu à la construction seulement.** Aucun scan planifié (`schedule`) : une image déjà publiée et déployée n'est pas réévaluée quand une nouvelle faille est connue. La mesure ci-dessus n'est qu'un état à une date.
 - **Trivy ne bloque pas la fusion.** Les jobs d'images ne sont pas des contrôles obligatoires du ruleset (ils ne tournent que si certains chemins changent, un contrôle obligatoire attendrait indéfiniment sur les autres PR). Ils bloquent la **publication** sur `main` ; la fusion d'une PR rouge reste empêchée seulement par la relecture. Seul « Semgrep (SAST) » est obligatoire.
-- **Semgrep : l'image du job est `semgrep/semgrep:latest`**, non épinglée, alors que les actions du dépôt le sont par SHA : incohérence avec la politique de chaîne d'approvisionnement, à corriger (épingler par condensat). Comme aucun filtre de sévérité n'est posé, une alerte mineure bloque autant qu'une grave.
+- **Semgrep : l'image du job était `semgrep/semgrep:latest`**, non épinglée. Corrigé le 2026-12-03 (PR #246) : `1.187.0` par condensat, même contenu que `latest` ce jour-là. Limite restante : Dependabot ne suit pas cette valeur (revue manuelle) et les règles de `p/default` sont téléchargées à chaque exécution, donc elles ne sont pas figées. Comme aucun filtre de sévérité n'est posé, une alerte mineure bloque autant qu'une grave.
 - **Périmètre restreint** : le scan porte sur les vulnérabilités des images. Pas de scan des fichiers de configuration (Terraform, Compose) par Trivy ; `infra.yml` ne vérifie que la validité (shellcheck, `terraform validate`, `compose config`, `caddy validate`). Pas de scan de secrets en CI (gitleaks n'a été lancé qu'à la main, lors de la séance de tests du 2026-12-02). Pas de scan dynamique (OWASP ZAP : jamais lancé, suivi dans #27). Pas de SBOM.
 - **Les exceptions n'expirent pas toutes seules.** La date de revue est un engagement humain. Trivy sait faire échouer une exception à une date donnée (syntaxe `exp:AAAA-MM-JJ` dans `.trivyignore`) ; **non essayé** ici, parce qu'une expiration pendant la semaine de la soutenance rendrait la CI rouge sans que personne l'ait voulu.
 
@@ -84,5 +84,5 @@ Règle pour la revue du **2026-12-09** : si une version de Caddy embarque `x/net
 
 - [ ] Relecture par un autre domaine.
 - [ ] `images.yml`, l'ADR-0022 et `architecture.md` renvoient à cet ADR (fait dans la PR qui le crée).
-- [ ] Épingler l'image Semgrep par condensat (PR séparée sur `ci.yml`).
+- [x] Épingler l'image Semgrep par condensat (PR #246, mergée le 2026-12-03).
 - [ ] Revue de l'exception #181 le 2026-12-09, résultat consigné dans #181 et dans le chapitre 10.
