@@ -195,7 +195,7 @@ Le test des ports UDP du relais TURN (49152-49252) se fera avec coturn déployé
 
 > **État de la production au 2026-12-02** : depuis le basculement sur Cloud SQL, toutes les commandes `docker compose` de la VM web utilisent **les trois fichiers** `-f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml` ; sans le troisième, l'API repart sur le PostgreSQL local. Le `.env` contient aussi les variables `CLOUDSQL_*` et `MICROSOFT_*`. Le dépôt de la VM doit être sur **le même commit** que les images (`IMAGE_TAG`). Les commandes ci-dessous décrivent le squelette J1 seul (`compose.prod.yml`) ; pour la production actuelle, y ajouter les deux autres fichiers.
 
-Périmètre validé avec Tom : la CI **construit et publie les images** dans GHCR (workflow `images.yml`), et la VM est déployée **à la main** avec `docker compose`. Le déploiement automatique (F09) viendra après J1. Décision : [ADR-0022](../docs/adr/0022-registre-ghcr-et-deploiement-manuel-j1.md).
+Périmètre validé avec Tom : la CI **construit et publie les images** dans GHCR (workflow `images.yml`), et la VM est déployée **à la main** avec `docker compose`. Depuis le 2026-12-03, un déploiement lancé par la CI est écrit (section suivante), pas encore activé. Décision : [ADR-0022](../docs/adr/0022-registre-ghcr-et-deploiement-manuel-j1.md).
 
 **Testé** : en local, en HTTP (`SITE_ADDRESS=:80`), avec les images construites par `compose.build.yml` : les quatre services passent à « healthy », la page et `/api/v1/health/ready` répondent par Caddy, l'inscription et la connexion réussissent, `/metrics` n'est pas servi, et seul Caddy publie des ports. **Pas encore testé sur la VM** : le certificat HTTPS, le téléchargement des images depuis GHCR et les sauvegardes chiffrées.
 
@@ -238,6 +238,19 @@ Ouvrir ensuite `https://dc-ops.isen.fedyna.fr` : le cadenas doit être présent 
 ```bash
 sudo IMAGE_TAG=local docker compose -f compose.prod.yml -f compose.build.yml up -d --build
 ```
+
+## Déployer depuis GitHub Actions
+
+Décision : [ADR-0025](../docs/adr/0025-deploiement-lance-par-la-ci.md). **Pas encore activé** : il faut d'abord les deux étapes ci-dessous.
+
+Activation (une seule fois) :
+
+1. Un administrateur IAM applique [`terraform/deploy.tf`](terraform/deploy.tf) (voir `terraform/README.md` pour `TF_VAR_db_password`), puis lit `terraform output deploy_wif_provider` et `terraform output deploy_service_account`.
+2. Le propriétaire du dépôt crée trois secrets dans l'environnement `prod` (Settings, Environments) : `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`.
+
+Déployer : allumer la VM, attendre que le workflow `Images` du commit soit vert, puis Actions, `Deploy`, « Run workflow » sur `main` (champ `sha` vide = dernier commit), et approuver. En ligne de commande : `gh workflow run deploy.yml --ref main`. Retour arrière volontaire : relancer avec l'ancien SHA.
+
+Le script [`deploy/deploy.sh`](deploy/deploy.sh) s'arrête si un fichier suivi par Git a été modifié sur la VM (drift) : reporter la modification dans une PR, ou l'annuler. Il ne déploie ni la VM TURN, ni la supervision, ni le `.env`.
 
 ## Basculer la base vers Cloud SQL
 
@@ -321,12 +334,13 @@ Puis ouvrir `http://localhost:3000` et `http://localhost:9090`.
 | `caddy/` | `Caddyfile` (production) et `Caddyfile.ports-test` (test sans application) |
 | `compose/` | `compose.prod.yml` (production), `compose.cloudsql.yml` (API sur Cloud SQL), `compose.observability.yml` (API sur le réseau de supervision), `compose.build.yml` (construction locale ou de secours), `compose.dev.yml` (données de développement) et `compose.ports-test.yml` (test du point d'entrée) |
 | `github/` | Rulesets du dépôt décrits en code |
+| `deploy/` | Script de déploiement avec retour arrière et détection de drift (ADR-0025) |
 | `coturn/` | Configuration et Compose du relais TURN dédié |
 | `observability/` | Prometheus, Grafana, dashboard et règles d'alerte |
 | `terraform/` | Ressources GCP décrites en code (ADR-0018) : VM web et ressources reprises, Cloud SQL, VM TURN (`turn.tf`), pare-feu ; état dans un bucket Cloud Storage |
 | `loadtest/` | Scripts k6 du test de charge et du profil d'usage réaliste ([rapport](../docs/reports/charge-k6-2026-12-02.md)) |
 
-Restent à finaliser : le déploiement applicatif automatique (aujourd'hui manuel, ADR-0022), le load balancer de la vue cible (non créé) et les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
+Restent à finaliser : l'activation du déploiement par la CI (ADR-0025, aujourd'hui manuel), le load balancer de la vue cible (non créé) et les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
 
 ## Coturn sur une VM dédiée
 

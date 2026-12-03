@@ -1,0 +1,71 @@
+name: Deploy
+
+# Déploie un commit de main sur la VM web, après approbation de l'environnement « prod » (ADR-0025).
+# Aucun secret de longue durée : fédération d'identité (OIDC) vers GCP, SSH par IAP (infra/terraform/deploy.tf).
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit de main à déployer (vide = dernier). Un ancien SHA sert de retour arrière.
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Déployer sur la VM
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: prod
+      url: https://dc-ops.isen.fedyna.fr
+    permissions:
+      contents: read
+      id-token: write # jeton OIDC échangé contre un jeton GCP de courte durée
+    env:
+      ZONE: europe-west1-b
+      VM: chatisen-prod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Vérifier le commit et ses images
+        id: target
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          sha="$(git rev-parse --verify --end-of-options "${INPUT_SHA:-$GITHUB_SHA}^{commit}")"
+          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha n'est pas sur main."; exit 1; }
+          for image in api web postgres-backup; do
+            ref="ghcr.io/${GITHUB_REPOSITORY,,}/$image:sha-${sha::12}"
+            docker manifest inspect "$ref" >/dev/null || { echo "::error::Image absente : $ref (workflow Images vert ?)."; exit 1; }
+          done
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Vérifier que la VM est allumée
+        run: |
+          status="$(gcloud compute instances describe "$VM" --zone "$ZONE" --format='value(status)')"
+          [[ "$status" == RUNNING ]] || { echo "::error::VM $VM $status : l'allumer puis relancer."; exit 1; }
+
+      - name: Déployer (retour arrière automatique en cas d'échec)
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          gcloud compute ssh "$VM" --zone "$ZONE" --tunnel-through-iap --quiet --ssh-key-expire-after=15m \
+            --command "sudo bash -s -- $SHA" < infra/deploy/deploy.sh
