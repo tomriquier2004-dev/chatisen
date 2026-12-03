@@ -1,7 +1,10 @@
+import type { ComponentChildren, Ref } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ConversationView } from "@chatisen/shared";
 import { calls } from "../../app/services";
 import type { CallState } from "./callState";
+import { Avatar } from "../../ui/Avatar";
+import { CloseIcon, HangUpIcon, MicIcon, MicOffIcon, PhoneIcon, VideoIcon, VideoOffIcon } from "../../ui/icons";
 import styles from "./CallOverlay.module.css";
 
 export interface CallOverlayProps {
@@ -56,10 +59,22 @@ export function CallOverlay({ conversations }: CallOverlayProps) {
   const connected = state.status === "connected";
   const inCall = state.status === "connecting" || connected;
 
+  const title = incoming
+    ? "Appel entrant"
+    : state.status === "outgoing"
+      ? "Appel sortant"
+      : connected
+        ? "Appel en cours"
+        : state.status === "ended"
+          ? "Appel terminé"
+          : "Connexion à l'appel";
+  const ringing = incoming || state.status === "outgoing";
+  const showVideo = inCall && media === "video";
+
   return (
     <div class={styles.backdrop}>
       <section
-        class={styles.panel}
+        class={`${styles.panel} ${showVideo ? styles.videoPanel : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="call-title"
@@ -72,106 +87,142 @@ export function CallOverlay({ conversations }: CallOverlayProps) {
         }}
       >
         <header class={styles.header}>
-          <div>
-            <h2 id="call-title" class={styles.title}>
-              {incoming ? "Appel entrant" : state.status === "outgoing" ? "Appel sortant" : connected ? "Appel en cours" : state.status === "ended" ? "Appel terminé" : "Connexion à l'appel"}
-            </h2>
-            <p class={styles.peer}>{peerName}</p>
-          </div>
-          {connected && <span class={styles.duration}>{formatDuration(elapsed)}</span>}
+          <span class={styles.kind}>
+            {media === "video" ? <VideoIcon size={14} /> : <PhoneIcon size={14} />}
+            <span id="call-title">{title}</span>
+          </span>
+          {connected && (
+            <span class={styles.duration} aria-label={`Durée ${formatDuration(elapsed)}`}>
+              <span class={styles.liveDot} aria-hidden="true" />
+              {formatDuration(elapsed)}
+            </span>
+          )}
         </header>
 
-        {incoming && (
-          <div class={styles.incoming}>
-            <p>{media === "video" ? "Appel vidéo" : "Appel vocal"}</p>
-            <p>{peerName} vous appelle.</p>
-            <div class={styles.actions}>
-              <button ref={acceptRef} type="button" class={styles.primary} onClick={() => void calls.accept().catch(() => undefined)}>
-                Accepter
-              </button>
-              <button type="button" class={styles.danger} onClick={() => void calls.reject().catch(() => undefined)}>
-                Refuser
-              </button>
-            </div>
-          </div>
-        )}
-
-        {state.status === "outgoing" && (
-          <div class={styles.incoming}>
-            <p>{media === "video" ? "Appel vidéo…" : "Appel vocal…"}</p>
-            <p>En attente de réponse</p>
-            <button type="button" class={styles.danger} onClick={() => void calls.hangup().catch(() => undefined)}>
-              Annuler l'appel
-            </button>
-          </div>
-        )}
-
-        {inCall && (
-          <div class={styles.media}>
-            {media === "video" ? (
-              <div class={styles.remote}>
-                {remoteStream && remoteCameraEnabled ? (
-                  <video ref={remoteVideo} autoPlay playsInline class={styles.remoteVideo} aria-label="Vidéo de votre correspondant" />
-                ) : remoteStream && !remoteCameraEnabled ? (
-                  <>
-                    <p role="status">Caméra de {peerName} coupée</p>
-                    <audio ref={remoteAudio} autoPlay />
-                  </>
-                ) : (
-                  <p role="status">{connected ? "La vidéo de votre correspondant arrive…" : "Connexion média…"}</p>
-                )}
-                {localStream && localCameraEnabled ? (
-                  <video ref={localVideo} autoPlay playsInline muted class={styles.localVideo} aria-label="Aperçu de votre caméra" />
-                ) : localStream && !localCameraEnabled ? (
-                  <p class={styles.localCameraOff} role="status">Votre caméra est coupée</p>
-                ) : null}
-              </div>
+        {showVideo ? (
+          <div class={styles.remote}>
+            {remoteStream && remoteCameraEnabled ? (
+              <video ref={remoteVideo} autoPlay playsInline class={styles.remoteVideo} aria-label="Vidéo de votre correspondant" />
             ) : (
-              <div class={styles.audio}>
-                <span aria-hidden="true" class={styles.avatar}>{peerName.slice(0, 1).toUpperCase()}</span>
-                <audio ref={remoteAudio} autoPlay />
-                <p>{connected ? "Appel vocal connecté" : "Établissement de la connexion…"}</p>
+              <div class={styles.stage}>
+                <Avatar id={peerId ?? peerName} name={peerName} size="xl" />
+                <p role="status" class={styles.stageText}>
+                  {remoteStream && !remoteCameraEnabled
+                    ? `Caméra de ${peerName} coupée`
+                    : connected
+                      ? "La vidéo de votre correspondant arrive…"
+                      : "Connexion média…"}
+                </p>
+                {remoteStream && !remoteCameraEnabled && <audio ref={remoteAudio} autoPlay />}
               </div>
             )}
-            {connected && (
-              <div class={styles.actions}>
-                <button
-                  type="button"
-                  class={calls.microphoneEnabled ? styles.secondary : styles.warning}
-                  aria-pressed={!calls.microphoneEnabled}
-                  onClick={() => calls.setMicrophoneEnabled(!calls.microphoneEnabled)}
-                >
-                  {calls.microphoneEnabled ? "Couper le micro" : "Rétablir le micro"}
-                </button>
-                {media === "video" && (
-                  <button
-                    type="button"
-                    class={calls.cameraEnabled ? styles.secondary : styles.warning}
-                    aria-pressed={!calls.cameraEnabled}
-                    onClick={() => calls.setCameraEnabled(!calls.cameraEnabled)}
-                  >
-                    {calls.cameraEnabled ? "Couper la caméra" : "Rétablir la caméra"}
-                  </button>
-                )}
-                <button type="button" class={styles.danger} onClick={() => void calls.hangup().catch(() => undefined)}>
-                  Raccrocher
-                </button>
-              </div>
-            )}
-            {state.status === "connecting" && <p class={styles.status} role="status">Connexion en cours…</p>}
+            {localStream && localCameraEnabled ? (
+              <video ref={localVideo} autoPlay playsInline muted class={styles.localVideo} aria-label="Aperçu de votre caméra" />
+            ) : localStream && !localCameraEnabled ? (
+              <p class={styles.localCameraOff} role="status">
+                Votre caméra est coupée
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <div class={styles.stage}>
+            <span class={`${styles.ring} ${ringing ? styles.ringing : ""} ${connected ? styles.live : ""}`}>
+              <Avatar id={peerId ?? peerName} name={peerName} size="xl" />
+            </span>
+            <p class={styles.peer}>{peerName}</p>
+            {inCall && <audio ref={remoteAudio} autoPlay />}
+            <p class={styles.stageText} role={state.status === "ended" ? "status" : undefined}>
+              {incoming
+                ? `${media === "video" ? "Appel vidéo" : "Appel vocal"} · ${peerName} vous appelle.`
+                : state.status === "outgoing"
+                  ? `${media === "video" ? "Appel vidéo…" : "Appel vocal…"} En attente de réponse`
+                  : state.status === "ended"
+                    ? finishLabel
+                    : connected
+                      ? "Appel vocal connecté"
+                      : "Établissement de la connexion…"}
+            </p>
           </div>
         )}
 
-        {state.status === "ended" && (
-          <div class={styles.incoming}>
-            <p role="status">{finishLabel}</p>
-            <button type="button" class={styles.primary} onClick={() => calls.dismissEnded()}>
-              Fermer
-            </button>
-          </div>
+        {state.status === "connecting" && (
+          <p class={styles.status} role="status">
+            Connexion en cours…
+          </p>
         )}
+
+        <div class={styles.controls}>
+          {incoming && (
+            <>
+              <RoundButton label="Refuser" tone="danger" onClick={() => void calls.reject().catch(() => undefined)}>
+                <HangUpIcon />
+              </RoundButton>
+              <RoundButton label="Accepter" tone="accept" buttonRef={acceptRef} onClick={() => void calls.accept().catch(() => undefined)}>
+                {media === "video" ? <VideoIcon size={22} /> : <PhoneIcon size={22} />}
+              </RoundButton>
+            </>
+          )}
+          {state.status === "outgoing" && (
+            <RoundButton label="Annuler l'appel" tone="danger" onClick={() => void calls.hangup().catch(() => undefined)}>
+              <HangUpIcon />
+            </RoundButton>
+          )}
+          {connected && (
+            <>
+              <RoundButton
+                label={calls.microphoneEnabled ? "Couper le micro" : "Rétablir le micro"}
+                tone={calls.microphoneEnabled ? "neutral" : "off"}
+                pressed={!calls.microphoneEnabled}
+                onClick={() => calls.setMicrophoneEnabled(!calls.microphoneEnabled)}
+              >
+                {calls.microphoneEnabled ? <MicIcon /> : <MicOffIcon />}
+              </RoundButton>
+              {media === "video" && (
+                <RoundButton
+                  label={calls.cameraEnabled ? "Couper la caméra" : "Rétablir la caméra"}
+                  tone={calls.cameraEnabled ? "neutral" : "off"}
+                  pressed={!calls.cameraEnabled}
+                  onClick={() => calls.setCameraEnabled(!calls.cameraEnabled)}
+                >
+                  {calls.cameraEnabled ? <VideoIcon size={22} /> : <VideoOffIcon />}
+                </RoundButton>
+              )}
+              <RoundButton label="Raccrocher" tone="danger" onClick={() => void calls.hangup().catch(() => undefined)}>
+                <HangUpIcon />
+              </RoundButton>
+            </>
+          )}
+          {state.status === "ended" && (
+            <RoundButton label="Fermer" tone="neutral" onClick={() => calls.dismissEnded()}>
+              <CloseIcon />
+            </RoundButton>
+          )}
+        </div>
       </section>
     </div>
+  );
+}
+
+interface RoundButtonProps {
+  label: string;
+  tone: "neutral" | "off" | "danger" | "accept";
+  pressed?: boolean;
+  onClick: () => void;
+  buttonRef?: Ref<HTMLButtonElement>;
+  children: ComponentChildren;
+}
+
+/** Bouton rond de la barre d'appel (design system § 5.4) : icône, libellé visible dessous, nom accessible identique. */
+function RoundButton({ label, tone, pressed, onClick, buttonRef, children }: RoundButtonProps) {
+  return (
+    <span class={styles.control}>
+      <button ref={buttonRef} type="button" class={`${styles.round} ${styles[tone]}`} aria-pressed={pressed} aria-label={label} onClick={onClick}>
+        {children}
+      </button>
+      <span class={styles.controlLabel} aria-hidden="true">
+        {label}
+      </span>
+    </span>
   );
 }
 

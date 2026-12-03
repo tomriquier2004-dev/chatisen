@@ -1,3 +1,7 @@
+/*
+ * Scène d'appel (design system § 5.4) : panneau sombre dans les deux thèmes, comme une scène
+ * vidéo, halo doré derrière l'avatar, barre de boutons ronds centrée en bas.
+ */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -5,92 +9,180 @@
   display: grid;
   place-items: center;
   padding: var(--space-6);
-  background: rgb(0 0 0 / 68%);
+  background: rgb(10 10 12 / 72%);
+  backdrop-filter: blur(6px);
 }
 
 .panel {
-  width: min(760px, 100%);
-  max-height: min(90vh, 900px);
+  /* Couleurs propres à la scène, identiques en clair et en sombre. */
+  --stage-bg: #141417;
+  --stage-text: #f4f4f5;
+  --stage-muted: #a1a1aa;
+  --stage-control: rgb(255 255 255 / 10%);
+  --stage-control-hover: rgb(255 255 255 / 18%);
+
+  position: relative;
+  width: min(440px, 100%);
+  max-height: min(92vh, 900px);
   overflow: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-6);
-  border: var(--border-subtle);
-  border-radius: var(--radius-card);
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 20px;
+  background:
+    radial-gradient(28rem 20rem at 50% 30%, rgb(244 200 66 / 18%), transparent 70%),
+    var(--stage-bg);
+  color: var(--stage-text);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 45%);
+  color-scheme: dark;
+}
+
+.videoPanel {
+  width: min(880px, 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    animation: panel-in 240ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
-.title {
-  margin: 0;
-  font: var(--text-heading);
-}
-
-.peer,
-.status {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-secondary);
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--stage-control);
   font: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .duration {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--stage-control);
   font: var(--text-ui);
   font-variant-numeric: tabular-nums;
 }
 
-.incoming,
-.audio {
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-status-success);
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 30%);
+}
+
+/* Scène sans vidéo : avatar, nom, état. */
+.stage {
   display: grid;
   justify-items: center;
-  gap: var(--space-4);
-  padding: var(--space-8) var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-2) var(--space-2);
   text-align: center;
 }
 
-.incoming p,
-.audio p {
-  margin: 0;
+.peer {
+  margin: var(--space-3) 0 0;
+  font: var(--text-display);
+  font-size: 1.5rem;
 }
 
-.avatar {
-  width: 88px;
-  height: 88px;
+.stageText,
+.status {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--stage-muted);
+}
+
+.status {
+  text-align: center;
+  font: var(--text-caption);
+}
+
+/* Anneaux autour de l'avatar : ondes pendant la sonnerie, anneau vert une fois connecté. */
+.ring {
+  position: relative;
   display: grid;
   place-items: center;
   border-radius: var(--radius-pill);
-  background: var(--color-brand-soft);
-  font: var(--text-display);
+  box-shadow: 0 0 0 6px rgb(255 255 255 / 6%);
 }
 
-.media {
-  display: grid;
-  gap: var(--space-4);
+.ring::before,
+.ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-brand-primary);
+  opacity: 0;
 }
 
+.live {
+  box-shadow: 0 0 0 6px rgb(22 163 74 / 35%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ringing::before,
+  .ringing::after {
+    animation: ring-wave 1.8s cubic-bezier(0.2, 0, 0, 1) infinite;
+  }
+
+  .ringing::after {
+    animation-delay: 0.9s;
+  }
+}
+
+@keyframes ring-wave {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* Vidéo : image distante plein cadre, aperçu local en vignette. */
 .remote {
   position: relative;
-  min-height: 260px;
+  min-height: 320px;
   display: grid;
   place-items: center;
   overflow: hidden;
   border-radius: var(--radius-card);
-  background: var(--color-bg-canvas);
-  color: var(--color-text-secondary);
+  background: #0b0b0d;
+  color: var(--stage-muted);
 }
 
 .remoteVideo {
   display: block;
   width: 100%;
-  max-height: 55vh;
+  max-height: 60vh;
   object-fit: contain;
 }
 
@@ -101,9 +193,10 @@
   width: min(25%, 180px);
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border: 2px solid var(--color-bg-surface);
+  border: 2px solid rgb(255 255 255 / 70%);
   border-radius: var(--radius-control);
-  background: var(--color-bg-subtle);
+  background: #242429;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
 }
 
 .localCameraOff {
@@ -112,68 +205,110 @@
   bottom: var(--space-3);
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
-  background: var(--color-bg-surface);
-  color: var(--color-text-secondary);
+  background: rgb(0 0 0 / 60%);
+  color: var(--stage-text);
   font: var(--text-caption);
 }
 
-.actions {
+/* Barre de contrôles : boutons ronds de 56 px avec libellé dessous. */
+.controls {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-5);
+  padding-top: var(--space-2);
 }
 
-.actions button {
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text-primary);
-  font: var(--text-ui);
+.control {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  min-width: 72px;
 }
 
-.actions button:focus-visible {
+.controlLabel {
+  font: var(--text-caption);
+  color: var(--stage-muted);
+}
+
+.round {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--stage-text);
+  transition: background var(--motion-fast), transform var(--motion-fast);
+}
+
+.round:hover {
+  transform: translateY(-1px);
+}
+
+.round:active {
+  transform: scale(0.96);
+}
+
+.round:focus-visible {
   outline: 3px solid var(--color-brand-primary);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-.primary {
-  background: var(--color-brand-primary) !important;
-  border-color: var(--color-brand-primary) !important;
-  color: var(--color-brand-ink) !important;
+.neutral {
+  background: var(--stage-control);
 }
 
-.secondary {
-  background: var(--color-bg-subtle) !important;
+.neutral:hover {
+  background: var(--stage-control-hover);
+}
+
+/* Micro ou caméra coupés : bouton blanc, bien visible. */
+.off {
+  background: #f4f4f5;
+  color: #18181b;
 }
 
 .danger {
-  background: var(--color-status-danger-bg) !important;
-  border-color: var(--color-status-danger) !important;
-  color: var(--color-status-danger) !important;
+  background: var(--color-status-danger);
+  color: #ffffff;
 }
 
-.warning {
-  background: var(--color-status-warning-bg) !important;
-  border-color: var(--color-status-warning) !important;
-  color: var(--color-text-primary) !important;
+.accept {
+  background: var(--color-status-success);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .accept {
+    animation: accept-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes accept-pulse {
+  50% {
+    box-shadow: 0 0 0 10px rgb(22 163 74 / 25%);
+  }
 }
 
 @media (max-width: 640px) {
-  .panel {
-    padding: var(--space-4);
+  .backdrop {
+    padding: 0;
+  }
+
+  .panel,
+  .videoPanel {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    justify-content: space-between;
+    padding: var(--space-5) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
   }
 
   .remote {
-    min-height: 180px;
-  }
-
-  .actions {
-    display: grid;
-    grid-template-columns: 1fr;
+    flex: 1;
+    min-height: 0;
   }
 }

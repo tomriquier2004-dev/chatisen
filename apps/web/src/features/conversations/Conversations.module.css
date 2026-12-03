@@ -8,10 +8,12 @@
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
   overflow-y: auto;
+  box-shadow: var(--shadow-float);
 }
 
 .dialog::backdrop {
   background: rgba(24, 24, 27, 0.35);
+  backdrop-filter: blur(3px);
 }
 
 .dialogHeader {

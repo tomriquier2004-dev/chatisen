@@ -15,31 +15,183 @@
   overflow-y: auto;
 }
 
-.me {
+.brand {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: 0 var(--space-2);
 }
 
-.meName {
-  font: var(--text-heading);
+.collapse {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
 }
 
-.link {
+.collapse:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+/* Recherche dans la liste des conversations. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  color: var(--color-text-muted);
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.search:focus-within {
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 3px var(--color-brand-glow);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
   border: 0;
-  background: none;
-  padding: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: var(--text-ui);
+  font-weight: 400;
+}
+
+.searchInput:focus {
+  outline: none;
+}
+
+/* Squelettes de la liste pendant le premier chargement. */
+.skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.skeletonAvatar,
+.skeletonLine {
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-pill);
+}
+
+.skeletonAvatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.skeletonLines {
+  flex: 1;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skeletonLine {
+  height: 10px;
+}
+
+.skeletonLine + .skeletonLine {
+  width: 70%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeletonAvatar,
+  .skeletonLine {
+    animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+
+/* Pied de sidebar : profil, déconnexion et thème, à l'écart des conversations. */
+.footer {
+  margin-top: auto;
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-subtle);
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+}
+
+.meText {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.meName {
+  font: var(--text-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meHandle {
   font: var(--text-caption);
   color: var(--color-text-secondary);
-  text-decoration: underline;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.iconAction {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+}
+
+.iconAction:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+.signOut:hover {
+  color: var(--color-status-danger);
+  border-color: var(--color-status-danger);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 
 /* Choix du thème en pied de sidebar, à l'écart des conversations. */
 .theme {
-  margin-top: auto;
-  align-self: stretch;
+  display: flex;
 }
 
 .section {
@@ -63,8 +215,7 @@
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-control);
@@ -73,17 +224,49 @@
   text-align: left;
 }
 
+.item {
+  transition: background var(--motion-fast);
+}
+
 .item:hover {
   background: var(--color-bg-subtle);
 }
 
-.active {
+/* Conversation ouverte : fond crème et repère doré à gauche. */
+.active,
+.active:hover {
   background: var(--color-brand-soft);
+  box-shadow: inset 3px 0 0 var(--color-brand-primary);
+}
+
+/* Conversation avec non-lus : titre et aperçu renforcés. */
+.unread .itemTitle {
+  font-weight: 650;
+}
+
+.unread .preview {
+  color: var(--color-text-primary);
 }
 
 .itemText {
+  flex: 1;
   display: grid;
   min-width: 0;
+}
+
+.itemTop,
+.itemBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.stamp {
+  flex: none;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
 }
 
 .preview {
@@ -96,7 +279,14 @@
 
 /* Action principale unique en tête de sidebar (design system § 5.1). */
 .create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   padding: var(--space-3);
+  font-weight: 600;
+  box-shadow: 0 6px 16px -8px var(--color-brand-primary);
+  transition: background var(--motion-fast), transform var(--motion-fast);
   border: 0;
   border-radius: var(--radius-control);
   background: var(--color-brand-primary);
@@ -105,6 +295,10 @@
 
 .create:hover {
   background: var(--color-brand-hover);
+}
+
+.create:active {
+  transform: translateY(1px);
 }
 
 .notice {
@@ -123,6 +317,7 @@
 
 /* Badge de non-lus : pilule dorée avec compteur, rien d'animé (design system § 5.2). */
 .badge {
+  flex: none;
   min-width: 20px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
@@ -158,6 +353,9 @@
 }
 
 .banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-2) var(--space-8);
   font: var(--text-caption);
@@ -165,7 +363,163 @@
   background: var(--color-status-warning-bg);
 }
 
+/* Accueil sans conversation ouverte. */
 .placeholder {
-  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  text-align: center;
+  /* Même ambiance que la page de connexion : halo doré et trame de points (design system § 2.6). */
+  background:
+    radial-gradient(circle at 50% 42%, var(--color-brand-glow), transparent 32rem),
+    radial-gradient(var(--color-pattern) 1.2px, transparent 1.2px) 0 0 / 22px 22px,
+    var(--color-bg-surface);
+}
+
+.placeholderLogo {
+  border-radius: 18px;
+  box-shadow: 0 16px 40px -12px var(--color-brand-glow), var(--shadow-float);
+}
+
+.placeholderTitle {
+  margin: 0;
+  font: var(--text-display);
+}
+
+.placeholderText {
+  margin: 0;
+  max-width: 40ch;
   color: var(--color-text-secondary);
+}
+
+/* Le « + » du libellé fait doublon avec l'icône : masqué à l'œil, lu par les lecteurs d'écran. */
+.createLabel {
+  white-space: nowrap;
+}
+
+/* Barre latérale réduite à 76 px (design system § 5.1) : icônes, avatars et badges seulement.
+   Les textes restent dans le DOM (masqués visuellement) pour les lecteurs d'écran. */
+.shell {
+  transition: grid-template-columns 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.shell[data-collapsed] {
+  grid-template-columns: var(--sidebar-width-collapsed) 1fr;
+}
+
+.shell[data-collapsed] .sidebar {
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+  align-items: stretch;
+}
+
+.shell[data-collapsed] .brand {
+  flex-direction: column;
+  padding: 0;
+}
+
+.shell[data-collapsed] .createLabel,
+.shell[data-collapsed] .itemText,
+.shell[data-collapsed] .meText,
+.shell[data-collapsed] .empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell[data-collapsed] .create {
+  padding: var(--space-3) 0;
+}
+
+.shell[data-collapsed] .section {
+  height: 1px;
+  margin: 0 var(--space-2) var(--space-2);
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  background: var(--color-border-subtle);
+}
+
+.shell[data-collapsed] .item {
+  position: relative;
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
+
+/* Badge réduit posé sur l'avatar (le badge complet est dans le texte masqué). */
+.miniBadge {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid var(--color-bg-canvas);
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-ink);
+  font: 600 0.625rem/14px var(--font-sans);
+  text-align: center;
+}
+
+.shell[data-collapsed] .me {
+  flex-direction: column;
+  padding: 0;
+}
+
+.shell[data-collapsed] .theme {
+  display: none;
+}
+
+/* Petits écrans (design system § 4.1) : une colonne, la liste ou la conversation ouverte. */
+@media (max-width: 767px) {
+  .shell {
+    grid-template-columns: 1fr;
+    height: 100dvh;
+  }
+
+  .sidebar {
+    border-right: 0;
+    padding: var(--space-5) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  }
+
+  .shell[data-view="chat"] .sidebar,
+  .shell[data-view="list"] .placeholder {
+    display: none;
+  }
+
+  /* Vue liste : seuls les bandeaux (hors ligne, retrait d'un groupe) restent visibles, au-dessus. */
+  .shell[data-view="list"] {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .shell[data-view="list"] .main {
+    order: -1;
+  }
+
+  .banner,
+  .notice {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .collapse {
+    display: none;
+  }
+
+  /* Cibles tactiles d'au moins 44 px. */
+  .item {
+    min-height: 56px;
+  }
+}
+
+.searchInput::-webkit-search-cancel-button {
+  filter: grayscale(1);
+  opacity: 0.6;
+  cursor: pointer;
 }
