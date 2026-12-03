@@ -1,6 +1,6 @@
 # Terraform : ressources GCP de ChatISEN
 
-Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (statut « proposé »). Cette première version **reprend sans les modifier** les ressources créées à la main le 23 novembre 2026 ([ADR-0012](../../docs/adr/0012-deploiement-et-hebergement.md)) : VM `chatisen-prod`, IP `chatisen-ip`, règles `chatisen-web` et `chatisen-turn`, calendrier `arret-nuit-minuit`. Elle décrit aussi les règles `default-*` du réseau, le compte de service `chatisen-vm`, la règle `chatisen-ssh-iap` et l'API IAP (`network.tf`, `iam.tf`). Elle crée l'instance Cloud SQL ([ADR-0017](../../docs/adr/0017-base-de-donnees-cloud-sql.md), `sql.tf`). La VM TURN, les rôles des comptes de service et le load balancer viendront dans des PR suivantes.
+Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (statut « proposé »). Cette première version **reprend sans les modifier** les ressources créées à la main le 23 novembre 2026 ([ADR-0012](../../docs/adr/0012-deploiement-et-hebergement.md)) : VM `chatisen-prod`, IP `chatisen-ip`, règles `chatisen-web` et `chatisen-turn`, calendrier `arret-nuit-minuit`. Elle décrit aussi les règles `default-*` du réseau, le compte de service `chatisen-vm`, la règle `chatisen-ssh-iap` et l'API IAP (`network.tf`, `iam.tf`). Elle crée l'instance Cloud SQL ([ADR-0017](../../docs/adr/0017-base-de-donnees-cloud-sql.md), `sql.tf`). La VM TURN (`turn.tf`) et le load balancer web (`lb.tf`) ont suivi.
 
 **État (26/11/2026)** : `terraform plan` contre le projet affiche « 5 to import, 0 to add, 0 to change, 0 to destroy » ; `compute.tf` décrit les ressources existantes.
 
@@ -26,6 +26,7 @@ Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (s
 | Lire le compte de service de la VM (import) | `roles/iam.serviceAccountViewer` |
 | Créer Cloud SQL et son accès privé (`sql.tf`) | `roles/cloudsql.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` |
 | Donner un rôle au compte de la VM (`iam.tf`) | `roles/resourcemanager.projectIamAdmin` |
+| Créer le load balancer et Cloud NAT (`lb.tf`) | `roles/compute.loadBalancerAdmin`, `roles/compute.networkAdmin` (routeur et NAT), `roles/compute.securityAdmin` (règle des sondes) |
 | Se connecter par le tunnel IAP | `roles/iap.tunnelResourceAccessor`, `roles/compute.osLogin`, et `roles/iam.serviceAccountUser` sur le compte `chatisen-vm` |
 
 Ils sont accordés par un administrateur IAM du projet (console : IAM et administration, IAM, Accorder l'accès).
@@ -76,6 +77,44 @@ Ils sont accordés par un administrateur IAM du projet (console : IAM et adminis
   sudo docker stop sql-proxy
   ```
   `<IP_PRIVEE>` : `terraform output sql_private_ip`. `sslmode=disable` ne concerne que le trajet local vers le proxy ; le proxy chiffre la liaison vers Cloud SQL.
+
+## Load balancer (`lb.tf`)
+
+Load balancer réseau passthrough externe régional devant la VM web ([ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md), consigne C3 de [`prof-qa.md`](../../docs/prof-qa.md)) : règle de transfert `chatisen-web-lb` (TCP 80 et 443) qui porte l'IP `chatisen-ip`, backend service `chatisen-web-backend`, groupe d'instances `chatisen-web-ig`, sonde TCP 443 `chatisen-web-hc`. La VM web perd son IP publique et sort par Cloud NAT (`chatisen-router`, `chatisen-nat`). TURN n'est pas concerné.
+
+- **Le DNS ne change pas** : c'est la même IP réservée, déplacée de la VM vers la règle de transfert.
+- **Coût** : la règle de transfert est facturée à l'heure, VM éteinte ou non (environ 0,025 $ par heure, ADR-0018). Pour l'arrêter hors séance : `-var="web_load_balancer=false"` (même procédure que le retour arrière).
+- **Limite de la sonde** : TCP 443, elle vérifie que Caddy accepte la connexion, pas que l'API répond (alerte Prometheus `ApiUnavailable`).
+
+### Bascule (coupure HTTPS de quelques minutes, hors répétition de démo)
+
+Toujours avec `$env:TF_VAR_db_password` défini (voir Cloud SQL) et la VM web allumée.
+
+1. **Sans coupure** : créer le NAT et le backend, la VM garde son IP.
+   ```powershell
+   terraform apply -target="google_compute_router_nat.nat" -target="google_compute_region_backend_service.web" -target="google_compute_firewall.lb_health_check"
+   ```
+   Le plan doit n'annoncer que des créations (`to add`), aucun `change` sur la VM.
+2. Dans un second terminal, mesurer la coupure (une requête par seconde, horodatée) :
+   ```powershell
+   while ($true) { $c = try { (Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 https://dc-ops.isen.fedyna.fr/api/v1/health/ready).StatusCode } catch { "KO" }; "$(Get-Date -Format HH:mm:ss) $c"; Start-Sleep 1 }
+   ```
+3. **Bascule** : `terraform plan`, qui doit afficher `google_compute_instance.web` **updated in-place** (retrait de `access_config`) et `google_compute_forwarding_rule.web[0]` **created**, et rien d'autre. Ne jamais appliquer un `must be replaced`. Puis `terraform apply`.
+4. Vérifier :
+   - `gcloud compute backend-services get-health chatisen-web-backend --region=europe-west1` : `HEALTHY` ;
+   - le site et la connexion Microsoft dans le navigateur ;
+   - depuis la VM (tunnel IAP) : `curl -sI https://ghcr.io` répond (sortie par le NAT) ;
+   - Prometheus : `up{job="api"} == 1`.
+5. Noter la durée de la coupure (premier et dernier `KO` de l'étape 2) dans l'ADR-0018 et le chapitre 9 du rapport.
+
+### Retour arrière (même durée de coupure)
+
+```powershell
+terraform apply -var="web_load_balancer=false" -target="google_compute_forwarding_rule.web"
+terraform apply -var="web_load_balancer=false"
+```
+
+La première commande supprime la règle de transfert et libère l'IP ; la seconde la rattache à la VM. Le NAT et le backend restent (non facturés sans règle de transfert, hors NAT des VM sans IP publique).
 
 ## Vérifications
 
