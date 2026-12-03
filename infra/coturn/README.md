@@ -24,7 +24,7 @@ pgrep -c docker-proxy               # attendu : 0
 
 Le trafic passe alors par les règles iptables de Docker. Ce réglage vit sur le disque de la VM : Terraform ne le pose pas, une VM recréée doit le recevoir à nouveau.
 
-**Constat du 03/12/2026** (`e2-small`, 2 Go, sans swap) : 207 processus `docker-proxy` d'environ 5,4 Mo chacun (PSS), soit près de 1,1 Go. La VM s'est ensuite figée : lecture disque continue d'environ 150 Mo/s, SSH et serveur de métadonnées en échec, redémarrage forcé nécessaire. La saturation mémoire est la cause probable ; l'heure du blocage coïncide avec la tâche `apt-daily`, sans preuve d'un lien.
+**Constat du 03/12/2026** (`e2-small`, 2 Go, sans swap) : 207 processus `docker-proxy` d'environ 5,4 Mo chacun (PSS), soit près de 1,1 Go. La VM s'est ensuite figée : lecture disque continue d'environ 150 Mo/s, SSH et serveur de métadonnées en échec, redémarrage forcé nécessaire. La saturation mémoire est la cause probable : lecture disque forte sans trafic réseau ni écriture. La lecture montait dès 10:15 UTC, avant la tâche `apt-daily` de 11:28 ; l'élément qui a fait basculer la machine n'est pas identifié (aucun historique mémoire sur la VM). Passer à `e2-medium` (4 Go) donnerait de la marge, pour un coût de VM plus élevé, sans supprimer ce gaspillage.
 
 | Mesure sur la VM (`free -m`) | Avant | Après |
 | --- | --- | --- |
