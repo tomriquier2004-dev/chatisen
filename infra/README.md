@@ -241,7 +241,7 @@ sudo IMAGE_TAG=local docker compose -f compose.prod.yml -f compose.build.yml up 
 
 ## Déployer depuis GitHub Actions
 
-Décision : [ADR-0025](../docs/adr/0025-deploiement-lance-par-la-ci.md). **Pas encore activé** : il faut d'abord les deux étapes ci-dessous.
+Décision : [ADR-0025](../docs/adr/0025-deploiement-lance-par-la-ci.md). **Prêt mais jamais exécuté** (état au 2026-12-03) : les deux étapes de préparation ci-dessous sont faites (`deploy.tf` appliqué, les trois secrets existent dans l'environnement `prod`).
 
 Activation (une seule fois) :
 
