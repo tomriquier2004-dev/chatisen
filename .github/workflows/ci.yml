@@ -99,6 +99,17 @@ jobs:
         run: pnpm typecheck
       - name: Tests
         run: pnpm test
+      # Les spécifications de docs/api/ sont générées du code : elles doivent être recommitées
+      # quand une route, un schéma ou un événement Socket.IO change (architecture § 5 et § 13.4).
+      - name: Contrats d'API à jour (OpenAPI et AsyncAPI)
+        run: |
+          pnpm --filter @chatisen/api openapi
+          pnpm --filter @chatisen/api asyncapi
+          git add --intent-to-add docs/api
+          git diff --exit-code --stat -- docs/api || {
+            echo "::error::docs/api/ ne correspond plus au code : lancer « pnpm --filter @chatisen/api openapi » et « pnpm --filter @chatisen/api asyncapi », puis committer le résultat."
+            exit 1
+          }
       - name: Tests de l'analyse qualité (Python)
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Build
