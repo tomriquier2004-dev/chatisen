@@ -2,8 +2,8 @@
 # Le réseau est créé une fois, avant le premier lancement : docker network create chatisen-observability
 # (voir « Prometheus et Grafana » dans infra/README.md). Usage :
 #   docker compose -f compose.prod.yml -f compose.observability.yml up -d
-# /metrics n'est pas publié par Caddy : seul Prometheus, sur ce réseau privé, l'atteint.
-# Caddy rejoint aussi ce réseau pour proxyfier les interfaces Grafana et Prometheus.
+# /metrics et l'interface Prometheus ne sont pas publiés par Caddy : seul Prometheus, sur ce réseau privé, atteint l'API.
+# Caddy rejoint ce réseau uniquement pour proxyfier Grafana.
 services:
   api:
     networks: [default, observability]
