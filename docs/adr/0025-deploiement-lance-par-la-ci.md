@@ -26,7 +26,7 @@
 
 - Workflow [`deploy.yml`](../../.github/workflows/deploy.yml), lancé à la main (`workflow_dispatch`), jamais automatiquement à la fusion : la VM est éteinte par défaut et une démonstration ne doit pas être interrompue.
 - Identité : fédération OIDC limitée à ce dépôt, à `main` et à l'environnement `prod` ([`deploy.tf`](../../infra/terraform/deploy.tf)).
-- Le script [`infra/deploy/deploy.sh`](../../infra/deploy/deploy.sh) refuse de déployer si un fichier suivi a été modifié sur la VM, télécharge les images avant tout changement, bascule commit et `IMAGE_TAG` ensemble, attend les contrôles de santé et revient en arrière en cas d'échec.
+- Le script [`infra/deploy/deploy.sh`](../../infra/deploy/deploy.sh) refuse de déployer si un fichier suivi a été modifié sur la VM ou si son commit n'est pas dans `main`, télécharge les images avant tout changement, bascule commit et `IMAGE_TAG` ensemble, attend les contrôles de santé et revient en arrière en cas d'échec.
 - Règle d'équipe : sur la VM, seul `.env` se modifie à la main.
 
 ## Conséquences
