@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.9.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.8.0...v0.9.0) (2026-12-03)
+
+
+### Fonctionnalités
+
+* **infra:** expose Grafana and Prometheus through Caddy ([#215](https://github.com/tomriquier2004-dev/chatisen/issues/215)) ([3339028](https://github.com/tomriquier2004-dev/chatisen/commit/333902800b03fb9b17e706e95ddbbb3662ce24da))
+* **infra:** put the web VM behind a regional passthrough load balancer ([#223](https://github.com/tomriquier2004-dev/chatisen/issues/223)) ([d555690](https://github.com/tomriquier2004-dev/chatisen/commit/d555690c587d2fbf5e686d3c5bb4761087a27275))
+* **shared:** machine-readable Socket.IO contract (AsyncAPI) and CI drift check for API specs ([#216](https://github.com/tomriquier2004-dev/chatisen/issues/216)) ([bb819de](https://github.com/tomriquier2004-dev/chatisen/commit/bb819de46d6b5911c6853e5acd0aafbf9203ba43))
+
+
+### Corrections
+
+* **infra:** add CSP and X-Frame-Options, raise HSTS to 6 months and return 413 on large API bodies ([#206](https://github.com/tomriquier2004-dev/chatisen/issues/206)) ([67e8bf0](https://github.com/tomriquier2004-dev/chatisen/commit/67e8bf013dfe3b50c56c9f520e7ca1c912723b66))
+* **infra:** fail fast in restore.sh and record the restore exercise ([#221](https://github.com/tomriquier2004-dev/chatisen/issues/221)) ([d5407ad](https://github.com/tomriquier2004-dev/chatisen/commit/d5407ad308e4ab1114ba419e1726c3665270c0a7))
+* **infra:** keep Prometheus private ([#228](https://github.com/tomriquier2004-dev/chatisen/issues/228)) ([33dae7f](https://github.com/tomriquier2004-dev/chatisen/commit/33dae7f0cb890811a8feaeb2c51bbf20acd56f41))
+* **infra:** refuse to deploy over a commit that is not on main ([#225](https://github.com/tomriquier2004-dev/chatisen/issues/225)) ([391ba33](https://github.com/tomriquier2004-dev/chatisen/commit/391ba33371464723862f3308e6ef554a29499076))
+* **infra:** turn the web load balancer on by default after the switchover ([#231](https://github.com/tomriquier2004-dev/chatisen/issues/231)) ([b492880](https://github.com/tomriquier2004-dev/chatisen/commit/b492880c1e6f365f160b4eb010c3c8aaf7ec626c))
+
+
+### Documentation
+
+* align the READMEs, ADRs and architecture with the state of 2026-12-02 ([#208](https://github.com/tomriquier2004-dev/chatisen/issues/208)) ([aaf9a4e](https://github.com/tomriquier2004-dev/chatisen/commit/aaf9a4e6ebf905540166b468fb9cfc1f827374f9))
+* **report:** write chapters 9 and 11 ([#212](https://github.com/tomriquier2004-dev/chatisen/issues/212)) ([cdae197](https://github.com/tomriquier2004-dev/chatisen/commit/cdae197ffe3366b8ed0853b22daee7c2163b10e4))
+
 ## [0.8.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.7.0...v0.8.0) (2026-12-02)
 
 
