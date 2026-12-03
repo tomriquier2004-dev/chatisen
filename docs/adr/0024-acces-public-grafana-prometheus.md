@@ -1,6 +1,6 @@
 # ADR-0024 : Accès public à Grafana et accès privé à Prometheus
 
-- **Statut** : proposée
+- **Statut** : proposé
 - **Date** : 2026-12-03
 - **Auteur (domaine)** : Mathys (exploitation)
 - **Relecteurs (autres domaines)** : Sha (infra), Tom (Flex)
