@@ -43,9 +43,20 @@ Tarifs relevés : règles de transfert, les cinq premières, 0,025 $ par heure (
 
 Terraform est en service (état dans un bucket Cloud Storage, imports appliqués, Cloud SQL et VM TURN créés). **Le load balancer n'a pas été créé** : la VM TURN a sa propre IP statique, ce qui correspond à l'option D ci-dessus (sans sous-domaine : l'API annonce l'IP). L'hypothèse « coturn derrière un load balancer passthrough » n'a donc pas été testée.
 
+## Mise en œuvre du load balancer web (2026-12-03)
+
+Le load balancer est décrit dans [`infra/terraform/lb.tf`](../../infra/terraform/lb.tf), **pour le seul trafic web** : option A (passthrough externe régional, TCP 80 et 443) devant la VM web, option D gardée pour TURN.
+
+- L'IP `chatisen-ip` passe de la VM à la règle de transfert `chatisen-web-lb` : **le DNS ne change pas**. Caddy garde le TLS et Let's Encrypt (le TCP arrive tel quel), l'IP du client est conservée.
+- Backend service régional, groupe d'instances non géré `chatisen-web-ig` (une VM), sonde TCP 443, règle de pare-feu `chatisen-lb-health-check` pour les plages des sondes (35.191.0.0/16, 209.85.204.0/22).
+- La VM web n'a plus d'IP publique ; elle sort par **Cloud NAT** (`chatisen-router`, `chatisen-nat`) pour GHCR, Let's Encrypt, Microsoft Entra ID et les API Google.
+- **coturn reste hors du load balancer**, sur sa propre IP (option D) : les paquets qu'il relaie vers les pairs, émis à son initiative, ne porteraient pas l'adresse du load balancer. Le premier point de la liste ci-dessous est donc abandonné.
+- La variable `web_load_balancer` (vrai par défaut) rend le load balancer réversible : à `false`, la règle de transfert est supprimée et l'IP revient sur la VM, **sans changer d'adresse**. La crainte « chaque création déplace l'IP statique » ne s'applique pas : l'IP est une ressource réservée, distincte de la règle.
+- **État** : code validé (`terraform validate`), **pas encore appliqué**. La bascule, sa durée et le coût réel seront relevés ici et dans le chapitre 9 du rapport.
+
 ## Conséquences
 
-- **Coût fixe** : environ 0,60 $ par jour (18 $ pour 720 heures) pour la règle de transfert. Il court **VM éteintes** : la règle « éteinte, la VM ne coûte que son disque et son IP » de `infra/README.md` ne vaut plus tant que le load balancer existe. Le traitement des données n'égalerait ce coût fixe qu'au-delà d'environ 1 100 Gio par mois. Jusqu'au 11 décembre, l'ordre de grandeur est de 9 $, à relever dans le rapport de facturation.
+- **Coût fixe** : environ 0,60 $ par jour (18 $ pour 720 heures) pour la règle de transfert, plus Cloud NAT pour la VM web (de l'ordre de 0,0014 $ par heure et par VM, plus 0,045 $ par Gio traité, tarifs à confirmer sur la page de tarifs de Cloud NAT). Il court **VM éteintes** : la règle « éteinte, la VM ne coûte que son disque et son IP » de `infra/README.md` ne vaut plus tant que le load balancer existe. Le traitement des données n'égalerait ce coût fixe qu'au-delà d'environ 1 100 Gio par mois. Jusqu'au 11 décembre, l'ordre de grandeur est de 9 $, à relever dans le rapport de facturation.
 - **La durée est le levier** : avec Terraform, le load balancer pourrait n'exister que pendant les mesures et les répétitions. Pratique **à valider**, car chaque création déplace l'IP statique.
 - **Bascule de l'IP** : l'IP, aujourd'hui attachée à la VM, doit être détachée avant d'être attribuée à la règle de transfert, ce qui interrompt le HTTPS et TURN le temps de la bascule. À faire hors d'une répétition de démo.
 - **Une IP statique réservée mais attribuée à rien coûte 0,01 $ par heure**, le double d'une IP sur VM (0,005 $ par heure) : la configuration doit la laisser toujours attribuée.
@@ -57,10 +68,11 @@ Terraform est en service (état dans un bucket Cloud Storage, imports appliqués
 
 ## À vérifier avant de passer à « accepté »
 
-- [ ] Un appel relayé par TURN passe, coturn étant derrière le load balancer.
+- [x] ~~Un appel relayé par TURN passe, coturn étant derrière le load balancer.~~ Abandonné le 2026-12-03 : TURN garde sa propre IP (option D), seul le web passe par le load balancer.
 - [x] Emplacement de l'état Terraform décidé et documenté : bucket Cloud Storage versionné, nom passé à `terraform init` ([`infra/terraform/README.md`](../../infra/terraform/README.md)).
 - [x] Ressources existantes importées, `terraform plan` sans changement : « 5 to import, 0 to add, 0 to change, 0 to destroy » le 26/11/2026 (#160).
-- [ ] Bascule de l'IP testée, durée de l'interruption mesurée.
+- [ ] Bascule de l'IP testée, durée de l'interruption mesurée (procédure : [`infra/terraform/README.md`](../../infra/terraform/README.md#load-balancer-lbtf)).
+- [ ] Sorties de la VM web par Cloud NAT vérifiées (tirage d'image, connexion Microsoft, renouvellement Let's Encrypt).
 - [ ] Coût du load balancer relevé dans le rapport de facturation et joint au chapitre 12.
 - [ ] Règle d'extinction de `infra/README.md` corrigée au moment où le load balancer est créé.
 - [ ] Avis du prof et de Tom sur la VM TURN séparée.
