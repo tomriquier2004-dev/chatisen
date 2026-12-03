@@ -26,7 +26,7 @@
 
 	# La CSP stricte concerne le client ChatISEN uniquement. Les interfaces Grafana et Prometheus
 	# chargent leurs propres ressources ; elles gardent néanmoins HSTS, nosniff et X-Frame-Options.
-	@application not path /grafana /grafana/* /prometheus /prometheus/*
+	@application not path /grafana /grafana/*
 	header @application Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 	handle /api/* {
@@ -43,22 +43,16 @@
 		reverse_proxy api:3000
 	}
 
-	# Interfaces de supervision : Grafana utilise son authentification native ; Prometheus
-	# est protégé ici par Basic Auth. Le préfixe public Prometheus est retiré avant proxy.
+	# Grafana est accessible publiquement via Caddy et conserve son authentification native.
+	# Prometheus n'a volontairement aucune route publique.
 	handle /grafana {
 		redir * /grafana/ 308
 	}
 	handle /grafana/* {
 		reverse_proxy grafana:3000
 	}
-	handle /prometheus {
-		redir * /prometheus/ 308
-	}
-	handle_path /prometheus/* {
-		basic_auth {
-			{$PROMETHEUS_AUTH_USER} {$PROMETHEUS_AUTH_HASH}
-		}
-		reverse_proxy prometheus:9090
+	handle /prometheus /prometheus/* {
+		respond "Not Found" 404
 	}
 
 	handle {
