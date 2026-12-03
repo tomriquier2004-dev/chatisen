@@ -1,6 +1,6 @@
 # Design System — ChatISEN
 
-> **Version** : 1.2 (logo, ambiance, petits écrans, avatars, icônes)  
+> **Version** : 1.3 (scène d'appel, barre rétractable, recherche, notifications ; mesures : `docs/reports/interface-web-2026-12-03.md`)  
 > **Plateforme cible** : Ordinateur (Desktop-first, écrans $\ge 1024\text{px}$) ; affichage adapté aux téléphones (§ 4.1)  
 > **Identité** : Jeune, communautaire, dynamique et sans friction.
 
@@ -38,7 +38,7 @@ Deux thèmes, **Clair** et **Sombre**, partagent les mêmes composants : seules 
 | :--- | :--- | :--- | :--- |
 | `--color-text-primary` | Charbon (Texte principal) | `#18181B` | Titres, corps de messages, libellés actifs |
 | `--color-text-secondary` | Texte secondaire | `#52525B` | Aperçus de messages, métadonnées, sous-titres |
-| `--color-text-muted` | Texte discret | `#8E8E98` | Horodatages, placeholders, états inactifs |
+| `--color-text-muted` | Texte discret | `#8E8E98` | Placeholders, icônes et états inactifs. **Pas pour du texte lisible** : contraste < 4,5 (mesure axe), utiliser `--color-text-secondary` pour les horodatages |
 | `--color-border-subtle` | Bordure discrète | `#E4E2DC` | Séparateurs de panneaux, contours de cartes |
 | `--color-border-strong` | Bordure active | `#D0CDC4` | Contours d'inputs au focus neutre, boutons secondaires |
 
@@ -148,7 +148,8 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 
 ### 5.1 Navigation & Sidebar Rétractable
 * **Largeur déployée** : `296px`.
-* **Largeur rétractée** : `76px` (affiche uniquement les icônes de navigation, l'avatar unique de chaque conversation et le badge numérique de non-lus).
+* **Largeur rétractée** : `76px` (affiche uniquement les icônes de navigation, l'avatar unique de chaque conversation et le badge numérique de non-lus). Bouton `Réduire / Déployer la barre latérale` à côté du logo ; choix mémorisé dans le navigateur (`localStorage`, clé `chatisen.sidebar`). Les textes restent dans le DOM, masqués visuellement, pour les lecteurs d'écran. Sans effet sur téléphone (§ 4.1).
+* **Recherche** : champ `Rechercher…` sous le bouton de création, filtre les deux sections par titre, sans tenir compte des majuscules ni des accents ; `Échap` l'efface.
 * **Bouton d'action unique** : `+ Créer une conversation` placé en tête de sidebar (fond `#F4C842`, texte `#18181B`). Ouvre une modale proposant explicitement le choix entre **Conversation privée** et **Groupe**.
 
 ### 5.2 Liste des Conversations & Notifications
@@ -158,6 +159,7 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 * **Conversation ouverte** : fond `--color-brand-soft` et repère doré de `3px` à gauche. **Non-lus** : titre en gras et aperçu en texte principal.
 * **Ligne de conversation** : avatar, titre, heure du dernier message (`HH:MM` aujourd'hui, `Hier`, sinon `JJ/MM`), aperçu sur une ligne et badge de non-lus.
 * **Pied de sidebar** : profil (avatar, nom affiché, `@nom_utilisateur`), bouton `Se déconnecter` (icône) et choix du thème (§ 2.5).
+* **Hors de l'onglet** : le titre de l'onglet porte le total des non-lus (`(3) ChatISEN`, plafonné à `99+`). Une notification du navigateur est envoyée pour un message reçu quand l'onglet est caché, seulement si l'utilisateur l'a autorisée par le bouton cloche du pied de sidebar (jamais de demande d'autorisation au chargement). Une notification par conversation (la suivante remplace la précédente).
 * **Notifications** : Uniquement représentées par un **badge numérique de messages non lus** (pilule dorée `#F4C842` ou sombre sobre avec compteur). Aucune pastille animée ni bannière intrusive.
 
 ### 5.3 Flux de Messages (Sans bulles massives)
@@ -165,6 +167,8 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
   * **Avatar** (`36px`) + **Nom d'affichage** + **Horodatage discret** sur la ligne d'en-tête.
   * **Corps du texte** directement sur la surface blanche (`--color-bg-surface`), limité à une largeur maximale de `72ch` pour un confort de lecture optimal.
   * Survol d'un message : fond `--color-bg-canvas` discret.
+  * Liens `http(s)` cliquables (soulignés en doré, ouverts dans un nouvel onglet avec `rel="noopener noreferrer nofollow"`) ; aucun autre schéma n'est transformé en lien.
+  * Chargement : squelettes (blocs qui respirent) au lieu d'un texte, dans la liste des conversations et le fil.
   * Les messages de l'utilisateur courant sont distingués par un léger repère latéral doré (`2px solid #F4C842`) ou une mention `Vous` discrète, conservant une harmonie visuelle totale.
   * États de livraison discrets (ex. : *Envoi…* puis horodatage confirmé via `seq` serveur).
   * **Séparateurs de jour** : `Aujourd'hui`, `Hier`, le jour de la semaine dans les 7 derniers jours, sinon la date complète ; libellé `Caption` centré sur un filet `--color-border-subtle`.
@@ -172,12 +176,14 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 * **Zone de saisie** : une carte (champ et bouton `Envoyer`) au rayon `12px` avec `--shadow-float` ; elle s'agrandit avec le texte jusqu'à environ 6 lignes (`160px`), puis défile ; `Entrée` envoie, `Maj+Entrée` va à la ligne (rappel en `Caption` sous la carte, masqué sur téléphone) ; contour doré et halo au focus.
 
 ### 5.4 Interface d'Appel (Remplacement de la conversation)
+* **Scène** : panneau sombre dans les deux thèmes (fond `#141417`, halo doré), au-dessus de l'application floutée ; plein écran sur téléphone. Grand avatar (`112px`) du correspondant : deux ondes dorées pendant la sonnerie, anneau vert une fois connecté. Chrono dans une pastille avec point vert.
+* **Boutons ronds** de `56px`, icône et libellé visible dessous (nom accessible identique) : `Accepter` (vert, pulsation), `Refuser` / `Raccrocher` / `Annuler l'appel` (rouge), micro et caméra (gris translucide, blanc quand coupés).
 * Lorsqu'un appel audio ou vidéo est actif, **la zone de conversation est intégralement remplacée** par la scène d'appel.
 * **Indicateur de qualité** : Un badge simple et lisible en haut de l'écran traduit l'état de la connexion WebRTC sans aucune donnée technique (pas de RTT, jitter ou perte de paquets exposés) :
   * `● Qualité : Excellente` (Vert)
   * `● Qualité : Correcte` (Ambre)
   * `● Qualité : Instable` (Rouge)
-* **Barre de contrôles** : Centrée en bas de scène, regroupant 4 actions sobres :
+* **Barre de contrôles** : Centrée en bas de scène, regroupant 4 actions sobres (partage d'écran : pas encore implémenté) :
   1. **Microphone** (Activer / Couper)
   2. **Caméra** (Activer / Couper)
   3. **Partage d'écran** (Démarrer / Arrêter)
