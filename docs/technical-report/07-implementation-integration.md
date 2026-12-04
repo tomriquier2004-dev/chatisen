@@ -1,6 +1,6 @@
 # 7. Implémentation et intégration
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo, partie messagerie), **à relire et compléter par Mathys** pour la partie appels (§ 5 et § 7), puis à relire par Tom. Le texte décrit le code de `main` au 2026-12-04 ; chaque affirmation renvoie à un fichier ou à un test. Ce qui n'est pas mesuré est écrit comme tel.
+> Statut : 🟠 brouillon du 2026-12-04 (Théo), version unique du chapitre : **Mathys la complète** pour la partie appels (§ 5 et § 7) à partir de sa contribution (PR #279) plutôt que d'en écrire une seconde, puis Tom relit. Le texte décrit le code de `main` au 2026-12-04, PR #272 comprise ; chaque affirmation renvoie à un fichier ou à un test. Ce qui n'est pas mesuré est écrit comme tel.
 
 ## Ce que ce chapitre établit
 
@@ -73,14 +73,15 @@ Le serveur ne transporte jamais le média ([ADR-0009](../adr/0009-webrtc-p2p-cot
 - Chaque type d'événement a sa propre limite de débit par utilisateur (5 invitations par minute, 120 descriptions et 180 candidats ICE par minute).
 - Le retrait d'un membre termine l'appel en cours dans la conversation (raison `removed`).
 
-**Côté client (`CallClient`, `callState.ts`).** Une machine d'état explicite (`idle`, `outgoing`, `incoming`, `connecting`, `connected`, `ended`) pilote l'interface. Avant chaque appel, le client demande des **identifiants TURN éphémères** à `GET /turn/credentials` (HMAC du secret partagé coturn, calculé côté serveur, `modules/turn/routes.ts`) puis les médias locaux. Les candidats ICE reçus avant la description distante sont mis en attente et appliqués ensuite. Couper le micro ou la caméra active ou désactive la piste existante, sans renégociation SDP ; l'état de la caméra est signalé à l'autre côté par `call:media-state`. Un passage de la connexion à `failed` termine l'appel avec `negotiationFailed`, compté dans les métriques d'appel.
+**Côté client (`CallClient`, `callState.ts`).** Une machine d'état explicite (`idle`, `outgoing`, `incoming`, `connecting`, `connected`, `ended`) pilote l'interface (`CallOverlay.tsx`). Avant chaque appel, le client demande des **identifiants TURN éphémères** à `GET /turn/credentials` (HMAC du secret partagé coturn, calculé côté serveur, `modules/turn/routes.ts`) puis les médias locaux. Les candidats ICE reçus avant la description distante sont mis en attente et appliqués ensuite. Couper le micro ou la caméra active ou désactive la piste existante, sans renégociation SDP ; l'état de la caméra est signalé à l'autre côté par `call:media-state`. Un passage de la connexion à `failed` termine l'appel avec `negotiationFailed`, compté dans les métriques d'appel.
 
-**Ce qui est vérifié.** Tests unitaires et d'intégration `modules/calls/calls.test.ts`, `features/calls/callClient.test.ts`, `callState.test.ts` ; parcours Playwright à deux navigateurs `apps/web/e2e/appels.e2e.ts` (appel vocal accepté puis raccroché, appel vidéo avec image distante et caméra coupée, refus, absence de réponse, pas d'appel en groupe). Le relais coturn est testé à part ([`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) : allocation, refus des identifiants faux ou expirés, pairs privés refusés, quota, perte de 19 % à 9,6 Mbit/s par client).
+**Ce qui est vérifié.** Tests unitaires et d'intégration `modules/calls/calls.test.ts`, `features/calls/callClient.test.ts`, `callState.test.ts` ; parcours Playwright à deux navigateurs `apps/web/e2e/appels.e2e.ts` (appel vocal accepté puis raccroché, appel vidéo avec image distante et caméra coupée, refus, absence de réponse, pas d'appel en groupe). Le relais coturn est testé à part ([`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) : allocation, refus des identifiants faux ou expirés, pairs privés refusés, quota, perte de 19 % à 9,6 Mbit/s par client). Ces essais valident le service TURN, **pas qu'un appel du navigateur passe par lui** : le type de candidat `relay` n'a pas été relevé pendant un vrai appel. Ce relevé (deux réseaux différents, `chrome://webrtc-internals`) est prévu par Théo et Mathys et sera consigné dans l'issue #117.
 
 **Limites connues (à confirmer par Mathys).**
 
 - **Pas de redémarrage ICE.** Le code ne fait pas de `restartIce()` : un changement de réseau pendant l'appel (Wi-Fi vers 4G) qui fait passer la connexion à `failed` termine l'appel au lieu de le rétablir.
 - **Minuteries en mémoire.** Les minuteries de sonnerie et de grâce sont gardées dans l'instance qui a reçu l'événement. Une API qui redémarre pendant une sonnerie ou un appel (déploiement, panne) perd ces minuteries, et aucun nettoyage n'est fait au démarrage : l'appel reste actif en base (`ended_at` vide). D'après le code, ses participants reçoivent alors `CALL_BUSY` à chaque nouvelle invitation tant que personne ne raccroche cet appel, ce que le client rechargé ne sait plus faire. **Non vérifié par un essai** ; à tester puis corriger (par exemple : terminer au démarrage les appels restés actifs).
+- **Pas de TURN sur TLS.** coturn tourne avec `no-tls` et seul le port 3478 est ouvert (`infra/coturn/turnserver.conf`, `infra/coturn/README.md`) : un réseau qui ne laisse passer que TCP 443 empêche le relais. Le média reste chiffré par DTLS-SRTP.
 - **Appels 1-1 uniquement.** Pas d'appel de groupe ni de conférence (hors périmètre, [ADR-0009](../adr/0009-webrtc-p2p-coturn.md)).
 
 ## 6. Présence et indicateur de frappe
@@ -97,7 +98,7 @@ Les deux sont des **signaux éphémères** : rien n'est stocké en base ni dans 
 
 - **Multi-instance.** Les rooms sont relayées entre instances par l'adapter Redis. La suite `apps/api/src/realtime/live-rooms.test.ts` démarre **deux instances** de l'API sur le même Redis et vérifie qu'un membre ajouté ou retiré sur l'une rejoint ou quitte la room sur l'autre (issue #57). En production, une seule instance tourne ([chapitre 9](09-infrastructure-deploiement.md)).
 - **Redis indisponible.** Le limiteur de débit bascule sur un limiteur en mémoire et la sonde `/health/ready` répond en moins d'une seconde grâce à un délai sur le `PING` Redis (issue #88).
-- **Collecte de la qualité d'appel.** Pendant un appel, le client échantillonne `getStats()` toutes les 5 s (RTT, gigue, perte, débit, type de candidat) et envoie des lots à `POST /calls/:id/quality`, stockés dans `call_quality_samples` (`features/calls/quality.ts`). Un défaut d'intégration a été trouvé le 2026-12-04 : `setInterval` était appelé détaché de `window`, ce qui lève « Illegal invocation » dans Chromium ; la collecte périodique ne démarrait pas et seul l'échantillon du raccrochage était envoyé. Le correctif et son test de non-régression sont dans la PR #272 (issue #271). Les tests unitaires utilisaient une fausse minuterie et ne pouvaient pas voir ce défaut ; aucun test Playwright ne vérifiait que des échantillons arrivaient en base pendant l'appel. **À compléter par Mathys** : indiquer si un tel test est ajouté.
+- **Collecte de la qualité d'appel.** Quand la connexion passe à `connected`, le client échantillonne `getStats()` toutes les 5 s (RTT, gigue, perte, débit sortant, type de candidat local) et envoie des lots de 6 échantillons (60 au plus par requête, le reste au raccrochage) à `POST /calls/:id/quality`, qui vérifie que l'utilisateur participe à l'appel avant d'écrire dans `call_quality_samples` (`features/calls/quality.ts`). Un défaut d'intégration a été trouvé le 2026-12-04 : `setInterval` était appelé détaché de `window`, ce qui lève « Illegal invocation » dans Chromium ; la collecte périodique ne démarrait pas et seul l'échantillon du raccrochage était envoyé. Le correctif, appel sur `globalThis` avec un test de non-régression, est fusionné (PR #272, issue #271) ; **il n'est pas encore vérifié en production** au moment de l'écriture. Les tests unitaires utilisaient une fausse minuterie et ne pouvaient pas voir ce défaut, et aucun test Playwright ne vérifie encore que des échantillons arrivent en base pendant l'appel.
 
 ## 8. Manques et travail restant
 
@@ -106,11 +107,18 @@ Les deux sont des **signaux éphémères** : rien n'est stocké en base ni dans 
 | Mesures de qualité d'appel sous dégradation réseau (`tc netem`) et PoC de détection d'anomalies | **non faites** : protocole écrit, aucune donnée | [`call-quality-netem.md`](../reports/call-quality-netem.md), issues #25 et #29 |
 | Architecture hexagonale à l'intérieur des modules | non commencée ; écarts aux règles entre modules listés | ADR-0023, [`architecture.md` § 13.2](../architecture.md#132-interfaces-entre-modules) |
 | Règle ESLint interdisant les imports entre intérieurs de modules | proposée, non écrite | ADR-0023, « Conséquences » |
+| Preuve d'un appel relayé par TURN (candidat `relay`) | à faire après le déploiement de la PR #272 | § 5, issue #117 |
+| Test Playwright des échantillons de qualité pendant un appel | absent | § 7 |
+| Nettoyage au démarrage des appels restés actifs | absent, défaut non vérifié par un essai | § 5 |
 | Redémarrage ICE pendant un appel | absent | § 5 |
 | Mesure de la durée de reprise après coupure | absente | § 4 |
 
 ## À faire par Mathys avant la relecture
 
-- Relire et corriger les § 5 et § 7 (appels, qualité d'appel), en particulier les limites, qui viennent d'une lecture du code et non d'essais.
-- Ajouter les choix d'implémentation des appels que le code ne dit pas (pourquoi pas de renégociation pour la caméra, choix des délais de 30 s et 10 s) avec leur source, ou les écrire comme non justifiés.
-- Remplacer la ligne « mesures de qualité » du § 8 par les résultats si la campagne #25 est faite avant le 8 décembre.
+Ce chapitre est la seule version du chapitre 7 : le texte définitif de la partie appels va ici, pas dans `brouillons/` (commentaire de Sha sur la PR #279). Pour ne pas répéter ce qui est déjà écrit :
+
+- **Reprendre de la PR #279** (§ 7.2 et 7.4 de la contribution) ce qui manque ici : le schéma d'états d'appel (le seul schéma utile au chapitre, d'après la relecture de Sha) et les erreurs de médias converties en états affichables. La table des événements, la table des ports coturn et la séquence des identifiants TURN sont déjà couvertes (§ 5, chapitre 9) et peuvent être laissées de côté.
+- **Relire les § 5 et § 7**, en particulier les limites, qui viennent d'une lecture du code et non d'essais.
+- **Justifier** les choix d'implémentation que le code ne dit pas (pas de renégociation pour la caméra, délais de 30 s et 10 s), avec leur source, ou les écrire comme non justifiés.
+- **Après le test d'appel** avec Théo : remplacer au § 5 « le type de candidat `relay` n'a pas été relevé » par le résultat consigné dans #117.
+- **Mesures #25** : si la campagne `tc netem` est faite avant le 8 décembre, mettre les résultats au chapitre 11 ou 12 et la ligne du § 8 à jour ; sinon laisser « non faites ».
