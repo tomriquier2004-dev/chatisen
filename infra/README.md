@@ -379,7 +379,7 @@ sudo docker stop chatisen-coturn
 sudo docker start chatisen-coturn
 ```
 
-Le test doit être réalisé en dehors d'un appel réel. Consigner la date, le temps de détection et le retour à l'état normal dans `docs/reports/`. Il n'a pas été exécuté depuis cette session : aucune VM TURN dédiée ni aucun destinataire d'alerte opérationnel n'est encore configuré.
+Le test doit être réalisé en dehors d'un appel réel. Consigner la date, le temps de détection et le retour à l'état normal dans `docs/reports/`. Fait le 2026-12-02 sur la VM TURN dédiée : [`tests-supervision-sauvegardes-2026-12-02.md`](../docs/reports/tests-supervision-sauvegardes-2026-12-02.md). Aucun destinataire d'alerte n'est encore configuré.
 
 
 ### Runbook court : coturn indisponible
@@ -407,13 +407,13 @@ Les appels P2P déjà établis peuvent continuer pendant une panne TURN ; les no
 1. Dans Prometheus, ouvrir `Status → Targets` et vérifier la cible `api`. Une cible `DOWN` indique que Prometheus ne joint plus `api:3000/metrics` ; cela peut venir de l'API ou du réseau Docker de supervision.
 2. Sur la VM applicative, vérifier l'état des services et les journaux :
    ```bash
-   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml ps
-   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml logs --tail=200 api
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml -f infra/compose/compose.cloudsql.yml ps
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml -f infra/compose/compose.cloudsql.yml logs --tail=200 api
    ```
-3. Vérifier les dépendances PostgreSQL et Redis, puis la sonde de disponibilité dans les journaux / l'état du conteneur. Ne pas redémarrer PostgreSQL ni supprimer de volume pour traiter une simple panne API.
+3. Vérifier les dépendances (Cloud SQL Auth Proxy, Redis ; depuis le 2026-12-02 la base est Cloud SQL et toute commande Compose de production inclut `compose.cloudsql.yml`, sinon l'API repart sur l'ancien PostgreSQL local), puis la sonde de disponibilité dans les journaux / l'état du conteneur. Ne pas redémarrer PostgreSQL ni supprimer de volume pour traiter une simple panne API.
 4. Si l'API est bloquée et que les dépendances sont saines, recréer uniquement le service API :
    ```bash
-   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml up -d --no-deps --force-recreate api
+   sudo docker compose --project-directory infra/compose --env-file infra/compose/.env -f infra/compose/compose.prod.yml -f infra/compose/compose.observability.yml -f infra/compose/compose.cloudsql.yml up -d --no-deps --force-recreate api
    ```
 5. Vérifier que le conteneur redevient `healthy`, que la cible `api` repasse `UP` dans Prometheus et que `ApiUnavailable` disparaît. Si l'alerte persiste, vérifier que l'API est bien raccordée au réseau externe `chatisen-observability`.
 
