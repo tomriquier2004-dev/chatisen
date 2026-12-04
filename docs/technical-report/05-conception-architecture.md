@@ -1,6 +1,20 @@
 # 5. Conception et documentation de l'architecture
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Mathys. Le document de référence reste [`docs/architecture.md`](../architecture.md) : ce chapitre en donne la synthèse, les choix structurants et leurs limites, et renvoie vers lui plutôt que de le recopier.
+> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Mathys. Le document de référence reste [`docs/architecture.md`](../architecture.md) : ce chapitre en donne la synthèse, les choix structurants et leurs limites, et renvoie vers lui plutôt que de le recopier. État décrit : production du 2026-12-04 (version 0.12.0, déployée par la CI à 11:16 UTC).
+
+## En bref
+
+- ChatISEN est un **monolithe modulaire** : une seule API (REST + Socket.IO) découpée en six modules, une base PostgreSQL (Cloud SQL) qui fait foi, Redis pour relier les instances.
+- **Le serveur ne transporte jamais l'audio ni la vidéo** : il fait la signalisation ; le média passe en pair-à-pair, ou par coturn sur une VM à part.
+- Les **contrats** (REST et événements temps réel) sont écrits une fois dans `packages/shared` ; OpenAPI et AsyncAPI en sont **générées**, et la CI bloque toute dérive.
+- Limites assumées : une seule instance d'API en production, architecture hexagonale non faite, choix argumentés mais **pas mesurés**.
+
+## À dire à l'oral
+
+1. « Un message = **une transaction** : on vérifie l'appartenance, on attribue un numéro d'ordre (`seq`) et on écrit. C'est la raison principale du monolithe. »
+2. « Le serveur ne voit jamais le média. Il relaie la signalisation, et **seulement entre les deux participants** de l'appel. »
+3. « Le contrat est écrit une fois et vérifié à la compilation et en CI : la documentation d'API **ne peut pas** diverger du code. »
+4. « Ce qui manque, on le dit : une seule instance en production, hexagonale non faite, six écarts aux règles entre modules. »
 
 ## Ce que ce chapitre établit
 
@@ -20,7 +34,12 @@ Cinq choix structurent tout le reste. Chacun est rattaché à une exigence et à
 | **Le contrôle d'accès est fait par le serveur** | le client ne choisit jamais les rooms Socket.IO qu'il écoute ; le serveur les fait suivre l'appartenance en direct (ajout, retrait) | FR-03, FR-16, NFR-04 | [`architecture.md` § 5.3](../architecture.md#53-changement-dappartenance-pendant-quun-membre-est-connecté-fr-03-fr-16-nfr-04) |
 | **Un seul déploiement, découpé en modules** | monolithe modulaire (une image `api`), modules par domaine avec des interfaces explicites, hexagonale visée à l'intérieur de chaque module | NFR-05, NFR-07 | [ADR-0023](../adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) (consigne C7) |
 
-**Pourquoi un monolithe modulaire et pas des micro-services** (résumé de l'ADR-0023) : l'envoi d'un message vérifie l'appartenance, incrémente `seq` et écrit en **une seule transaction** PostgreSQL ; des services séparés remplaceraient cette transaction par des échanges réseau et de la cohérence à terme. Chaque service ajouterait aussi une image à construire et à scanner, un pipeline, des flux réseau à prouver et des sondes à superviser, alors que le projet est noté sur la justification et la mesure de l'exploitation. La séparation est faite là où le profil de charge diffère vraiment : **coturn est un service distinct, sur sa propre VM**. Limite : cette décision est argumentée, **pas mesurée** ; aucune mesure ne compare un monolithe et des services sur ce projet.
+**Pourquoi un monolithe modulaire et pas des micro-services** (résumé de l'ADR-0023) :
+
+- **Cohérence** : l'envoi d'un message vérifie l'appartenance, incrémente `seq` et écrit en **une seule transaction** PostgreSQL. Des services séparés la remplaceraient par des échanges réseau et de la cohérence à terme.
+- **Coût d'exploitation** : chaque service ajoute une image à construire et à scanner, un pipeline, des flux réseau à prouver et des sondes à superviser.
+- **Séparation là où la charge diffère vraiment** : coturn (relais média) est un service distinct, sur sa propre VM.
+- **Limite** : décision argumentée, **pas mesurée** ; aucune mesure ne compare un monolithe et des services sur ce projet.
 
 ## 2. Vue d'ensemble et composants
 
@@ -66,7 +85,7 @@ Sources de cette vue : [chapitre 9](09-infrastructure-deploiement.md), [`infra/t
 | --- | --- |
 | Plusieurs instances d'API derrière Redis | **une seule** ; l'adapter Redis est testé sur deux instances (`live-rooms.test.ts`), le choix affinité ou WebSocket seul (ADR-0011) n'est pas tranché |
 | Logs centralisés dans Loki | **pas de Loki** : aucun fichier de `infra/` ne le déploie ; les logs JSON de l'API restent dans `docker compose logs` (chapitre 12) |
-| Copie des sauvegardes dans un bucket | **non faite** (#42) ; les dumps restent sur la VM, Cloud SQL a ses propres sauvegardes quotidiennes |
+| Copie des sauvegardes dans un bucket | **non faite** (#42, proposée comme limite écrite le 2026-12-04) ; les dumps restent sur la VM, Cloud SQL a ses propres sauvegardes quotidiennes |
 | VM TURN allumée | elle est arrêtée chaque nuit et doit être allumée avant toute démonstration ; un appel relayé échoue si elle est éteinte |
 | PostgreSQL du Compose | toujours démarré sur la VM, comme filet de retour arrière ; il ne reçoit plus d'écritures depuis la bascule du 2026-12-02 |
 
@@ -127,8 +146,33 @@ Les migrations sont **idempotentes** (`schema.test.ts`) et ont été rejouées s
 
 Deux flux méritent d'être relevés, parce que c'est là que la conception a dû traiter un cas difficile :
 
-1. **Retrait d'un membre connecté** (§ 5.3). Sans traitement particulier, un membre retiré resterait dans la room `conv:<id>` jusqu'à sa reconnexion et continuerait à recevoir les messages : une fuite d'accès. L'ordre retenu est **commit en base, puis sortie de la room relayée à toutes les instances par Redis, puis événement**, avec une revérification de l'appartenance à chaque événement entrant. Le cas « Redis perd le message » est borné par l'expiration de l'access token (15 min). Prouvé par `live-rooms.test.ts` (deux instances, client sur l'instance qui n'a pas traité la requête) et par le scénario e2e 4 (chapitre 8).
-2. **Appel 1-1** (§ 6.4). L'API délivre des identifiants TURN éphémères (HMAC du secret partagé avec coturn, durée de vie courte) et relaie l'offre, la réponse et les candidats ICE **uniquement entre les participants** de l'appel ; le client mesure la qualité toutes les 5 s et l'envoie par lots. Prouvé par `realtime.test.ts` (« relaie SDP/ICE uniquement entre participants ») et par les scénarios e2e d'appel. Le passage effectif par le relais TURN en production n'est **pas** démontré (candidat `relay` non relevé, [chapitre 10](10-evaluation-securite.md)).
+**1. Retrait d'un membre connecté** (§ 5.3)
+
+- **Risque** : sans traitement, un membre retiré resterait dans la room `conv:<id>` jusqu'à sa reconnexion et recevrait encore les messages (fuite d'accès).
+- **Solution** : commit en base, **puis** sortie de la room relayée à toutes les instances par Redis, **puis** événement ; l'appartenance est en plus revérifiée à chaque événement entrant.
+- **Cas dégradé** : si Redis perd l'ordre de sortie, l'accès est borné par l'expiration de l'access token (15 min).
+- **Preuve** : `live-rooms.test.ts` (deux instances, client sur celle qui n'a pas traité la requête) et scénario e2e 4 ([chapitre 8](08-tests-automatises-validation.md)).
+
+```mermaid
+sequenceDiagram
+    participant A as Admin (instance 1)
+    participant DB as PostgreSQL
+    participant R as Redis
+    participant B as Membre retiré (instance 2)
+    A->>DB: DELETE membre (commit)
+    A->>R: sortir B de conv:id (toutes instances)
+    R->>B: socket retirée de la room
+    A-->>B: conversation:member-removed
+    Note over B: plus aucun message de conv:id
+```
+
+**2. Appel 1-1** (§ 6.4)
+
+- L'API délivre des **identifiants TURN éphémères** (HMAC du secret partagé avec coturn, durée de vie courte).
+- Elle relaie l'offre, la réponse et les candidats ICE **uniquement entre les deux participants**.
+- Le client mesure la qualité (`getStats`) toutes les 5 s et l'envoie par lots.
+- **Preuve** : `realtime.test.ts` (« relaie SDP/ICE uniquement entre participants ») et scénarios e2e d'appel.
+- **Non démontré** : le passage effectif par le relais TURN en production (candidat `relay` non relevé, [chapitre 10](10-evaluation-securite.md)).
 
 ## 7. Limites et documents à corriger
 

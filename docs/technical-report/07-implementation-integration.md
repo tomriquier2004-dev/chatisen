@@ -2,6 +2,21 @@
 
 > Statut : 🟠 brouillon du 2026-12-04 (Théo), version unique du chapitre : **Mathys la complète** pour la partie appels (§ 5 et § 7) à partir de sa contribution (PR #279) plutôt que d'en écrire une seconde, puis Tom relit. Le texte décrit le code de `main` au 2026-12-04, PR #272 comprise ; chaque affirmation renvoie à un fichier ou à un test. Ce qui n'est pas mesuré est écrit comme tel.
 
+## En bref
+
+- **Monorepo à trois paquets** : `packages/shared` (contrats), `apps/api` (Fastify + Socket.IO), `apps/web` (Preact). Le client et le serveur ne partagent que les contrats.
+- **Messages** : ordre attribué par la base (`seq`) dans une transaction, doublons impossibles grâce au `clientMsgId` (§ 3).
+- **Reprise** : après une coupure, le client se reconnecte avec un jeton neuf et réclame les messages manqués à partir du dernier `seq` reçu (§ 4).
+- **Présence et frappe** : signaux éphémères, rien en base, limités aux personnes qui partagent une conversation (§ 6).
+- Appels (§ 5) et intégration de bout en bout (§ 7) : partie de Mathys, en cours de relecture.
+
+## À dire à l'oral (partie messagerie)
+
+1. « Le client génère un identifiant par message ; si le réseau coupe et qu'il renvoie, la base refuse le doublon. **Zéro doublon, zéro trou.** »
+2. « Le serveur relit l'appartenance **à chaque événement**, pas seulement à la connexion. »
+3. « Après une coupure, on rattrape par numéro de séquence : c'est testé à deux navigateurs dans la CI. »
+4. « Limite connue : les envois concurrents dans une même conversation sont sérialisés, et la durée de reprise n'est pas mesurée. »
+
 ## Ce que ce chapitre établit
 
 - L'organisation du code et les conventions qui la tiennent (dépôt, contrats, CI).
@@ -42,6 +57,15 @@ Le dépôt est un **monorepo pnpm** (`pnpm-workspace.yaml`) à trois paquets :
 2. le serveur cherche d'abord un message existant avec ce `clientMsgId` dans la conversation : s'il existe et vient du même expéditeur, il est renvoyé tel quel (`created: false`), sans nouvelle diffusion ; s'il vient d'un autre membre, l'envoi est refusé sans révéler le message (issue #74) ;
 3. sinon, dans **une seule transaction**, `UPDATE conversations SET last_seq = last_seq + 1 RETURNING last_seq` puis insertion du message avec ce `seq` ;
 4. si deux envois identiques arrivent en même temps, le second échoue sur la contrainte d'unicité, sa transaction (incrément compris) est annulée et le premier message est renvoyé.
+
+```mermaid
+flowchart LR
+    S["message:send<br/>(clientMsgId)"] --> E{"clientMsgId<br/>déjà connu ?"}
+    E -- "oui, même expéditeur" --> R["renvoie le message existant<br/>(pas de diffusion)"]
+    E -- "oui, autre membre" --> X["refus"]
+    E -- "non" --> T["transaction :<br/>last_seq + 1, INSERT"]
+    T --> C["commit"] --> D["diffusion à conv:id"]
+```
 
 Le message n'est diffusé à la room `conv:<id>` qu'après le commit et seulement s'il vient d'être créé. Le `seq` est donc attribué par la base, sans trou ni doublon dans une conversation, et un renvoi après coupure ne crée pas de doublon (FR-17, FR-18).
 
@@ -107,7 +131,7 @@ Les deux sont des **signaux éphémères** : rien n'est stocké en base ni dans 
 | Mesures de qualité d'appel sous dégradation réseau (`tc netem`) et PoC de détection d'anomalies | **non faites** : protocole écrit, aucune donnée | [`call-quality-netem.md`](../reports/call-quality-netem.md), issues #25 et #29 |
 | Architecture hexagonale à l'intérieur des modules | non commencée ; écarts aux règles entre modules listés | ADR-0023, [`architecture.md` § 13.2](../architecture.md#132-interfaces-entre-modules) |
 | Règle ESLint interdisant les imports entre intérieurs de modules | proposée, non écrite | ADR-0023, « Conséquences » |
-| Preuve d'un appel relayé par TURN (candidat `relay`) | à faire après le déploiement de la PR #272 | § 5, issue #117 |
+| Preuve d'un appel relayé par TURN (candidat `relay`) | à faire ; la PR #272 est déployée depuis le 2026-12-04 (11:16 UTC) | § 5, issue #117 |
 | Test Playwright des échantillons de qualité pendant un appel | absent | § 7 |
 | Nettoyage au démarrage des appels restés actifs | absent, défaut non vérifié par un essai | § 5 |
 | Redémarrage ICE pendant un appel | absent | § 5 |
