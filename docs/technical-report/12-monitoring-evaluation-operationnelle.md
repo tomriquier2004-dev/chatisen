@@ -21,7 +21,7 @@
 
 - Ce qui est observé en production (métriques, tableaux de bord, journaux, sondes, alertes), avec les preuves qu'il fonctionne.
 - Comment une panne est détectée et investiguée, d'après les incidents réellement vécus.
-- L'analyse des données d'usage et de qualité, et le PoC IA (résultats mesurés, pas supposés).
+- L'analyse des données d'usage et de qualité, ainsi que l'état du PoC de détection d'anomalies.
 - Les procédures d'exploitation (runbooks), en précisant celles qui ont été exercées.
 
 ## 1. Ce qui est observé
@@ -121,9 +121,9 @@ Les incidents réellement rencontrés disent comment la détection s'est faite *
 
 **Constat** : aucun de ces incidents n'a été détecté par une alerte. Ils l'ont été par la personne qui faisait l'opération, ce qui suffit pour des opérations planifiées mais pas pour une panne la nuit ou pendant que personne ne regarde. C'est la principale limite opérationnelle du projet.
 
-## 4. Analyse des données d'usage et de qualité ; PoC IA
+## 4. Analyse des données d'usage et de qualité ; PoC de détection d'anomalies
 
-**État au 2026-12-04 : rien n'est mesuré.** Aucun résultat n'est donné ici, car aucun n'existe.
+**État au 2026-12-04 : aucune analyse expérimentale n'est disponible.**
 
 | Axe | Issue | État | Ce qui manque |
 | --- | --- | --- | --- |
