@@ -137,7 +137,7 @@ Les deux sont des **signaux éphémères** : rien n'est stocké en base ni dans 
 
 | Sujet | État au 2026-12-04 | Où |
 | --- | --- | --- |
-| Mesures de qualité d'appel sous dégradation réseau (`tc netem`) et PoC de détection d'anomalies | **non faites** : protocole écrit, aucune donnée | [`call-quality-netem.md`](../reports/call-quality-netem.md), issues #25 et #29 |
+| Mesures de qualité WebRTC en appel réel et sous réseau dégradé | collecte implémentée ; validation en appel et campagne réseau non réalisées | [`call-quality-netem.md`](../reports/call-quality-netem.md), issue #25 ; analyse du PoC au chapitre 12 § 4 |
 | Architecture hexagonale à l'intérieur des modules | non commencée ; écarts aux règles entre modules listés | ADR-0023, [`architecture.md` § 13.2](../architecture.md#132-interfaces-entre-modules) |
 | Règle ESLint interdisant les imports entre intérieurs de modules | proposée, non écrite | ADR-0023, « Conséquences » |
 | Preuve d'un appel relayé par TURN (candidat `relay`) | à faire ; la PR #272 est déployée depuis le 2026-12-04 (11:16 UTC) | § 5, issue #117 |
