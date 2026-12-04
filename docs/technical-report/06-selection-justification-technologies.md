@@ -16,10 +16,4 @@ Les choix ci-dessous répondent au périmètre fonctionnel tout en limitant le n
 
 ## 6.1. Cohérence et limites des choix
 
-Preact/Vite et TypeScript/Fastify constituent les bases du client et du serveur. TypeBox limite les divergences de contrats ; PostgreSQL assure la persistance transactionnelle ; Redis permet la diffusion cohérente entre instances. Socket.IO est réservé aux événements et à la signalisation : les flux média restent sur WebRTC, avec coturn comme relais de secours.
-
-Caddy est l'unique point d'entrée HTTP(S) ; Docker Compose décrit les conteneurs utilisés en développement et au déploiement. Cette combinaison convient à l'infrastructure actuelle, mais ne constitue pas un orchestrateur multi-hôte. Terraform rend les ressources GCP rejouables, au prix d'un état à sécuriser et à sauvegarder.
-
-Le stockage des mots de passe repose sur Argon2id ; les sessions applicatives combinent JWT courts et refresh tokens rotatifs. Microsoft Entra ID complète la connexion locale sans remplacer la session ChatISEN : l'API valide le retour OIDC puis ouvre une session applicative. En contrepartie, cette option dépend de Microsoft et d'un secret conservé côté serveur.
-
-Les statuts des ADR restent la référence pour distinguer décisions proposées, implémentations et validations. Par exemple, Cloud SQL et coturn sont déployés mais la base n'est pas hautement disponible ; le load balancer envisagé n'est pas en service ; l'accès Prometheus/Grafana est décrit par une proposition d'ADR. Les performances et la fiabilité sont donc évaluées dans les chapitres et rapports de mesure, et non déduites du seul choix d'une technologie.
+La pile forme un ensemble cohérent pour le périmètre actuel : client et API typés, contrats partagés, persistance transactionnelle, diffusion temps réel séparée des médias et infrastructure reproductible. Les ADR indiquent le statut réel de chaque décision. Cloud SQL reste zonal sans haute disponibilité, le load balancer étudié n'est pas en service et la supervision ne constitue pas une preuve de disponibilité. Les performances et la fiabilité doivent donc être établies par les tests et mesures des chapitres correspondants.
