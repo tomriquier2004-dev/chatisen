@@ -78,7 +78,7 @@ def rules():
             out.append(f"        annotations:")
             out.append(f"          summary: \"Budget d'erreur « {s['id']} » consommé au taux {str(burn).replace('.', ',')} (SLO {s['label']} %)\"")
             out.append(f"          description: \"Plus de {t_pct(t)} des {s['what']}, sur {lw} et sur {sw} : si cela continue, {consumed} du budget d'erreur de 30 jours est consommé en {lw}.\"")
-            out.append(f"          runbook: \"docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé\"")
+            out.append(f"          runbook: \"docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé\"")
     return "\n".join(out) + "\n"
 
 def t_pct(t):
@@ -96,7 +96,7 @@ def ann(sli_id, pair_name):
     return {
       "summary": f"Budget d'erreur « {s['id']} » consommé au taux {str(burn).replace('.', ',')} (SLO {s['label']} %)",
       "description": f"Plus de {t_pct(t)} des {s['what']}, sur {lw} et sur {sw} : si cela continue, {consumed} du budget d'erreur de 30 jours est consommé en {lw}.",
-      "runbook": "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé",
+      "runbook": "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé",
     }
 
 def alert(sli_id, pair_name, firing, at):

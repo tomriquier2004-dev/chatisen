@@ -25,7 +25,7 @@ tests:
             exp_annotations:
               summary: "Budget d'erreur « rest_availability » consommé au taux 14,4 (SLO 99.5 %)"
               description: "Plus de 7,2 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
-              runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - eval_time: "486m"
         alertname: "RestAvailabilityBurnMedium"
         exp_alerts:
@@ -40,7 +40,7 @@ tests:
             exp_annotations:
               summary: "Budget d'erreur « rest_availability » consommé au taux 1 (SLO 99.5 %)"
               description: "Plus de 0,5 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
-              runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - eval_time: "495m"
         alertname: "RestAvailabilityBurnMedium"
         exp_alerts:
@@ -51,7 +51,7 @@ tests:
             exp_annotations:
               summary: "Budget d'erreur « rest_availability » consommé au taux 6 (SLO 99.5 %)"
               description: "Plus de 3 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
-              runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
   - name: "REST disponibilité : une minute de panne ne déclenche aucune alerte"
     interval: "1m"
     input_series:
@@ -90,7 +90,7 @@ tests:
             exp_annotations:
               summary: "Budget d'erreur « rest_availability » consommé au taux 1 (SLO 99.5 %)"
               description: "Plus de 0,5 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
-              runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - eval_time: "5760m"
         alertname: "RestAvailabilityBurnFast"
         exp_alerts:
@@ -147,7 +147,7 @@ tests:
             exp_annotations:
               summary: "Budget d'erreur « rest_latency » consommé au taux 14,4 (SLO 99 %)"
               description: "Plus de 14,4 % des requêtes HTTP de l'API dépassent 500 ms, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
-              runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
   - name: "Messagerie disponibilité : 10 minutes d'erreurs internes déclenchent la page rapide"
     interval: "1m"
     input_series:
@@ -168,7 +168,7 @@ tests:
             exp_annotations:
               summary: "Budget d'erreur « message_availability » consommé au taux 14,4 (SLO 99.5 %)"
               description: "Plus de 7,2 % des envois de message (message:send) sont acquittés par une erreur interne, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
-              runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
   - name: "Messagerie disponibilité : les refus attendus (client_error) ne consomment pas le budget"
     interval: "1m"
     input_series:
@@ -205,7 +205,7 @@ tests:
             exp_annotations:
               summary: "Budget d'erreur « rest_availability » consommé au taux 14,4 (SLO 99.5 %)"
               description: "Plus de 7,2 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
-              runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - eval_time: "505m"
         alertname: "RestAvailabilityBurnFast"
         exp_alerts:

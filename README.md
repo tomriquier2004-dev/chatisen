@@ -19,7 +19,7 @@ Plateforme de communication temps réel : **messagerie**, **appels voix** et **v
 | Architecture cible | [`docs/architecture.md`](docs/architecture.md) |
 | Design system (UI) | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) |
 | Décisions d'architecture | [`docs/adr/`](docs/adr/) |
-| Rapport final (13 sections) | [`docs/report/`](docs/report/) |
+| Rapport final (13 sections) | [`docs/technical-report/`](docs/technical-report/) |
 | Rapports de mesure | [`docs/reports/`](docs/reports/) |
 | Équipe, rôles, règles de décision | [`docs/team.md`](docs/team.md) |
 | Questions / réponses de l'encadrant | [`docs/prof-qa.md`](docs/prof-qa.md) |

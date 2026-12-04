@@ -59,7 +59,7 @@ référencé par les issues, PR, tests et sections du rapport.
 
 ## Exigences de sécurité
 
-À définir en phase 0 à partir du modèle de menaces (STRIDE), au format `SEC-xx`. Voir `docs/report/10-evaluation-securite.md`.
+À définir en phase 0 à partir du modèle de menaces (STRIDE), au format `SEC-xx`. Voir `docs/technical-report/10-evaluation-securite.md`.
 
 ## Hors périmètre / à confirmer
 

@@ -1,6 +1,6 @@
 # Rapport : test de restauration PostgreSQL
 
-> Issue #9 · NFR-03, NFR-04, NFR-07 · Runbook : [chapitre 12](../report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql)
+> Issue #9 · NFR-03, NFR-04, NFR-07 · Runbook : [chapitre 12](../technical-report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql)
 
 ## Objectif
 

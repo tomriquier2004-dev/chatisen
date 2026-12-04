@@ -71,7 +71,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « rest_availability » consommé au taux 14,4 (SLO 99.5 %)"
           description: "Plus de 7,2 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: RestAvailabilityBurnMedium
         expr: >-
           slo:rest_availability:error_ratio_rate6h > 0.03
@@ -84,7 +84,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « rest_availability » consommé au taux 6 (SLO 99.5 %)"
           description: "Plus de 3 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: RestAvailabilityBurnSlow
         expr: >-
           slo:rest_availability:error_ratio_rate3d > 0.005
@@ -97,7 +97,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « rest_availability » consommé au taux 1 (SLO 99.5 %)"
           description: "Plus de 0,5 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: RestLatencyBurnFast
         expr: >-
           slo:rest_latency:error_ratio_rate1h > 0.144
@@ -110,7 +110,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « rest_latency » consommé au taux 14,4 (SLO 99 %)"
           description: "Plus de 14,4 % des requêtes HTTP de l'API dépassent 500 ms, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: RestLatencyBurnMedium
         expr: >-
           slo:rest_latency:error_ratio_rate6h > 0.06
@@ -123,7 +123,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « rest_latency » consommé au taux 6 (SLO 99 %)"
           description: "Plus de 6 % des requêtes HTTP de l'API dépassent 500 ms, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: RestLatencyBurnSlow
         expr: >-
           slo:rest_latency:error_ratio_rate3d > 0.01
@@ -136,7 +136,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « rest_latency » consommé au taux 1 (SLO 99 %)"
           description: "Plus de 1 % des requêtes HTTP de l'API dépassent 500 ms, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: MessageAvailabilityBurnFast
         expr: >-
           slo:message_availability:error_ratio_rate1h > 0.072
@@ -149,7 +149,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « message_availability » consommé au taux 14,4 (SLO 99.5 %)"
           description: "Plus de 7,2 % des envois de message (message:send) sont acquittés par une erreur interne, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: MessageAvailabilityBurnMedium
         expr: >-
           slo:message_availability:error_ratio_rate6h > 0.03
@@ -162,7 +162,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « message_availability » consommé au taux 6 (SLO 99.5 %)"
           description: "Plus de 3 % des envois de message (message:send) sont acquittés par une erreur interne, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: MessageAvailabilityBurnSlow
         expr: >-
           slo:message_availability:error_ratio_rate3d > 0.005
@@ -175,7 +175,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « message_availability » consommé au taux 1 (SLO 99.5 %)"
           description: "Plus de 0,5 % des envois de message (message:send) sont acquittés par une erreur interne, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: MessageLatencyBurnFast
         expr: >-
           slo:message_latency:error_ratio_rate1h > 0.144
@@ -188,7 +188,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « message_latency » consommé au taux 14,4 (SLO 99 %)"
           description: "Plus de 14,4 % des envois de message mettent plus de 500 ms à être acquittés, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: MessageLatencyBurnMedium
         expr: >-
           slo:message_latency:error_ratio_rate6h > 0.06
@@ -201,7 +201,7 @@ groups:
         annotations:
           summary: "Budget d'erreur « message_latency » consommé au taux 6 (SLO 99 %)"
           description: "Plus de 6 % des envois de message mettent plus de 500 ms à être acquittés, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
       - alert: MessageLatencyBurnSlow
         expr: >-
           slo:message_latency:error_ratio_rate3d > 0.01
@@ -214,4 +214,4 @@ groups:
         annotations:
           summary: "Budget d'erreur « message_latency » consommé au taux 1 (SLO 99 %)"
           description: "Plus de 1 % des envois de message mettent plus de 500 ms à être acquittés, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
-          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+          runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
