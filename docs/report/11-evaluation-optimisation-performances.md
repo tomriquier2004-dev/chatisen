@@ -1,6 +1,6 @@
 # 11. Évaluation et optimisation des performances
 
-> Statut : 🟠 rédigé le 2026-12-02, complété le 2026-12-04. **L'hypothèse du pool PostgreSQL a été testée et n'est pas confirmée** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) ; le goulot reste à identifier. Reste : mesure depuis un second générateur, relecture par un autre domaine.
+> Statut : 🟠 rédigé le 2026-12-02, complété le 2026-12-04. **L'hypothèse du pool PostgreSQL a été testée et n'est pas confirmée** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) ; le goulot est côté serveur (confirmé depuis un second générateur) mais non identifié. Reste : test avec un Cloud SQL à cœur dédié, relecture par un autre domaine.
 
 ## Ce que ce chapitre établit
 
@@ -112,9 +112,9 @@ La mémoire est très loin de la limite (8 Go) : la VM est dimensionnée large p
 | HTTP/3 désactivé (l'UDP 443 n'est pas ouvert) | non, décision de configuration |
 | **Pool PostgreSQL gardé à 10** | **oui** : 18 connexions n'apportent rien ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) |
 | Réduire le nombre de requêtes SQL par appel de la liste des conversations et de `health/ready` | **à mesurer d'abord** |
-| Passer Cloud SQL à `db-g1-small`, ou deux instances d'API derrière le même Redis | non justifié tant que le goulot n'est pas identifié (ADR-0011 ouvert) |
+| Passer Cloud SQL à `db-g1-small`, ou deux instances d'API derrière le même Redis | Cloud SQL est le premier suspect, à tester avant de décider (ADR-0011 ouvert) |
 
-**Expérience réalisée le 2026-12-04** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) : `max_connections` de `db-f1-micro` vaut 25. La dispersion entre passages identiques dépasse l'effet du pool, ce qui met en cause le générateur sans le prouver. **Expérience suivante** : les mêmes paliers depuis une VM du projet, avec les temps de réponse relevés côté serveur.
+**Expérience réalisée le 2026-12-04** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) : `max_connections` de `db-f1-micro` vaut 25. Les mêmes paliers depuis une VM du projet donnent la même rupture : le poste n'est pas en cause. **Expérience suivante** : les refaire avec un Cloud SQL à cœur dédié, avec les temps de réponse relevés côté serveur.
 
 ## 8. Limites
 
