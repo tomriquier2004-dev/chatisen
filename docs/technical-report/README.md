@@ -10,7 +10,7 @@ Les 13 sections suivent les 13 étapes du travail d'ingénierie du briefing. Les
 | --- | --- | --- | --- | --- | --- |
 | 1 | [Analyse et spécification des exigences](01-analyse-specification-exigences.md) | 🔴 | Tom | Théo | `docs/requirements/requirements.md`, `docs/prof-qa.md`, `docs/DELIVERABLES.md` |
 | 2 | [Contraintes fonctionnelles et non fonctionnelles](02-contraintes-fonctionnelles-non-fonctionnelles.md) | 🔴 | Tom | Mathys | NFR-01 à NFR-07, consignes C1 à C7 de `docs/prof-qa.md`, `docs/risks.md` |
-| 3 | [Recherche technique et architecturale](03-recherche-technique-architecturale.md) | 🟠 brouillon à relire | Mathys | Tom | ADR-0004, 0009, 0016, 0019 ; `../architecture.md` § 6 et 7 ; `docs/reports/call-quality-netem.md` |
+| 3 | [Recherche technique et architecturale](03-recherche-technique-architecturale.md) | 🟠 brouillon à relire | Mathys | Tom | ADR-0004, 0008, 0009, 0017, 0019, 0023, 0024 ; `../architecture.md` § 6, 7 et 13 ; `docs/reports/call-quality-netem.md` |
 | 4 | [Comparaison des solutions possibles](04-comparaison-des-solutions.md) | 🔴 | Tom | Sha | sections « Options considérées » des ADR ; `docs/reports/bundle-preact-vs-react.md` |
 | 5 | [Conception et documentation de l'architecture](05-conception-architecture.md) | 🟠 brouillon, à relire | Théo | Mathys | `docs/architecture.md`, `docs/diagrams/`, `docs/api/` (OpenAPI et AsyncAPI), ADR-0023 |
 | 6 | [Sélection et justification des technologies](06-selection-justification-technologies.md) | 🟠 brouillon à relire | Mathys | Théo | ADR-0002, 0003, 0005, 0006, 0007, 0014, 0017, 0018, 0020, 0022, 0024 |
@@ -22,7 +22,7 @@ Les 13 sections suivent les 13 étapes du travail d'ingénierie du briefing. Les
 | 12 | [Monitoring et évaluation opérationnelle](12-monitoring-evaluation-operationnelle.md) | 🟠 brouillon, à relire ; analyse d'usage (#28) et PoC IA (#25) à faire | Théo | Tom | `infra/observability/`, `docs/reports/exercice-restauration-2026-12-03.md` |
 | 13 | [Documentation technique et démonstration](13-documentation-demonstration.md) | 🔴 | Tom | Sha | `README.md`, `infra/README.md`, `CONTRIBUTING.md`, scénario de démonstration (à écrire) |
 
-**État réel au 2026-12-03** : 2 chapitres rédigés, à relire (9 et 11) ; le 10 est en cours ; le 12 ne contient que des runbooks (son texte de synthèse reste à écrire) ; **9 chapitres sont vides** (1 à 8 et 13).
+**État réel au 2026-12-04** : les chapitres 3, 5, 6, 8, 9 et 11 sont en brouillon ou à relire ; le chapitre 7 est commun à Théo (messagerie) et Mathys (appels) ; le 10 est en cours ; le 12 doit encore être complété au-delà de ses runbooks ; les chapitres 1, 2, 4 et 13 restent à écrire.
 
 **Charge de relecture le 7 décembre** : Tom 4 (3, 7, 9, 12), Théo 3 (1, 6, 11), Mathys 3 (2, 5, 8), Sha 3 (4, 10, 13). Un relecteur n'est jamais le rédacteur ; Sha, déjà chargé par le déploiement, a le moins de chapitres techniques à relire.
 
