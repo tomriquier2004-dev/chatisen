@@ -93,7 +93,7 @@ Légende de la colonne « Preuve » : ✅ démontré par un test ou une mesure (
 | Flex (sécurité) | à faire | |
 | Messagerie | à faire | |
 | Appels | à faire | |
-| Infra | à faire | |
+| Infra | 04/12 |Pas de menace manquante côté infra en dehors de N6 (Redis sans mot de passe sur le réseau Docker), à ajouter comme limite avec le réseau Docker unique (#153). Avis : A accepté ; B : ne plus afficher la presence avec des personnes avec qui on n'a jamais echangé, accepté comme limite si ce n'est pas changé d'ici la présentation ; C accepté après test ; D accepté ; E à tester puis corriger ; F non fait.|
 
 ### Limites de ce brouillon
 
