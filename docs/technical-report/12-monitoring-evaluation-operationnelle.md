@@ -1,6 +1,6 @@
 # 12. Monitoring et évaluation opérationnelle
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Tom. Synthèse rédigée ; **l'analyse des données d'usage (#28) et l'évaluation du PoC IA (#25) ne sont pas faites** (§ 4) ; les runbooks sont en fin de chapitre. État décrit : production du 2026-12-04 après le déploiement de 11:16 UTC (version 0.12.0).
+> État au 4 décembre 2026 : l'analyse des données d'usage (#28) et l'évaluation expérimentale du PoC de détection (#29) ne sont pas réalisées (§ 4). Les runbooks sont présentés en fin de chapitre. État de production après le déploiement de 11:16 UTC (version 0.12.0).
 
 ## En bref
 
@@ -32,7 +32,7 @@ La supervision tourne sur la VM web, dans le Compose [`infra/observability/`](..
 | --- | --- | --- | --- |
 | Disponibilité de l'API et de coturn | `up{job="api"}`, `up{job="coturn"}` (Prometheus) | ✅ | cible `api` à 1 vérifiée le 2026-12-02 après réalignement de la VM ; test d'alerte coturn (§ 2) |
 | Cycle de vie des appels : démarrés, acceptés, terminés par raison, échecs de négociation, durée | compteurs de l'API (`apps/api/src/realtime/call-metrics.ts`), exposés sur `/metrics` | ✅ | `call-metrics.test.ts`, `app.test.ts` |
-| Qualité des appels : échantillons et appels par type de candidat ICE (`host`, `srflx`, `relay`) | table `call_quality_samples`, lue par `/metrics` | ⚠️ jusqu'au 2026-12-04, alimentée seulement au raccrochage (défaut #271) ; correctif déployé à 11:16 UTC, **pas encore vérifié par un appel** | chapitre 8 § 6 |
+| Qualité des appels : échantillons et appels par type de candidat ICE (`host`, `srflx`, `relay`) | table `call_quality_samples`, lue par `/metrics` | ⚠️ jusqu'au 2026-12-04, alimentée seulement au raccrochage (défaut #271) ; correctif déployé à 11:16 UTC, **pas encore vérifié par un appel** | chapitre 7 § 7 |
 | Requêtes HTTP (nombre par route et classe de statut, durée) et acquittement de `message:send` | `chatisen_http_requests_total`, `chatisen_http_request_duration_seconds` (`plugins/http-metrics.ts`) `chatisen_message_send_total` et `chatisen_message_send_ack_seconds` (`realtime/message-metrics.ts`), sur `/metrics` | ✅ exposées depuis le déploiement du 2026-12-04 (PR #261) ; aucune donnée encore analysée | tests de la PR #261 |
 | Relais TURN : allocations actives, octets relayés | exporteur intégré de coturn (`9641`, VPC seulement) | ✅ | cible `coturn` « UP » ; [`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) |
 | Santé des conteneurs | healthchecks Docker : `api` (`/health/ready` = PostgreSQL + Redis), `caddy`, `redis`, `postgres`, `postgres-backup` (aucune sauvegarde réussie depuis 2 intervalles = `unhealthy`) | ✅ | `docker compose ps` (rapports de déploiement et de bascule) |
@@ -127,7 +127,7 @@ Les incidents réellement rencontrés disent comment la détection s'est faite *
 
 | Axe | Issue | État | Ce qui manque |
 | --- | --- | --- | --- |
-| Qualité de communication et **PoC de détection d'anomalies** (seuil fixe contre EWMA, précision, rappel, F1) | #25 (Mathys) | protocole et script prêts ([`call-quality-netem.md`](../reports/call-quality-netem.md), `scripts/analyze_call_quality.py`, 3 tests) ; **campagne `tc netem` non exécutée** | des appels réels avec la collecte **corrigée** (chapitre 8 § 6 : correctif déployé le 2026-12-04, à vérifier par un appel), puis le CSV labellisé |
+| Qualité de communication et **PoC de détection d'anomalies** (seuil fixe contre EWMA, précision, rappel, F1) | #25 et #29 (Mathys) | collecteur, script et tests implémentés ; correctif #272 fusionné et déployé ; **aucun appel réel validé et campagne réseau non exécutée** ([rapport PoC](../reports/call-quality-netem.md)) | vérifier l'écriture d'échantillons pendant un appel, réaliser la campagne contrôlée, puis calculer les métriques sur les données labellisées |
 | **Analyse des données d'usage et d'exploitation** | #28 (Théo) | **non démarrée** | les questions, le jeu de données, le script et le rapport |
 
 **Données disponibles pour #28** : en base, `users` (date de création), `sessions` (création, expiration, révocation), `conversations` et `conversation_members` (type, rôles, dates d'entrée), `messages` (horodatage, conversation, `seq`), `calls` et `call_participants` (média, début, fin, raison de fin), `call_quality_samples` ; côté exploitation, Prometheus (15 jours), les résultats k6 et la console Cloud SQL. **Volume très faible** : 4 utilisateurs, 7 conversations et 7 messages en production le 2026-12-03 ([exercice de restauration](../reports/exercice-restauration-2026-12-03.md)). Toute conclusion portera sur l'usage de l'équipe, pas sur des utilisateurs réels.
