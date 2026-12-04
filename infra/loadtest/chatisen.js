@@ -12,7 +12,7 @@ const BASE = __ENV.BASE_URL || "https://dc-ops.isen.fedyna.fr";
 const USERS = parseInt(__ENV.USERS || "40", 10);
 const WS_URL = BASE.replace(/^http/, "ws") + "/socket.io/?EIO=4&transport=websocket";
 const RUN = (__ENV.RUN_ID || String(Date.now()).slice(-6));
-const PROFILE = __ENV.PROFILE || "full"; // smoke | full
+const PROFILE = __ENV.PROFILE || "full"; // smoke | rest (lectures par paliers seules) | full
 
 const ackLatency = new Trend("chat_ack_latency_ms", true);
 const sent = new Counter("chat_messages_sent");
@@ -28,6 +28,7 @@ STEPS.forEach((rate, k) => {
     exec: "restRead", startTime: `${k * 40}s`, tags: { step: String(rate) },
   };
 });
+const rest = { ...full }; // copie prise avant d'ajouter connexions et messagerie
 // Connexions (Argon2id) mesurées à part, après les lectures.
 full.login = { executor: "ramping-arrival-rate", startRate: 2, timeUnit: "1s", preAllocatedVUs: 30, maxVUs: 200, startTime: "270s", exec: "login",
   stages: [{ target: 10, duration: "30s" }, { target: 20, duration: "30s" }, { target: 40, duration: "30s" }] };
@@ -39,7 +40,7 @@ const smoke = {
 };
 
 export const options = {
-  scenarios: PROFILE === "smoke" ? smoke : full,
+  scenarios: PROFILE === "smoke" ? smoke : PROFILE === "rest" ? rest : full,
   thresholds: Object.assign({
     chat_ack_latency_ms: [{ threshold: "p(95)<1000", abortOnFail: false }],
     chat_ws_failed: [{ threshold: "rate<0.02", abortOnFail: false }],
