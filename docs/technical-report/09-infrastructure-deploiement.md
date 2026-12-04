@@ -1,6 +1,6 @@
 # 9. Travail d'infrastructure et de déploiement
 
-> Statut : 🟠 rédigé le 2026-12-02. Reste : relecture par un autre domaine, passage des ADR concernés à « accepté », et ce qui est listé en « Limites et reste à faire ».
+> Statut : 🟠 complet au 2026-12-04, à relire par Tom. Les points non faits sont au § 9.
 
 ## Ce que ce chapitre établit
 
@@ -58,6 +58,8 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 | Semgrep (SAST) | analyse statique de sécurité | `ci.yml` |
 | Lint, typecheck, tests | ESLint, TypeScript, tests unitaires et d'intégration | `ci.yml` |
 | E2E | parcours réels dans deux navigateurs (Playwright) sur une pile complète | `e2e.yml` |
+| Infra | shellcheck, format et validité Terraform, fichiers Compose, Caddyfile, règles Prometheus et leurs tests (sans accès au cloud) | `infra.yml` |
+| Déploiement | mise en production d'un commit de `main`, lancée à la main et approuvée | `deploy.yml` |
 | Images | construction des images **une fois**, scan Trivy bloquant, publication seulement sur `main` | `images.yml` |
 | Restauration | test de bout en bout de la sauvegarde et de sa restauration | `backup-restore.yml` |
 | Release | versions et journal des changements automatiques (release-please) | `release-please.yml` |
@@ -100,6 +102,7 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 | Configuration de la VM et images désalignées | images mises à jour sans le dépôt de la VM | alignement sur le même commit ; règle ajoutée au runbook |
 | Scans de ports faussés | le réseau de l'auteur renvoie « refusé » pour des adresses sans lien avec le projet | balayages refaits depuis l'intérieur de GCP |
 | VM TURN éteinte | arrêtée à minuit ou à la main, les appels avec relais échouent | à allumer avant toute démonstration ; documenté dans le runbook |
+| VM TURN figée le 03/12 (SSH en échec, redémarrage forcé) | 207 processus `docker-proxy`, un par port publié, près de 1,1 Go sur 2 Go sans swap ; cause probable, élément déclencheur non identifié | `userland-proxy` désactivé, puis VM passée en `e2-medium` ([`infra/coturn/README.md`](../../infra/coturn/README.md), mesures au chapitre 11) |
 
 ## 9. Limites et reste à faire
 
@@ -107,8 +110,11 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 - **Pas de préproduction** : un changement de configuration (par exemple la CSP du point d'entrée) n'est testé qu'en local avant la production.
 - **Load balancer web en service depuis le 2026-12-03** ([ADR-0018](../adr/0018-terraform-et-load-balancer-gcp.md), `infra/terraform/lb.tf`) : l'IP publique est portée par un load balancer réseau passthrough, la VM web sort par Cloud NAT. Bascule mesurée à environ 38 s de coupure HTTPS (8 requêtes sur 78 en échec, une par seconde). Limites : une seule VM derrière le load balancer (pas de redondance), sonde TCP qui ne teste pas l'API ; TURN reste hors du load balancer, sur sa propre IP.
 - **Alertes sans destinataire** : la détection est testée, les notifications ne sont pas configurées ([chapitre 12](12-monitoring-evaluation-operationnelle.md)).
-- **Sauvegarde hors de l'hôte** : non faite (#42). **Exercice de restauration** : partiel, une personne et un essai (2026-12-03, #46).
-- **ADR 0016 à 0025** : tous « proposé », en attente de relecture.
+- **Sauvegarde hors de l'hôte** : non faite (#42). **Exercice de restauration** : partiel, une personne et un essai (2026-12-03, #46) ; ni arrêt de l'API ni restauration dans Cloud SQL.
+- **Secrets** : aucune procédure de rotation écrite ni essayée (#12) ; changer `JWT_SECRET` déconnecterait tout le monde (ADR-0021).
+- **Reproductibilité** : le provisionnement n'a pas été rejoué depuis zéro (les ressources existantes ont été importées) ; le réglage `userland-proxy` de la VM TURN, le `.env` et la stack de supervision restent manuels ; pas de modèle de pipeline réutilisable (#12).
+- **Isolation réseau** : un seul réseau Docker, Caddy peut donc joindre PostgreSQL et Redis (#153).
+- **ADR** : seul l'ADR-0025 est « accepté » ; les autres ADR d'infrastructure (0012, 0015 à 0019, 0021, 0022, 0024, 0026) sont « proposé », en attente de relecture.
 
 ## Preuves
 

@@ -1,6 +1,6 @@
 # 11. Évaluation et optimisation des performances
 
-> Statut : 🟠 rédigé le 2026-12-02, complété le 2026-12-04. **L'hypothèse du pool PostgreSQL a été testée et n'est pas confirmée** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) ; le goulot est côté serveur (confirmé depuis un second générateur) mais non identifié. Reste : test avec un Cloud SQL à cœur dédié, relecture par un autre domaine.
+> Statut : 🟠 complet au 2026-12-04, à relire par Théo. **Le goulot en lecture est côté serveur mais n'est pas identifié** ; l'hypothèse du pool PostgreSQL n'est pas confirmée ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)).
 
 ## Ce que ce chapitre établit
 
@@ -61,13 +61,14 @@ Rapport complet, avec ses limites : [`charge-k6-2026-12-02.md`](../reports/charg
 
 | Affirmation | Statut | Appui |
 | --- | --- | --- |
-| Le processeur de l'API **n'est pas** le goulot en lecture | mesuré | CPU API moyen de 23 à 29 % aux paliers qui se dégradent |
+| Le processeur de l'API est le goulot en lecture | **ni prouvé ni exclu** | CPU moyen de 23 à 29 % aux paliers dégradés le 02/12, mais pics à 87 % et 84 % d'un cœur (77 % depuis une VM du projet) ; Node.js exécute le JavaScript sur un seul cœur et des relevés espacés peuvent manquer une saturation brève ; délai de la boucle d'événements non mesuré |
 | Cloud SQL **n'est pas** saturé en CPU | mesuré | maximum 39 % (10:35 UTC) |
 | Les 10 connexions du pool de l'API sont **toutes utilisées** pendant la dégradation | mesuré | `num_backends` côté Cloud SQL : 10 de 10:34 à 10:36 UTC (pendant la dégradation), 1 hors test |
 | **Le pool de 10 connexions est la cause** de la dégradation | **non confirmée** | pool 10 contre 18, deux passages chacun : aucun gain ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) |
-| La charge système dépasse 2 (2,9 à 3,5) sur une VM à 2 vCPU | mesuré | Caddy (TLS) et le noyau comptent aussi |
+| La charge système dépasse 2 (2,9 à 3,5 le 02/12) sur une VM à 2 vCPU | mesuré | Caddy (TLS) et le noyau comptent aussi |
+| Cloud SQL est limité par sa mémoire, son disque ou son crédit de CPU (cœur partagé) | **non testé** | mémoire affichée à 100 %, y compris avant le test ; disque non relevé ; le premier passage tient 100 itérations/s, les suivants non |
 
-**Première exécution écartée.** Un premier essai mêlait des connexions Argon2id aux lectures (chaque client se reconnectait) et concluait à une saturation du processeur de l'API (jusqu'à 188 %). La seconde exécution, avec des jetons obtenus une fois, **infirme** cette conclusion pour la lecture seule. Le premier rapport le dit ; ses chiffres de capacité ne doivent pas être cités.
+**Première exécution écartée.** Un premier essai mêlait des connexions Argon2id aux lectures (chaque client se reconnectait) et concluait à une saturation du processeur de l'API (jusqu'à 188 %). La seconde exécution, avec des jetons obtenus une fois, **ne la retrouve pas** pour la lecture seule. Le premier rapport le dit ; ses chiffres de capacité ne doivent pas être cités.
 
 ## 5. Profil d'usage réaliste
 
@@ -99,7 +100,7 @@ Script [`infra/loadtest/realiste.js`](../../infra/loadtest/realiste.js) : **40 u
 | Redis | 11 % | 23 Mio |
 | Cloud SQL Auth Proxy | 22 % | 19 Mio |
 
-La mémoire est très loin de la limite (8 Go) : la VM est dimensionnée large pour sa mémoire, et c'est le **calcul partagé entre Caddy, l'API et le noyau** qui limite.
+La mémoire de la VM web est très loin de la limite (8 Go). Ces relevés ne désignent aucun conteneur comme goulot (§ 4).
 
 **Sauvegarde** ([`backup-restore-test.md`](../reports/backup-restore-test.md), CI) : sur une base de 500 000 messages, sauvegarde chiffrée de 34 Mio en 2,9 s, **restauration en 2,4 s** (RTO technique, base de test, pas la production).
 
@@ -112,17 +113,34 @@ La mémoire est très loin de la limite (8 Go) : la VM est dimensionnée large p
 | HTTP/3 désactivé (l'UDP 443 n'est pas ouvert) | non, décision de configuration |
 | **Pool PostgreSQL gardé à 10** | **oui** : 18 connexions n'apportent rien ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) |
 | Réduire le nombre de requêtes SQL par appel de la liste des conversations et de `health/ready` | **à mesurer d'abord** |
-| Passer Cloud SQL à `db-g1-small`, ou deux instances d'API derrière le même Redis | Cloud SQL est le premier suspect, à tester avant de décider (ADR-0011 ouvert) |
+| Désactiver `docker-proxy` sur la VM TURN | **oui**, avant / après (ci-dessous) |
+| Passer Cloud SQL à un cœur dédié, ou deux instances d'API derrière le même Redis | **à mesurer d'abord** : aucun goulot identifié (ADR-0011 ouvert) |
 
-**Expérience réalisée le 2026-12-04** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) : `max_connections` de `db-f1-micro` vaut 25. Les mêmes paliers depuis une VM du projet donnent la même rupture : le poste n'est pas en cause. **Expérience suivante** : les refaire avec un Cloud SQL à cœur dédié, avec les temps de réponse relevés côté serveur.
+### Optimisation mesurée : la mémoire de la VM TURN
+
+Après le blocage du 03/12 (chapitre 9), `userland-proxy` a été désactivé sur la même VM `e2-small`, **avant** son agrandissement ([`infra/coturn/README.md`](../../infra/coturn/README.md)) :
+
+| Mesure (`free -m`, `pgrep`) | Avant | Après |
+| --- | --- | --- |
+| Processus `docker-proxy` | 207 | 0 |
+| Mémoire disponible | 342 à 526 Mo | 1 517 Mo |
+
+Le relais a été revérifié (STUN 10/10, 40 paquets sur 40). Relevé le 04/12 sur la VM passée en `e2-medium` : toujours 0 processus. **Limites** : mesures peu après un redémarrage, sans charge ni appel réel ; les refus de pairs privés n'ont pas été retestés après le réglage.
+
+**Optimisation essayée et non retenue** : le pool PostgreSQL à 18 (aucun gain mesurable). L'axe #26 demandait au moins deux optimisations avec avant/après : **une seule est démontrée**.
+
+### Expérience sur le pool
+
+**Expérience réalisée le 2026-12-04** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) : deux passages à 10 connexions et deux à 18, en alternance (`max_connections` de `db-f1-micro` vaut 25). Entre deux passages identiques, la p95 à 100 itérations/s va de 56 ms à 10 s : la dispersion dépasse l'effet cherché. Les mêmes paliers depuis une VM du projet donnent la même rupture : le poste n'est pas en cause. **Expérience suivante** : les refaire avec un Cloud SQL à cœur dédié, avec les temps de réponse relevés côté serveur et le délai de la boucle d'événements.
 
 ## 8. Limites
 
-- **Un seul générateur sur un poste** : sa bande passante et ses connexions n'ont pas été mesurées.
-- **Une exécution par configuration**, sans répétition : pas d'écart-type ; paliers de 40 s, régime établi non garanti.
+- **Générateur** : le 02/12, un seul poste dont la bande passante n'a pas été mesurée ; le 04/12, la rupture a été retrouvée depuis une VM du projet.
+- **Peu de répétitions** : une exécution le 02/12, deux par réglage pour le pool ; paliers de 40 s, régime établi non garanti.
+- **Mesures côté générateur** : les métriques HTTP de l'API (SLI, ADR-0026) ont été ajoutées après les campagnes ; les goulots n'ont donc pas été reliés aux métriques Prometheus.
 - **Données simples** : chaque compte n'avait qu'une conversation et peu d'historique ; les requêtes d'un utilisateur réel sont plus lourdes.
 - **L'audio et la vidéo des appels ne passent pas par l'API** : ils ne sont pas dans la charge de l'API, seulement dans les tests TURN.
-- **Version testée** : images `sha-5abdda23dd9a`, plus anciennes que la production du 02/12 (règles de mot de passe, correctifs de sécurité) ; les mesures n'ont pas été refaites sur la version actuelle.
+- **Versions testées** : `sha-5abdda23dd9a` (02/12) et `sha-82cc5cd113bf` (pool, 04/12), antérieures à la version en production.
 - **Cloud SQL** observé sur un seul indicateur de CPU et de connexions.
 
 ## Reproduire
