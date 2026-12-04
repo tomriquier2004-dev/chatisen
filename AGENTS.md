@@ -29,7 +29,7 @@ Ce fichier est un **index de règles de travail**, pas une documentation : ne pa
 | Risques | `docs/risks.md` |
 | Questions / réponses avec l'encadrant (dates, périmètre, consignes) | `docs/prof-qa.md` |
 | Rôles et responsabilités | `docs/team.md` |
-| Rapport final (13 chapitres) et rapports de mesure | `docs/report/`, `docs/reports/` |
+| Rapport final (13 chapitres) et rapports de mesure | `docs/technical-report/`, `docs/reports/` |
 
 `CHANGELOG.md` est généré : ne pas l'éditer à la main. Mettre à jour le document de référence concerné plutôt que d'en créer un nouveau ; créer un document seulement si le sujet n'a aucun foyer.
 
