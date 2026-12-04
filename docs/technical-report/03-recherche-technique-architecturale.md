@@ -4,7 +4,7 @@ Ce chapitre compare les options techniques face aux besoins de temps réel, d'ap
 
 ## 3.1. Temps réel et concurrence
 
-Le polling HTTP est simple, mais multiplie les requêtes et ajoute un délai lié à la fréquence d'interrogation. SSE convient aux notifications serveur-vers-client, mais les réponses nécessitent des requêtes HTTP séparées. WebSocket fournit un canal bidirectionnel ; il faut toutefois gérer les accusés, la reconnexion et la diffusion entre instances. ChatISEN utilise Socket.IO pour la messagerie et la signalisation : ses accusés signalent le traitement d'un événement, mais ne garantissent ni sa persistance ni sa lecture par le destinataire. La reprise s'appuie donc sur la synchronisation applicative et la base (ADR-0004).
+Le polling HTTP multiplie les requêtes et introduit un délai. SSE livre les événements du serveur au client, mais les réponses nécessitent des requêtes HTTP séparées. WebSocket est bidirectionnel, mais demande de gérer accusés, reconnexion et diffusion entre instances. ChatISEN utilise Socket.IO : l'accusé confirme le traitement de l'événement, sans garantir sa persistance ni sa lecture. La reprise reste fondée sur la synchronisation applicative et la base (ADR-0004).
 
 La concurrence des messages est gérée dans PostgreSQL : un identifiant idempotent évite les doublons et un numéro de séquence est attribué dans une transaction. Les envois dans une même conversation sont sérialisés par verrouillage de sa ligne (ADR-0008). L'ordre est ainsi protégé, mais le coût de cette contention sous forte charge n'est pas isolé par les mesures disponibles.
 
