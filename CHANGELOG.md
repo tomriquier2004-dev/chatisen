@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.12.1](https://github.com/tomriquier2004-dev/chatisen/compare/v0.12.0...v0.12.1) (2026-12-04)
+
+
+### Corrections
+
+* **api:** resume call timers after an API restart so calls are not left stuck ([#291](https://github.com/tomriquier2004-dev/chatisen/issues/291)) ([f03c91b](https://github.com/tomriquier2004-dev/chatisen/commit/f03c91b98cc81160687666d750742c4554fbecd0))
+* **web:** call setInterval on globalThis so call quality sampling starts ([#272](https://github.com/tomriquier2004-dev/chatisen/issues/272)) ([a7c5dc3](https://github.com/tomriquier2004-dev/chatisen/commit/a7c5dc3e34fc1168b54b200a61dcd696f55fc353))
+
+
+### Documentation
+
+* **infra:** finish report chapters 9 and 11 ([#285](https://github.com/tomriquier2004-dev/chatisen/issues/285)) ([9c85981](https://github.com/tomriquier2004-dev/chatisen/commit/9c859818d924ce0d75d2f3a2bb95680d3b6dddd4))
+* **infra:** record the infra review of the STRIDE model ([#293](https://github.com/tomriquier2004-dev/chatisen/issues/293)) ([089e605](https://github.com/tomriquier2004-dev/chatisen/commit/089e605ed97fa76e094b9780a5e4cce47447b7ad))
+* **projet:** replace the STRIDE workshop with an asynchronous review ([#281](https://github.com/tomriquier2004-dev/chatisen/issues/281)) ([4e983b3](https://github.com/tomriquier2004-dev/chatisen/commit/4e983b34fc012268fcc7ffdcaeea965805b44b5f))
+* **report:** add an asynchronous review aid for the STRIDE model in chapter 10 ([#278](https://github.com/tomriquier2004-dev/chatisen/issues/278)) ([4aaec97](https://github.com/tomriquier2004-dev/chatisen/commit/4aaec974167aae3d1938eda64d6dda8dd839b254))
+* **report:** draft chapter 7 on implementation and integration ([#276](https://github.com/tomriquier2004-dev/chatisen/issues/276)) ([d16ea63](https://github.com/tomriquier2004-dev/chatisen/commit/d16ea63d987edcad9e7874f63b02440bf6c1f687))
+* **report:** integrate the candidate threats N1 to N6 into chapter 10 ([#289](https://github.com/tomriquier2004-dev/chatisen/issues/289)) ([7ce512a](https://github.com/tomriquier2004-dev/chatisen/commit/7ce512ab10a11e3c0ac65ceee68c8941523a2e38))
+* **report:** make chapters 5, 7, 8 and 12 ready for the oral defence ([#287](https://github.com/tomriquier2004-dev/chatisen/issues/287)) ([9093342](https://github.com/tomriquier2004-dev/chatisen/commit/90933421009bd5e8dcb26a5679ad8a7c53b94387)), closes [#286](https://github.com/tomriquier2004-dev/chatisen/issues/286)
+
 ## [0.12.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.11.0...v0.12.0) (2026-12-04)
 
 
