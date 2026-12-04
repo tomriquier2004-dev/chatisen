@@ -25,7 +25,7 @@ Trois options se distinguent : P2P sans TURN, moins coûteux mais fragile derri�
 
 ## 3.3. Montée en charge
 
-Un monolithe modulaire conserve REST, Socket.IO et les règles métier dans un même service. Des microservices isoleraient les déploiements, mais ajouteraient des communications réseau, de la supervision et des modes de panne. Pour le périmètre actuel, le découpage en modules réduit la complexité opérationnelle.
+Un monolithe modulaire conserve l'API, le temps réel et les règles métier dans un même service. Des microservices isoleraient les déploiements, mais ajouteraient des communications réseau, de la supervision et des modes de panne. Pour le périmètre actuel, le découpage en modules réduit la complexité opérationnelle.
 
 L'API peut être répliquée si l'état partagé est externalisé : PostgreSQL conserve les données et Redis sert notamment à l'adaptateur Socket.IO. Des tests vérifient la propagation des rooms entre deux instances API ; en production, une seule instance API est cependant utilisée. Cette preuve ne démontre donc pas une capacité de production multi-instance. Cloud SQL est déployé en instance zonale sans haute disponibilité ; le pool de connexions et la latence vers la base restent des limites à mesurer. Les appels P2P limitent le trafic média sur l'API, tandis que les appels relayés consomment la bande passante de la VM coturn.
 
@@ -43,6 +43,6 @@ Les minuteries d'appel sont reprises après un redémarrage de l'API par recover
 
 ## 3.5. Sécurité et observation
 
-Les événements temps réel sont authentifiés, les droits sur une conversation sont revérifiés côté serveur et les événements de signalisation sont limités en débit. Les identifiants TURN sont temporaires et le secret partagé reste côté serveur (ADR-0007, ADR-0009). Prometheus collecte des métriques de l'API et de coturn ; Grafana permet leur consultation, tandis que Prometheus reste privé selon la proposition de l'ADR-0024.
+Les événements temps réel sont authentifiés, les droits sur une conversation sont revérifiés côté serveur et les événements de signalisation sont limités en débit. Les identifiants TURN sont temporaires et le secret partagé reste côté serveur (ADR-0007, ADR-0009). La supervision collecte les métriques de l'API et de coturn ; l'accès opérateur est séparé de l'accès aux métriques (ADR-0024).
 
 La collecte de qualité WebRTC est implémentée, mais l'écriture d'échantillons pendant un appel réel et la campagne réseau contrôlée n'ont pas encore été vérifiées (rapport [call-quality-netem.md](../reports/call-quality-netem.md)). Les choix actuels répondent au périmètre 1-1 ; ils ne démontrent pas à eux seuls la haute disponibilité, la montée en charge en production ni la qualité sous réseau dégradé.
