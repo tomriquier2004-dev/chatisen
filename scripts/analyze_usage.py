@@ -13,7 +13,7 @@ import json
 import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable, Sequence
 from zoneinfo import ZoneInfo
@@ -344,13 +344,14 @@ def bar_chart(title: str, labels: Sequence[str], series: dict[str, Sequence[floa
     width, height, left, bottom, top = 760, 300, 52, 56, 34
     plot_w, plot_h = width - left - 16, height - top - bottom
     totals = [sum(values[i] for values in series.values()) for i in range(len(labels))]
-    peak = max(totals, default=0) or 1
+    tick_step = max(1, math.ceil(max(totals, default=0) / 4))  # graduations entières : petits effectifs
+    peak = tick_step * 4
     step = plot_w / max(1, len(labels))
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" font-family="sans-serif" font-size="11">',
            f'<rect width="{width}" height="{height}" fill="#ffffff"/>',
            f'<text x="{left}" y="20" font-size="14" font-weight="bold" fill="#1f2328">{escape(title)}</text>']
     for tick in range(5):
-        value = peak * tick / 4
+        value = tick_step * tick
         y = top + plot_h - plot_h * tick / 4
         out.append(f'<line x1="{left}" x2="{width - 16}" y1="{y:.1f}" y2="{y:.1f}" stroke="#d0d7de" stroke-width="0.6"/>')
         out.append(f'<text x="{left - 6}" y="{y + 4:.1f}" text-anchor="end" fill="#57606a">{value:.0f}{unit}</text>')
@@ -381,7 +382,9 @@ def charts(results: dict, folder: Path) -> list[str]:
     written = []
     per_day = results["q1"]["messages_per_day_paris"]
     if per_day:
-        days = list(per_day)
+        first, last = date.fromisoformat(min(per_day)), date.fromisoformat(max(per_day))
+        days = [(first + timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]  # jours sans message à 0
+        per_day = {d: per_day.get(d, {}) for d in days}
         bar_chart("Messages par jour (heure de Paris)", days,
                   {"humain": [per_day[d].get("humain", 0) for d in days], "test": [per_day[d].get("test", 0) for d in days]},
                   folder / "messages-par-jour.svg")

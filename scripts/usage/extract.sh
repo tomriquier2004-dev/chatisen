@@ -56,7 +56,7 @@ copy() {
 # Comptes automatisés connus : k6 (infra/loadtest : k6u_, k6r_), Playwright (apps/web/e2e : alice_, bob_, owner_),
 # adresses réservées (RFC 2606). « manuel » = nom contenant test/demo/essai : heuristique, à citer comme limite.
 kind="CASE
-  WHEN u.username ~ '^k6[a-z]?_' THEN 'k6'
+  WHEN u.username ~ '^(k6[a-z]?|infratest)_' THEN 'k6'
   WHEN u.username ~ '^(alice|bob|owner)_' THEN 'e2e'
   WHEN u.email ~* '@(example\\.(invalid|com|org|net)|test\\.local)\$' THEN 'test_autre'
   WHEN u.username ~* '(test|demo|essai)' THEN 'manuel'
