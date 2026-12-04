@@ -78,4 +78,25 @@ describe("CallQualityCollector", () => {
     await collector.stop();
     expect(api.request).not.toHaveBeenCalled();
   });
+
+  it("appelle setInterval et clearInterval sur globalThis, comme l'exige le navigateur", async () => {
+    // Le navigateur lève « Illegal invocation » si window.setInterval est appelé sans window comme receveur.
+    const strictSetInterval = vi.fn(function (this: unknown) {
+      if (this !== globalThis) throw new TypeError("Illegal invocation");
+      return 1 as unknown as ReturnType<typeof setInterval>;
+    });
+    const strictClearInterval = vi.fn(function (this: unknown) {
+      if (this !== globalThis) throw new TypeError("Illegal invocation");
+    });
+    const api = { request: vi.fn(async () => ({ accepted: 1 })) };
+    const peer = { getStats: vi.fn(async () => report()) } as unknown as RTCPeerConnection;
+    const collector = new CallQualityCollector(api as unknown as ApiClient, "call-1", peer, {
+      setInterval: strictSetInterval as unknown as typeof setInterval,
+      clearInterval: strictClearInterval as unknown as typeof clearInterval,
+    });
+    expect(() => collector.start()).not.toThrow();
+    await collector.stop();
+    expect(strictSetInterval).toHaveBeenCalledTimes(1);
+    expect(strictClearInterval).toHaveBeenCalledTimes(1);
+  });
 });

@@ -110,13 +110,14 @@ export class CallQualityCollector {
 
   start(): void {
     if (this.timer || this.stopping) return;
-    this.timer = this.schedule(() => this.collect(), this.intervalMs);
+    // Appel sur globalThis : window.setInterval détaché de window lève « Illegal invocation » dans le navigateur.
+    this.timer = this.schedule.call(globalThis, () => this.collect(), this.intervalMs);
   }
 
   async stop(): Promise<void> {
     if (this.stopping) return;
     this.stopping = true;
-    if (this.timer) this.cancel(this.timer);
+    if (this.timer) this.cancel.call(globalThis, this.timer);
     this.timer = null;
     await this.collect();
     await this.flush();
