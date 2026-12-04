@@ -24,6 +24,8 @@ import { messageRoutes } from "./modules/messages/routes";
 import { FlowStateSigner, TokenService } from "./modules/auth/tokens";
 import { EntraIdClient, type MicrosoftClient } from "./modules/auth/microsoft";
 import { callMetrics } from "./realtime/call-metrics";
+import { messageMetrics } from "./realtime/message-metrics";
+import { httpMetrics, registerHttpMetrics } from "./plugins/http-metrics";
 import { userRoutes } from "./modules/users/routes";
 import { makeAuthenticate } from "./plugins/authenticate";
 import { MemoryRateLimiter, type RateLimiter } from "./plugins/rate-limit";
@@ -92,6 +94,9 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
     ? { client: deps.microsoftClient ?? new EntraIdClient(msConfig), flowSigner: new FlowStateSigner(config.JWT_SECRET) }
     : undefined;
 
+  // Avant toute route : le crochet doit couvrir tous les contextes enfants (SLI de disponibilité et de latence).
+  registerHttpMetrics(app);
+
   app.decorate("db", deps.db);
   app.decorate("tokens", tokens);
   app.decorate("redisStatus", async (): Promise<"up" | "down" | undefined> => undefined);
@@ -147,7 +152,7 @@ export function buildApp(config: Config, deps: AppDeps): FastifyInstance {
       ...callsByCandidate.rows.map((row) => `chatisen_calls_by_ice_candidate_type{candidate_type="${String(row.candidate_type).replaceAll('"', '\\"')}"} ${Number(row.calls)}`),
     ];
     return reply.type("text/plain; version=0.0.4; charset=utf-8")
-      .send(callMetrics.render() + qualityMetrics.join("\n") + "\n");
+      .send(callMetrics.render() + httpMetrics.render() + messageMetrics.render() + qualityMetrics.join("\n") + "\n");
   });
   app.register(
     async (api) => {

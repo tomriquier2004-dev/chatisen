@@ -241,7 +241,7 @@ sudo IMAGE_TAG=local docker compose -f compose.prod.yml -f compose.build.yml up 
 
 ## Déployer depuis GitHub Actions
 
-Décision : [ADR-0025](../docs/adr/0025-deploiement-lance-par-la-ci.md). **Prêt mais jamais exécuté** (état au 2026-12-03) : les deux étapes de préparation ci-dessous sont faites (`deploy.tf` appliqué, les trois secrets existent dans l'environnement `prod`).
+Décision : [ADR-0025](../docs/adr/0025-deploiement-lance-par-la-ci.md). **En service**, essayé les 3 et 4/12/2026 (déploiement, refus sur drift, retour arrière) ; les deux étapes de préparation ci-dessous sont faites (`deploy.tf` appliqué, les trois secrets existent dans l'environnement `prod`).
 
 Activation (une seule fois) :
 
@@ -340,7 +340,7 @@ Puis ouvrir `http://localhost:3000` et `http://localhost:9090`.
 | `terraform/` | Ressources GCP décrites en code (ADR-0018) : VM web et ressources reprises, Cloud SQL, VM TURN (`turn.tf`), pare-feu ; état dans un bucket Cloud Storage |
 | `loadtest/` | Scripts k6 du test de charge et du profil d'usage réaliste ([rapport](../docs/reports/charge-k6-2026-12-02.md)) |
 
-Restent à finaliser : l'activation du déploiement par la CI (ADR-0025, aujourd'hui manuel) et les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
+Restent à finaliser : les notifications d'alerte (la détection est testée, aucun destinataire n'est configuré).
 
 ## Coturn sur une VM dédiée
 
