@@ -885,7 +885,7 @@ Ces flux servent tels quels à l'atelier STRIDE (#27).
 | F06 | J1 | Internet | IP | 5349/tcp | TURN sur TLS | — | à fermer (ouvert sans service) | `Test-NetConnection <IP> -Port 5349` : aujourd'hui refus (ouvert sans service) ; après fermeture par le pare-feu : délai dépassé | ADR-0016 § 5 |
 | F07 | J1 | Admin | VM | 22/tcp | SSH (OS Login) | SSH | **faiblesse** : `default-allow-ssh` ouvert à `0.0.0.0/0` | `gcloud compute firewall-rules list` | `infra/README.md` |
 | F08 | cible (possible dès J1) | Admin | IAP `35.235.240.0/20` → VM | 22/tcp | SSH via tunnel IAP | SSH dans HTTPS | proposé (remplace F07) | `gcloud compute ssh chatisen-prod --tunnel-through-iap` | `infra/README.md` |
-| F09 | cible | GitHub Actions (identité `chatisen-deployer`, OIDC) | IAP → VM | 22/tcp via IAP | SSH dans HTTPS | SSH / TLS | code écrit, identité GCP et secrets en place, jamais exécuté | job de déploiement vert (pas encore exécuté) | ADR-0025, #12 |
+| F09 | cible | GitHub Actions (identité `chatisen-deployer`, OIDC) | IAP → VM | 22/tcp via IAP | SSH dans HTTPS | SSH / TLS | en service depuis le 2026-12-03 | job de déploiement vert, drift et retour arrière essayés (ADR-0025) | ADR-0025, #12 |
 | F10 | cible | Sondes de santé GCP `35.191.0.0/16`, `209.85.152.0/22`, `209.85.204.0/22` | VM web | port de santé à choisir | TCP ou HTTP | aucun | proposé, plages à vérifier | backends « HEALTHY » (`gcloud compute backend-services get-health`) | — |
 
 #### Flux internes, déploiement et sortants
@@ -1077,7 +1077,7 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | [ADR-0022](adr/0022-registre-ghcr-et-deploiement-manuel-j1.md) | Registre GHCR, images taguées par SHA, scan Trivy et déploiement manuel en J1 | proposé, rédigé |
 | [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | Monolithe modulaire, puis architecture hexagonale par module | proposé, rédigé |
 | [ADR-0024](adr/0024-acces-public-grafana-prometheus.md) | Accès public à Grafana, Prometheus privé | proposé, à valider |
-| [ADR-0025](adr/0025-deploiement-lance-par-la-ci.md) | Déploiement lancé par la CI avec approbation (OIDC, IAP) | proposé, rédigé |
+| [ADR-0025](adr/0025-deploiement-lance-par-la-ci.md) | Déploiement lancé par la CI avec approbation (OIDC, IAP) | accepté |
 
 ---
 
