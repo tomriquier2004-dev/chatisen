@@ -21,7 +21,7 @@ flowchart LR
     TURN -.-> B
 ~~~
 
-Trois options se distinguent : P2P sans TURN, moins coûteux mais fragile derrière certains NAT ; P2P avec TURN de secours, retenu pour les appels 1-1 ; SFU, mieux adapté aux conférences mais plus coûteux et complexe à exploiter. Le périmètre actuel ne comprend pas les appels de groupe. Le maillage P2P complet croît comme n(n-1)/2 connexions pour n participants. Le média reste protégé par DTLS-SRTP, y compris via TURN, mais TURN/TLS sur 5349 n'est pas activé : certains réseaux restrictifs peuvent donc empêcher le relais.
+Trois options se distinguent : P2P sans TURN, moins coûteux mais fragile derrière certains NAT ; P2P avec TURN de secours, retenu pour les appels 1-1 ; SFU, mieux adapté aux conférences mais plus coûteux et complexe à exploiter. Le périmètre actuel ne comprend pas les appels de groupe. Le média reste protégé par DTLS-SRTP, y compris via TURN, mais TURN/TLS sur 5349 n'est pas activé : certains réseaux restrictifs peuvent donc empêcher le relais.
 
 ## 3.3. Montée en charge
 
