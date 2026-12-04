@@ -17,6 +17,24 @@ _À rédiger._
 
 > **Brouillon du 2026-12-03 (issue #237), à valider par une relecture des quatre membres** : il a été établi à partir de `docs/architecture.md` § 9, des tests du dépôt et des rapports de `docs/reports/`, **pas** par l'équipe réunie. Les exigences `SEC-xx` ci-dessous sont des **propositions** ; tant que les quatre membres ne l'ont pas relu, elles ne sont pas adoptées. La relecture se fait sans atelier réuni, chacun de son côté, et est consignée sous « Relecture de l'équipe ».
 
+### Synthèse
+
+**Ce qui a été fait.** 28 menaces STRIDE (T1 à T28), établies par composant puis complétées par une lecture **par flux** (12 flux), et 13 exigences `SEC-01` à `SEC-13` **proposées**. Chaque menace dit sa protection, sa **preuve** (un test, une mesure, ou la lacune écrite) et son risque résiduel. Rien n'est adopté avant la relecture des quatre membres (jeudi 10 décembre, midi).
+
+| État de la preuve | Menaces | Lesquelles |
+| --- | --- | --- |
+| ✅ démontrée (test ou mesure) | 12 | T1 (essai de mots de passe), T3 (connexion Microsoft), T4 (identifiants TURN), T7 (transit : TLS et en-têtes constatés en production), T8 (chaîne d'approvisionnement), T9 (sauvegarde restaurée), T11 (accès à la conversation d'autrui), T12 (supervision non exposée), T13 (secrets), T15 (saturation, 413 en production), T16 (abus du relais), T19 (rôles de groupe) |
+| ⚠️ en place mais pas démontrée | 12 | T5 et T20 (déploiement par OIDC : essayé, refus et limites de droits non testés), T10 (aucun audit infalsifiable), T17 (point de défaillance unique), T18 (exception Trivy sur Caddy), T22 et T23 (notifications, présence), et **T24 à T28, lues dans le code mais jamais testées** |
+| ❌ lacune connue | 4 | T2 (l'inscription révèle l'existence d'un compte), T6 (aucun scan dynamique), T14 (pas de chiffrement de bout en bout, choix assumé), T21 (profil de sécurité des conteneurs non évalué) |
+
+**Ce que la démarche a changé pendant le projet** (la preuve que le modèle n'est pas décoratif) : le brouillon a montré que les en-têtes de sécurité et Prometheus privé étaient fusionnés mais **pas déployés** : ils l'ont été et sont constatés en production (T7, T12, T15) ; le chemin de déploiement par OIDC, jamais exercé, a été essayé (déploiement, refus sur dérive, retour arrière) ; la relecture d'Infra a rattrapé le cas de l'énumération par l'inscription (T2) ; la menace T27 (appels coincés après un redémarrage) a reçu un correctif et ses tests dans la PR #291, **en relecture, pas encore fusionnée**.
+
+**Ce qui reste ouvert.** Cinq menaces non confirmées par un test (T24 à T28) ; le scan dynamique (OWASP ZAP) n'a jamais été lancé et vise la production ; les tests d'autorisation verticale ne sont pas systématiques ; aucune alerte n'est notifiée à quelqu'un (SEC-11) ; la sauvegarde reste sur la même machine (T9) ; l'exception Trivy sur Caddy est à revoir (#181).
+
+**Décisions proposées** (points A à G, ci-dessous). Les avis de Flex et d'Infra concordent : A, C, D et G acceptés comme limites écrites, E corrigé (#291), F « non fait », B accepté comme limite si la présence n'est pas restreinte avant la présentation. Messagerie et Appels n'ont pas encore donné leur avis.
+
+**Limites de cette analyse.** Risques qualitatifs (ni probabilité ni impact chiffrés) ; relecture individuelle, sans discussion croisée ; une partie des preuves vient de la lecture du code et non d'un essai. Rien ici ne remplace un test offensif.
+
 ### Actifs et frontières de confiance
 
 | Actif | Pourquoi il compte |
@@ -110,7 +128,7 @@ Chaque relecteur donne son avis dans le tableau « Relecture de l'équipe » ; l
 
 | Domaine | Date | Remarques et décisions |
 | --- | --- | --- |
-| Flex (sécurité) | à faire | |
+| Flex (sécurité) | 04/12 | **Menaces** : pas de menace manquante côté pipeline ; T24 à T28 sont justes mais **lues dans le code, pas testées** (tests à faire avant jeudi). **Points à décider** : A accepté comme risque écrit (10 inscriptions par heure et par IP, usage restreint à l'école, l'option 2 demande des e-mails, hors périmètre Core) ; B accepté comme limite, en accord avec Infra : si la présence n'est pas restreinte avant la présentation, on l'écrit telle quelle ; l'option 3 (ne plus émettre `message:read-by` dans les groupes) seulement si elle tient avant jeudi sans rouvrir le gel ; C accepté après test (ADR-0007) ; D accepté, limite du pair-à-pair (ADR-0009) ; E à corriger : correctif et tests dans la PR #291, à relire puis déployer hors répétition d'appel ; F non fait : un scan actif vise la production, il exige l'accord de tous et doit se faire hors démonstration ; G accepté comme limite (réseau Docker unique, #153 reportée). **Exigences** : garder les 13 `SEC-xx` ; `SEC-02`, `SEC-03` et `SEC-13` corrigées (T24, signalisation d'appel, T27) ; `SEC-07` reste proposée tant que l'ADR-0015 n'est pas accepté ; `SEC-11` : aucun destinataire d'alerte, écrit comme limite. **Pipeline** : exception Trivy sur Caddy à revoir jeudi (#181) ; Trivy n'est pas un contrôle obligatoire du ruleset (ADR-0015). |
 | Messagerie | à faire | |
 | Appels | à faire | |
 | Infra | 04/12 |Pas de menace manquante côté infra en dehors de T28 (Redis sans mot de passe sur le réseau Docker), à garder comme limite avec le réseau Docker unique (#153). Avis : A accepté ; B : ne plus afficher la presence avec des personnes avec qui on n'a jamais echangé, accepté comme limite si ce n'est pas changé d'ici la présentation ; C accepté après test ; D accepté ; E à tester puis corriger ; F non fait.|
