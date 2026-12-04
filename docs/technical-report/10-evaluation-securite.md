@@ -1,6 +1,6 @@
 # 10. Évaluation de sécurité
 
-> Statut : 🟠 en cours : modèle de menaces en **brouillon à valider en atelier** (issue #237) ; tests d'autorisation et scan dynamique encore à faire (issue #27)
+> Statut : 🟠 en cours : modèle de menaces en **brouillon à valider par une relecture à quatre** (issue #237) ; tests d'autorisation et scan dynamique encore à faire (issue #27)
 
 ## Ce que ce chapitre doit établir
 
@@ -15,7 +15,7 @@ _À rédiger._
 
 ## Modèle de menaces (STRIDE)
 
-> **Brouillon du 2026-12-03 (issue #237), à valider en atelier à 4** : il a été établi à partir de `docs/architecture.md` § 9, des tests du dépôt et des rapports de `docs/reports/`, **pas** par l'équipe réunie. Les exigences `SEC-xx` ci-dessous sont des **propositions** ; tant que l'atelier n'a pas eu lieu, elles ne sont pas adoptées.
+> **Brouillon du 2026-12-03 (issue #237), à valider par une relecture des quatre membres** : il a été établi à partir de `docs/architecture.md` § 9, des tests du dépôt et des rapports de `docs/reports/`, **pas** par l'équipe réunie. Les exigences `SEC-xx` ci-dessous sont des **propositions** ; tant que les quatre membres ne l'ont pas relu, elles ne sont pas adoptées. La relecture se fait sans atelier réuni, chacun de son côté, et est consignée sous « Relecture de l'équipe ».
 
 ### Actifs et frontières de confiance
 
@@ -38,7 +38,7 @@ Légende de la colonne « Preuve » : ✅ démontré par un test ou une mesure (
 | # | Catégorie | Menace | Protection en place | Preuve | Risque résiduel |
 | --- | --- | --- | --- | --- | --- |
 | T1 | **S**poofing | Deviner ou réutiliser un mot de passe (brute force, pulvérisation) | Argon2id ; limitation de débit par IP et par compte ; règles de composition (12 caractères, 4 classes) | ✅ `rate-limit.test.ts` ; 20 × 401 puis 429 en production (`tests-securite-infra-2026-12-02.md` § 4) ; règles : section suivante | Pas de MFA ni de liste de mots de passe compromis ; comptes antérieurs aux règles inchangés |
-| T2 | **S** | Savoir si un compte existe (énumération) | **Connexion** : même réponse 401 pour compte inconnu et mauvais mot de passe. **Inscription** : réponse `409 EMAIL_TAKEN` ou `USERNAME_TAKEN` (`routes.ts`), freinée seulement par la limite de 10 inscriptions par heure et par IP | ✅ connexion : temps médians 127 ms et 144 ms sur 10 essais (§ 3 du rapport), sans écart exploitable à cette échelle ; ❌ **inscription : non corrigée** | Les adresses e-mail (non publiques) peuvent être sondées, à raison de 10 par heure et par IP ; les noms d'utilisateur le sont de toute façon par la recherche d'utilisateurs. **À décider en atelier** : accepter (limite de débit, usage restreint à l'école) ou répondre de façon uniforme avec vérification par e-mail (hors périmètre Core) |
+| T2 | **S** | Savoir si un compte existe (énumération) | **Connexion** : même réponse 401 pour compte inconnu et mauvais mot de passe. **Inscription** : réponse `409 EMAIL_TAKEN` ou `USERNAME_TAKEN` (`routes.ts`), freinée seulement par la limite de 10 inscriptions par heure et par IP | ✅ connexion : temps médians 127 ms et 144 ms sur 10 essais (§ 3 du rapport), sans écart exploitable à cette échelle ; ❌ **inscription : non corrigée** | Les adresses e-mail (non publiques) peuvent être sondées, à raison de 10 par heure et par IP ; les noms d'utilisateur le sont de toute façon par la recherche d'utilisateurs. **À décider à la relecture** : accepter (limite de débit, usage restreint à l'école) ou répondre de façon uniforme avec vérification par e-mail (hors périmètre Core) |
 | T3 | **S** | Se faire passer pour un utilisateur via la connexion Microsoft | PKCE, `state` signé, `nonce`, validation complète du jeton ID, identité `tid:oid` (ADR-0020) | ✅ `microsoft.test.ts` (URL PKCE S256, tenant refusé) ; ✅ connexion d'un compte Microsoft en production après la bascule vers Cloud NAT (manuel, 2026-12-03) ; les comptes de l'école attendent l'autorisation de l'administration | Dépendance à Microsoft ; secret client à renouveler |
 | T4 | **S** | Utiliser coturn sans y avoir droit | Identifiants éphémères HMAC | ✅ mauvais mot de passe, identifiant expiré et identifiant forgé refusés (`tests-turn-2026-12-02.md`, T4a à T4c) | `TURN_SHARED_SECRET` unique, sans rotation automatique |
 | T5 | **S** | Se faire passer pour le workflow de déploiement | Fédération OIDC limitée au dépôt (identifiant numérique), à `main` et à l'environnement `prod` ; approbation manuelle | ✅ déploiements réussis par ce chemin les 3 et 4/12/2026 (ADR-0025) ; ⚠️ les refus (autre branche, autre dépôt) ne sont pas testés | Un administrateur du dépôt peut s'approuver lui-même (`prevent_self_review` à `false`) |
@@ -59,13 +59,13 @@ Légende de la colonne « Preuve » : ✅ démontré par un test ou une mesure (
 | T20 | **E** | Prendre le contrôle d'une VM via le compte de déploiement | Compte limité à la seule VM web, rôle de projet réduit à une permission, approbation de l'environnement | ✅ chemin exercé les 3 et 4/12/2026 ; ⚠️ les limites des droits du compte ne sont pas testées ; le compte est administrateur de la VM (`osAdminLogin`) : **qui fusionne dans `main` et approuve `prod` contrôle la VM** | Garde-fous humains seulement |
 | T21 | **E** | Sortir d'un conteneur ou abuser d'un composant inutile | API exécutée sans privilèges (`USER node`), image sans npm ni corepack, `gosu` retiré de l'image de sauvegarde | ✅ lecture des Dockerfiles ; ❌ aucune politique de profil de sécurité des conteneurs testée | Non évalué plus loin |
 | T22 | **I** | Voir le texte d'un message hors de l'application (notification du système, écran verrouillé ou partagé) | Notification du navigateur seulement si l'utilisateur l'a autorisée, 120 caractères au plus, titre = auteur | ⚠️ tests unitaires de `notify.ts` (PR #235) ; notification système non testée en vrai | Le texte du message quitte l'interface ; choix de l'utilisateur |
-| T23 | **I** | Suivre la présence, la frappe et la lecture d'un utilisateur sans son accord (indicateurs de la PR #254) | Appartenance vérifiée à chaque signal de frappe ; présence limitée aux utilisateurs qui partagent une conversation ; « Vu » affiché en conversation privée seulement | ✅ tests de la PR #254, CI verte sur `main` ; ✅ fonctionnement constaté à deux en production ; ⚠️ le risque ci-contre reste ouvert | **Tout utilisateur peut ouvrir une conversation privée avec un autre et devenir son « contact »** ; aucune option pour masquer sa présence ; le serveur émet `message:read-by` et expose `lastReadSeq` aussi dans les groupes, alors que l'interface ne l'y montre pas. À décider en atelier |
+| T23 | **I** | Suivre la présence, la frappe et la lecture d'un utilisateur sans son accord (indicateurs de la PR #254) | Appartenance vérifiée à chaque signal de frappe ; présence limitée aux utilisateurs qui partagent une conversation ; « Vu » affiché en conversation privée seulement | ✅ tests de la PR #254, CI verte sur `main` ; ✅ fonctionnement constaté à deux en production ; ⚠️ le risque ci-contre reste ouvert | **Tout utilisateur peut ouvrir une conversation privée avec un autre et devenir son « contact »** ; aucune option pour masquer sa présence ; le serveur émet `message:read-by` et expose `lastReadSeq` aussi dans les groupes, alors que l'interface ne l'y montre pas. À décider à la relecture |
 
 ### Exigences de sécurité proposées (`SEC-xx`)
 
 | SEC | Exigence proposée | Menaces | État de la preuve |
 | --- | --- | --- | --- |
-| SEC-01 | L'authentification résiste à l'essai de mots de passe : Argon2id, règles de composition, limitation par IP et par compte | T1, T2 | ✅ connexion : tests et mesure en production ; ⚠️ l'inscription révèle l'existence d'une adresse ou d'un nom (T2), décision à prendre en atelier |
+| SEC-01 | L'authentification résiste à l'essai de mots de passe : Argon2id, règles de composition, limitation par IP et par compte | T1, T2 | ✅ connexion : tests et mesure en production ; ⚠️ l'inscription révèle l'existence d'une adresse ou d'un nom (T2), décision à prendre à la relecture |
 | SEC-02 | Les sessions sont de courte durée et révocables : jeton d'accès 15 min, rafraîchissement rotatif avec détection de réutilisation | T1, T3 | ✅ `auth.test.ts` (rotation, réutilisation détectée, toute la famille révoquée) ; ⚠️ pas de test de bout en bout du vol de jeton |
 | SEC-03 | Toute ressource est autorisée **côté serveur**, à chaque route et chaque événement, selon l'appartenance et le rôle | T11, T19 | ✅ pour l'horizontal ; ⚠️ vertical incomplet (#27) |
 | SEC-04 | Toute entrée est validée par un schéma avant usage | T6 | ✅ validation ; ❌ pas de scan dynamique |
@@ -81,14 +81,23 @@ Légende de la colonne « Preuve » : ✅ démontré par un test ou une mesure (
 
 ### Ce qui reste à faire (issue #27)
 
-- **Atelier à 4** pour valider, corriger et compléter ce brouillon (menaces absentes, risques jugés trop faibles ou trop forts, choix des `SEC-xx`).
+- **Relecture par les quatre membres** pour valider, corriger et compléter ce brouillon (menaces absentes, risques jugés trop faibles ou trop forts, choix des `SEC-xx`, points « à décider à la relecture »).
 - **Tests d'autorisation horizontale et verticale** systématiques (un cas par route et par événement).
 - **Scan dynamique** (OWASP ZAP) : jamais lancé.
 - **Essayer** les refus OIDC du déploiement par la CI (autre branche, autre dépôt) et les limites des droits du compte (T5, T20).
 
+### Relecture de l'équipe
+
+| Domaine | Date | Remarques et décisions |
+| --- | --- | --- |
+| Flex (sécurité) | à faire | |
+| Messagerie | à faire | |
+| Appels | à faire | |
+| Infra | à faire | |
+
 ### Limites de ce brouillon
 
-STRIDE par composant a été préféré à STRIDE par flux de données : plus court, mais il peut manquer une menace propre à un flux (par exemple la signalisation d'appel entre deux navigateurs). Les risques résiduels sont qualitatifs : ni probabilité ni impact chiffrés. Rien ici ne remplace un test offensif.
+STRIDE par composant a été préféré à STRIDE par flux de données : plus court, mais il peut manquer une menace propre à un flux (par exemple la signalisation d'appel entre deux navigateurs). Les risques résiduels sont qualitatifs : ni probabilité ni impact chiffrés. La validation par relectures individuelles, sans atelier réuni, laisse moins de place à la discussion croisée entre domaines. Rien ici ne remplace un test offensif.
 
 ## Règles du mot de passe (inscription)
 

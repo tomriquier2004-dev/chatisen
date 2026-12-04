@@ -870,7 +870,7 @@ Ces consignes du prof sont consignées dans [`prof-qa.md`](prof-qa.md) (25 novem
 | GCP, projet `chatisen` | IP (VM en J1, load balancer en cible), pare-feu VPC, VM, IAP, Cloud NAT ; en cible Cloud SQL (IP privée seulement) et bucket Cloud Storage | toutes les entrées passent par le pare-feu VPC ; F13, F14 et F21 restent dans GCP |
 | Réseau Docker de la VM | Caddy, API, Redis, PostgreSQL (J1), sauvegardes, supervision | F11-F14 en clair : seul Caddy publie des ports |
 
-Ces flux servent tels quels à l'atelier STRIDE (#27).
+Ces flux servent tels quels au modèle de menaces STRIDE (#27, chapitre 10 du rapport).
 
 #### Flux entrants depuis Internet
 
