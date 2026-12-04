@@ -59,7 +59,7 @@ Une phase n'est pas terminée tant que :
 
 - le code est mergé sur `main` avec CI verte ;
 - les tests automatisés couvrent les exigences adressées ;
-- le chapitre correspondant de `docs/report/` est écrit ;
+- le chapitre correspondant de `docs/technical-report/` est écrit ;
 - les ADR de la phase sont écrits et relus ;
 - `docs/DELIVERABLES.md` est à jour (statut + lien vers la preuve).
 
