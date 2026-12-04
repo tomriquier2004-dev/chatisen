@@ -22,6 +22,7 @@ import { markRead, messagesAfter, storeMessage } from "../modules/messages/servi
 import { conversationRoom, sessionRoom, userRoom, type RealtimeEvents } from "./events";
 import { CallSignaling } from "./calls";
 import { MAX_CONNECTIONS_PER_USER, MESSAGE_SEND_RULE, TYPING_RULE, type RateLimiter } from "../plugins/rate-limit";
+import { messageMetrics, type AckObserver } from "./message-metrics";
 
 export { conversationRoom, sessionRoom, userRoom } from "./events";
 
@@ -201,7 +202,7 @@ export async function attachRealtime(
         const { message, created } = await storeMessage(app.db, socket.data.userId, payload);
         if (created) io.to(conversationRoom(message.conversationId)).emit("message:new", message);
         return message;
-      }),
+      }, (outcome, seconds) => messageMetrics.record(outcome, seconds)),
     );
 
     socket.on(
@@ -266,23 +267,37 @@ type Logger = FastifyInstance["log"];
  * Enveloppe commune des événements client → serveur : validation du payload par schéma,
  * réponse dans l'ack au format unique, jamais de détail interne en cas d'erreur.
  */
-function handler<S extends TSchema, P, R>(log: Logger, schema: S, run: (payload: P) => Promise<R>) {
+function handler<S extends TSchema, P, R>(
+  log: Logger,
+  schema: S,
+  run: (payload: P) => Promise<R>,
+  /** Mesure facultative (SLI de messagerie) : issue de l'ack et délai depuis la réception, en secondes. */
+  observe?: AckObserver,
+) {
   const check = TypeCompiler.Compile(schema);
   return async (payload: unknown, ack?: (res: Ack<R>) => void) => {
     const requestId = randomUUID();
+    const started = performance.now();
     const fail = (code: ErrorCode, message: string) => ack?.({ ok: false, error: { code, message, requestId } });
     if (typeof ack !== "function") return;
     if (!check.Check(payload)) {
       const first = check.Errors(payload).First();
       fail("VALIDATION_FAILED", first ? `${first.path || "payload"}: ${first.message}` : "Payload invalide");
+      observe?.("client_error", (performance.now() - started) / 1000);
       return;
     }
     try {
       ack({ ok: true, data: await run(payload as P) });
+      observe?.("ok", (performance.now() - started) / 1000);
     } catch (err) {
-      if (err instanceof AppError) return void fail(err.code, err.message);
+      if (err instanceof AppError) {
+        fail(err.code, err.message);
+        observe?.(err.statusCode >= 500 ? "server_error" : "client_error", (performance.now() - started) / 1000);
+        return;
+      }
       log.error({ err, requestId }, "socket handler failed");
       fail("INTERNAL_ERROR", "Erreur interne du serveur");
+      observe?.("server_error", (performance.now() - started) / 1000);
     }
   };
 }
