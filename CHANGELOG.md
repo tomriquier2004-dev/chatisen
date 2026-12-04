@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.12.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.11.0...v0.12.0) (2026-12-04)
+
+
+### Fonctionnalités
+
+* **api:** expose HTTP request and message:send metrics as SLIs ([#261](https://github.com/tomriquier2004-dev/chatisen/issues/261)) ([f493d74](https://github.com/tomriquier2004-dev/chatisen/commit/f493d74b593fd8fd19cd488ddc66f9c9c4ee47b5))
+* **infra:** add SLO rules, multi-window multi-burn-rate alerts and promtool tests ([#262](https://github.com/tomriquier2004-dev/chatisen/issues/262)) ([db3f8cb](https://github.com/tomriquier2004-dev/chatisen/commit/db3f8cb77d54b9658c88409efa335287465a54b1))
+
+
+### Performances
+
+* **infra:** measure the PostgreSQL pool size and make it configurable ([#268](https://github.com/tomriquier2004-dev/chatisen/issues/268)) ([db886cd](https://github.com/tomriquier2004-dev/chatisen/commit/db886cddfb2e1385117772fc5422f09f0019afb8))
+
+
+### Documentation
+
+* **infra:** record ADR-0025 deployment trials and accept the ADR ([#274](https://github.com/tomriquier2004-dev/chatisen/issues/274)) ([10a75e8](https://github.com/tomriquier2004-dev/chatisen/commit/10a75e8452bc43651ab41653d965f215eace7322))
+* **infra:** record the first CI deployments and production checks ([#257](https://github.com/tomriquier2004-dev/chatisen/issues/257)) ([91414e8](https://github.com/tomriquier2004-dev/chatisen/commit/91414e89e92933a24915b3a5e9a667231e292959))
+* **report:** draft chapters 5, 8 and 12 of the final report ([#265](https://github.com/tomriquier2004-dev/chatisen/issues/265)) ([00804ec](https://github.com/tomriquier2004-dev/chatisen/commit/00804ecb66d12d548a9a168f123d8b2671814ae8))
+* **report:** propose who writes and reviews each chapter of the final report ([#233](https://github.com/tomriquier2004-dev/chatisen/issues/233)) ([e1769cf](https://github.com/tomriquier2004-dev/chatisen/commit/e1769cf0940bb2ca2fdafbe8918703f4d75530df))
+* **reports:** add the load test run from inside the project ([#270](https://github.com/tomriquier2004-dev/chatisen/issues/270)) ([51693e8](https://github.com/tomriquier2004-dev/chatisen/commit/51693e8b1ec41280a2e9af76f6692fdf21b70383))
+
 ## [0.11.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.10.0...v0.11.0) (2026-12-03)
 
 
