@@ -8,7 +8,7 @@
 - **Messages** : ordre attribué par la base (`seq`) dans une transaction, doublons impossibles grâce au `clientMsgId` (§ 3).
 - **Reprise** : après une coupure, le client se reconnecte avec un jeton neuf et réclame les messages manqués à partir du dernier `seq` reçu (§ 4).
 - **Présence et frappe** : signaux éphémères, rien en base, limités aux personnes qui partagent une conversation (§ 6).
-- Appels (§ 5) et intégration de bout en bout (§ 7) : partie de Mathys, en cours de relecture.
+- Appels (§ 5) et intégration de bout en bout (§ 7) : partie de Mathys, complétée dans cette version.
 
 ## À dire à l'oral (partie messagerie)
 
@@ -84,7 +84,7 @@ La reprise est entièrement côté client, dans la classe `Realtime` (`apps/web/
 
 **Ce qui est vérifié.** Tests unitaires `lib/socket.test.ts` (rattrapage après reconnexion, refresh sur refus) et parcours Playwright de `apps/web/e2e/messagerie.e2e.ts` : après une coupure réseau, les messages manqués arrivent dans l'ordre et sans doublon, et la liste des conversations est rechargée ([`docs/reports/e2e-messagerie.md`](../reports/e2e-messagerie.md)). **Ce qui ne l'est pas** : aucun test ne mesure la durée de reprise ni le comportement sous coupure longue ou répétée sur un vrai réseau mobile.
 
-## 5. Signalisation des appels (à relire et compléter par Mathys)
+## 5. Signalisation des appels
 
 Le serveur ne transporte jamais le média ([ADR-0009](../adr/0009-webrtc-p2p-coturn.md)) : il gère l'**état de l'appel** en base et **relaie** l'offre, la réponse et les candidats ICE entre les deux participants. Le code est dans `apps/api/src/realtime/calls.ts` (serveur) et `apps/web/src/features/calls/` (client).
 
