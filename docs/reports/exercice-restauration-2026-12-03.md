@@ -1,6 +1,6 @@
 # Rapport : exercice de restauration par une personne (3 décembre 2026)
 
-> Issue #46 · NFR-03 · Complète [`backup-restore-test.md`](backup-restore-test.md) (mesure automatique) · Runbook : [chapitre 12](../report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql)
+> Issue #46 · NFR-03 · Complète [`backup-restore-test.md`](backup-restore-test.md) (mesure automatique) · Runbook : [chapitre 12](../technical-report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql)
 
 ## Objectif
 
