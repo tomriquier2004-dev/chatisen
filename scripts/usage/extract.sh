@@ -25,6 +25,9 @@ compose_dir="${COMPOSE_DIR:-$(docker ps --filter label=com.docker.compose.projec
 [[ -n "$compose_dir" || -n "${PSQL:-}" ]] || { echo "projet Compose « chatisen » introuvable ; définir COMPOSE_DIR." >&2; exit 2; }
 compose_files="${COMPOSE_FILES:--f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml}"
 prometheus="${PROMETHEUS_URL:-http://127.0.0.1:9090}"
+# Les chemins -f sont relatifs au dossier courant, pas à --project-directory : on se place dans le dossier Compose.
+# shellcheck disable=SC2086
+compose() { (cd "$compose_dir" && docker compose $compose_files "$@"); }
 mkdir -p "$out"
 chmod 700 "$out"
 
@@ -32,7 +35,7 @@ salt="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 
 if [[ -z "${PSQL:-}" ]]; then
   # shellcheck disable=SC2206
-  psql_cmd=(docker compose --project-directory "$compose_dir" $compose_files exec -T
+  psql_cmd=(compose exec -T
             -e PGOPTIONS=-c\ default_transaction_read_only=on postgres-backup psql)
 else
   # shellcheck disable=SC2206
@@ -96,7 +99,7 @@ copy quality "SELECT $(k q.call_id) AS call_key, $(k q.user_id) AS user_key, q.t
 # Journaux de l'API (pino) : seule une ligne par requête terminée sort (heure, méthode, route normalisée, statut,
 # durée), plus le niveau et le message des avertissements. Ni IP, ni identifiant, ni chaîne de requête.
 # shellcheck disable=SC2086
-docker compose --project-directory "$compose_dir" $compose_files logs --no-color --no-log-prefix \
+compose logs --no-color --no-log-prefix \
   --since "${SINCE_LOGS:-720h}" api 2>/dev/null | python3 -I "$here/filter_api_logs.py" > "$out/api_requests.csv" \
   || echo "journaux de l'API non extraits" >&2
 echo "api_requests.csv : $(($(wc -l < "$out/api_requests.csv") - 1)) lignes"
