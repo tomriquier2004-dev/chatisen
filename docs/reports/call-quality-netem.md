@@ -1,83 +1,58 @@
 # Rapport — analyse de qualité WebRTC et PoC de détection d'anomalies
 
-- **Statut** : protocole et outil préparés ; campagne réelle à exécuter
-- **Tickets** : #25 (mesure qualité), #29 (PoC IA)
-- **Date** : 2026-11-25
+- **Statut au 4 décembre 2026** : collecteur et détecteurs implémentés ; correctif du démarrage périodique fusionné ; validation par capture réelle et campagne réseau non réalisées.
+- **Tickets** : #25 (mesure qualité), #29 (PoC de détection)
+- **Rapport associé** : chapitre 7, sections 5 et 7.
 
 ## Objectif
 
-Comparer les mesures WebRTC (RTT, jitter, perte de paquets, débit et type de candidat ICE) sous plusieurs conditions réseau, puis évaluer un détecteur simple d'anomalies. L'analyse doit distinguer les connexions directes (host / srflx) des connexions relayées (relay).
+Comparer les mesures WebRTC (RTT, jitter, pertes, débit et type de candidat ICE) sous plusieurs conditions réseau, puis comparer deux détecteurs simples. L'analyse doit distinguer les connexions directes (host / srflx) des connexions relayées (relay).
 
-**Aucun résultat expérimental n'est présenté dans cette version.** Le client WebRTC, la signalisation et la collecte getStats() vers `call_quality_samples` sont désormais implémentés et testés unitairement. En revanche, aucune campagne `tc netem` n'a été exécutée et aucun jeu de données labellisé n'est encore disponible. Produire des chiffres maintenant reviendrait à inventer des mesures.
+Ce PoC compare des règles à seuil fixe et un lissage EWMA. Il ne s'agit pas d'un modèle d'apprentissage automatique entraîné. Aucun score ni résultat expérimental n'est présenté sans jeu de données réel.
+
+## État de l'implémentation
+
+Le navigateur extrait les statistiques via RTCPeerConnection.getStats(). Le collecteur échantillonne les métriques toutes les 5 secondes lorsque l'appel passe à l'état connected, regroupe les échantillons par lots de 6 (60 au maximum par requête) et envoie le reliquat au raccrochage. L'API vérifie que l'utilisateur authentifié participe à l'appel avant d'enregistrer les données dans call_quality_samples.
+
+Un défaut empêchait le démarrage du timer dans Chromium : setInterval était appelé avec un mauvais receveur et levait « Illegal invocation ». Le correctif de la PR #272 (issue #271) appelle la fonction via globalThis et ajoute un test de non-régression. Ce correctif est présent dans apps/web/src/features/calls/quality.ts. Il lève le blocage identifié dans le code, mais ne prouve pas qu'un appel réel a écrit des échantillons en base : cette vérification reste à faire dans un navigateur avec deux participants.
 
 ## Protocole de collecte à exécuter
 
-1. Préparer deux clients de test, une API avec `TURN_URLS` / `TURN_SHARED_SECRET` configurés et une base migrée ; établir un appel audio puis vidéo 1-1. Vérifier que des lignes sont écrites dans `call_quality_samples` pendant l'appel.
-2. Faire une série témoin sans dégradation réseau.
-3. Refaire la série avec une seule variable modifiée à la fois, puis avec une combinaison :
-   - latence : `tc qdisc replace dev <interface> root netem delay 100ms`;
-   - jitter : `tc qdisc replace dev <interface> root netem delay 50ms 20ms`;
-   - perte : `tc qdisc replace dev <interface> root netem loss 2%`;
-   - combinaison : `tc qdisc replace dev <interface> root netem delay 100ms 20ms loss 2%`.
-4. Appliquer la dégradation sur le chemin réseau du client concerné ; répéter sur l'autre extrémité pour contrôler les deux directions. Noter l'interface, la machine, le sens et la configuration exacte.
-5. Prévoir au moins trois répétitions par scénario, avec une durée identique. Enregistrer le navigateur, le système, le codec si disponible, l'identifiant d'appel, les heures de début/fin et les interruptions observées.
-6. Restaurer le réseau après chaque essai : `tc qdisc del dev <interface> root`.
-7. Exporter les échantillons de `call_quality_samples` (le client collecte toutes les 5 s, envoie un lot après 6 échantillons (environ 30 s) à `POST /calls/:id/quality` et vide le reliquat au raccrochage) et leur associer le label expérimental degraded (0 pour le témoin, 1 pour un scénario dégradé). Le label décrit l'injection réseau, pas une vérité sur la qualité perçue. Ajouter séparément une note utilisateur si une mesure subjective est recueillie.
+1. Préparer deux clients de test, une API avec les paramètres TURN configurés et une base migrée ; établir un appel audio puis vidéo 1-1.
+2. Vérifier qu'au moins plusieurs lignes sont écrites dans call_quality_samples pendant l'appel, avant le raccrochage. Conserver l'heure, l'identifiant d'appel et le navigateur utilisés.
+3. Réaliser une série témoin sans dégradation, puis modifier une seule variable réseau à la fois :
+   - latence : **tc qdisc replace dev <interface> root netem delay 100ms** ;
+   - jitter : **tc qdisc replace dev <interface> root netem delay 50ms 20ms** ;
+   - perte : **tc qdisc replace dev <interface> root netem loss 2%** ;
+   - combinaison : **tc qdisc replace dev <interface> root netem delay 100ms 20ms loss 2%**.
+4. Appliquer la dégradation sur le chemin réseau d'un client, puis répéter sur l'autre extrémité pour vérifier les deux directions. Consigner l'interface, la machine, le sens et la configuration appliquée.
+5. Répéter chaque scénario au moins trois fois avec une durée identique. Noter le navigateur, le système, le codec si disponible, les heures de début/fin et les interruptions observées.
+6. Restaurer le réseau après chaque essai avec **tc qdisc del dev <interface> root**. Ces commandes nécessitent Linux et les privilèges nécessaires ; elles doivent être utilisées dans un environnement de test isolé, jamais sur une interface de production.
+7. Exporter les échantillons et associer le label degraded au scénario réellement appliqué (0 pour le témoin, 1 pour un scénario dégradé). Ce label décrit l'injection réseau, pas la qualité ressentie.
 
-Les commandes tc nécessitent Linux et les privilèges nécessaires. Utiliser un environnement de test isolé ; ne pas appliquer ces règles sur une interface de production.
+## Format de données et détecteurs
 
-## Format du jeu de données
-
-CSV attendu par le script :
+Le CSV attendu par scripts/analyze_call_quality.py contient :
 
 ~~~csv
 call_id,scenario,ts,rtt_ms,jitter_ms,packet_loss_pct,bitrate_kbps,candidate_type,degraded
 ~~~
 
-scenario identifie le scénario (baseline, latency, jitter, loss ou combined). ts est un horodatage ISO-8601 avec fuseau. candidate_type vaut host, srflx ou relay. Le label degraded est binaire et doit être renseigné à partir du scénario réellement appliqué (0 pour baseline, 1 pour les scénarios dégradés).
+Le script compare deux approches :
+- **Seuils fixes** : anomalie si RTT ≥ 150 ms, jitter ≥ 30 ms ou pertes ≥ 3 %.
+- **EWMA** : mêmes seuils appliqués aux métriques lissées, avec alpha = 0,3 par défaut et état séparé par appel.
 
-## Détecteurs comparés
+Ces seuils sont des paramètres initiaux de PoC, pas des SLO ni des garanties de qualité. La précision, le rappel, le F1 et la matrice de confusion ne pourront être calculés qu'après la collecte d'un CSV labellisé. Les labels mesurent le scénario contrôlé ; ils ne remplacent pas une évaluation subjective par les participants.
 
-Le script scripts/analyze_call_quality.py compare :
-
-- **Baseline seuil fixe** : anomalie si RTT ≥ 150 ms, jitter ≥ 30 ms ou perte ≥ 3 %.
-- **EWMA** : même règle appliquée aux métriques lissées, avec alpha = 0,3 par défaut et état séparé par appel.
-
-Ces seuils sont des valeurs initiales de PoC, pas des SLO ni des seuils de qualité garantis. Ils doivent être documentés et recalibrés sur les données réelles.
-
-## Rejouer l'analyse
+Pour rejouer l'analyse et les tests du script :
 
 ~~~bash
 python scripts/analyze_call_quality.py path/to/call-quality-netem.csv --output docs/reports/call-quality-analysis.json
 python -m unittest discover -s scripts -p 'test_*.py'
 ~~~
 
-Le JSON contient précision, rappel, F1, matrice de confusion et répartition des labels par type de candidat ICE. Les métriques sont calculées contre le label d'injection réseau ; elles ne mesurent pas directement la qualité ressentie.
+## Résultats et limites au 4 décembre 2026
 
-## État des preuves au 25 novembre 2026
+La campagne tc netem n'a pas été exécutée. Aucun jeu de données labellisé n'est disponible et aucune capture n'a encore confirmé l'écriture périodique d'échantillons pendant un appel réel. Il n'y a donc pas de médiane/p95, de part TURN, de précision, de rappel ni de F1 à rapporter.
 
-- [x] Extraction unitaire de RTT, jitter, perte, débit et type de candidat depuis `RTCPeerConnection.getStats()`.
-- [x] Envoi REST par lots de 1 à 60 échantillons et vidage du dernier lot au raccrochage.
-- [x] Tests d'intégration de la route REST : attribution à l'utilisateur authentifié et rejet des horodatages invalides.
-- [ ] Capture d'une ligne réelle dans `call_quality_samples` pendant un appel WebRTC connecté.
-- [ ] Campagne `tc netem`, CSV labellisé et comparaison des détecteurs.
-
-## Résultats à compléter après la campagne
-
-| Scénario | RTT médian / p95 | Jitter médian / p95 | Perte moyenne | Part TURN | Note utilisateur |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Témoin | À mesurer | À mesurer | À mesurer | À mesurer | À recueillir |
-| Latence | À mesurer | À mesurer | À mesurer | À mesurer | À recueillir |
-| Jitter | À mesurer | À mesurer | À mesurer | À mesurer | À recueillir |
-| Perte | À mesurer | À mesurer | À mesurer | À mesurer | À recueillir |
-| Combiné | À mesurer | À mesurer | À mesurer | À mesurer | À recueillir |
-
-Précision, rappel et F1 des deux détecteurs : à calculer sur le CSV labellisé ; aucune valeur n'est supposée dans ce rapport.
-
-## Limites et risques
-
-- getStats() varie selon le navigateur, le codec et la disponibilité des compteurs ; les échantillons doivent être horodatés et la fréquence de collecte maîtrisée.
-- Le type de candidat ICE indique le chemin sélectionné mais ne prouve pas, seul, la cause d'une dégradation.
-- Les labels degraded représentent le scénario contrôlé. Ils ne remplacent pas une note de qualité perçue par les participants.
-- Un EWMA peut retarder la détection au début d'une dégradation et prolonger une alerte après son arrêt ; alpha doit être évalué avec les répétitions.
-- Les résultats d'un petit banc d'essai ne se généralisent pas à tous les réseaux, appareils et navigateurs.
+Les compteurs de getStats() varient selon le navigateur, le codec et le type de flux. Le candidat ICE décrit le chemin sélectionné, mais ne suffit pas à identifier la cause d'une dégradation. Un EWMA peut retarder la détection au début d'un incident et prolonger une alerte après son arrêt ; alpha devra être évalué sur les répétitions. Les résultats d'un petit banc d'essai ne pourront pas être généralisés à tous les réseaux, appareils et navigateurs.
