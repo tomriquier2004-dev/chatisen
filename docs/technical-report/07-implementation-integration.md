@@ -99,7 +99,6 @@ Le serveur ne transporte jamais le média ([ADR-0009](../adr/0009-webrtc-p2p-cot
 
 **Côté client (`CallClient`, `callState.ts`).** Une machine d'état explicite (`idle`, `outgoing`, `incoming`, `connecting`, `connected`, `ended`) pilote l'interface (`CallOverlay.tsx`). Avant chaque appel, le client demande des **identifiants TURN éphémères** à `GET /turn/credentials` (HMAC du secret partagé coturn, calculé côté serveur, `modules/turn/routes.ts`) puis les médias locaux. Les candidats ICE reçus avant la description distante sont mis en attente et appliqués ensuite. Couper le micro ou la caméra active ou désactive la piste existante, sans renégociation SDP ; l'état de la caméra est signalé à l'autre côté par `call:media-state`. Un passage de la connexion à `failed` termine l'appel avec `negotiationFailed`, compté dans les métriques d'appel.
 
-
 ### Machine d'états et erreurs visibles
 
 La machine d'états sépare l'invitation de la connexion média : recevoir ou accepter un appel ne signifie pas que WebRTC est déjà connecté. L'interface n'affiche l'appel comme connecté qu'après l'événement connectionState === connected.
@@ -127,7 +126,13 @@ Les erreurs techniques sont converties en états terminaux puis en messages comp
 | Aucun périphérique média disponible | device-not-found | Aucun micro ou caméra disponible. |
 | Échec de négociation SDP/ICE ou connexion média | ice-failed | Impossible d'établir la connexion média. |
 | Délai d'accusé Socket.IO dépassé | network | Connexion au serveur perdue. |
-| Refus, délai de sonnerie, correspondant occupé, déconnexion ou retrait | rejected, timeout, busy, disconnected, removed | Message correspondant à la raison de fin renvoyée par le serveur. |
+| Refus par le correspondant | rejected | Appel refusé. |
+| Pas de réponse avant la fin de la sonnerie | timeout | Sans réponse. |
+| Correspondant déjà en appel | busy | Votre correspondant est déjà en appel. |
+| Correspondant déconnecté | disconnected | Connexion perdue. |
+| Utilisateur retiré de la conversation | removed | Vous avez été retiré de la conversation. |
+| Échec signalé par le serveur | failed | Échec de l'appel. |
+| Fin normale (raccrochage) ou autre raison non spécifique | hangup / autre | Appel terminé. |
 
 Une erreur inconnue affiche un message générique ; les détails techniques et identifiants internes ne sont pas exposés dans l'interface.
 
@@ -136,7 +141,7 @@ Une erreur inconnue affiche un message générique ; les détails techniques et 
 **Limites constatées dans le code.**
 
 - **Pas de redémarrage ICE.** Le code ne fait pas de `restartIce()` : un changement de réseau pendant l'appel (Wi-Fi vers 4G) qui fait passer la connexion à `failed` termine l'appel au lieu de le rétablir.
-- **Minuteries en mémoire, reprises au démarrage.** Les minuteries de sonnerie et de grâce sont gardées dans l'instance qui a reçu l'événement : une API qui redémarre pendant une sonnerie ou un appel (déploiement, panne) les perd. Avant la correction de l'issue #290, l'appel restait alors actif en base (`ended_at` vide) et ses participants recevaient `CALL_BUSY` à chaque nouvelle invitation. Depuis, `CallSignaling.recoverAfterRestart()` reprend ces minuteries au démarrage : la sonnerie reprend avec le temps restant, et chaque participant d'un appel actif est traité comme s'il venait de se déconnecter, donc l'appel est terminé (`disconnected`) s'il ne s'est pas reconnecté au bout du délai de grâce. **On ne termine pas tous les appels** : le média est pair-à-pair, un appel en cours survit à un redémarrage si ses participants se reconnectent. Prouvé par trois tests d'intégration sur une vraie base (`realtime.test.ts`, « reprise des appels après un redémarrage »), dont deux échouent sans le correctif. **Limite** : un appel périmé dont les deux participants sont connectés n'est pas détecté (le serveur ne sait pas s'il est réellement en cours) ; la correction n'a pas été essayée en production.
+- **Minuteries en mémoire, reprises au démarrage.** Les minuteries de sonnerie et de grâce sont conservées en mémoire dans l'instance qui a reçu l'événement. **Avant la correction de l'issue #290**, leur perte au redémarrage laissait l'appel actif en base (`ended_at` vide) et les participants recevaient `CALL_BUSY` à chaque nouvelle invitation. Depuis, `CallSignaling.recoverAfterRestart()` reprend ces minuteries au démarrage : la sonnerie reprend avec le temps restant, et chaque participant d'un appel actif est traité comme s'il venait de se déconnecter, donc l'appel est terminé (`disconnected`) s'il ne s'est pas reconnecté au bout du délai de grâce. **On ne termine pas tous les appels** : le média est pair-à-pair, un appel en cours survit à un redémarrage si ses participants se reconnectent. Prouvé par trois tests d'intégration sur une vraie base (`realtime.test.ts`, « reprise des appels après un redémarrage »), dont deux échouent sans le correctif. **Limite** : un appel périmé dont les deux participants sont connectés n'est pas détecté (le serveur ne sait pas s'il est réellement en cours) ; la correction n'a pas été essayée en production.
 - **Pas de TURN sur TLS.** coturn tourne avec `no-tls` et seul le port 3478 est ouvert (`infra/coturn/turnserver.conf`, `infra/coturn/README.md`) : un réseau qui ne laisse passer que TCP 443 empêche le relais. Le média reste chiffré par DTLS-SRTP.
 - **Appels 1-1 uniquement.** Pas d'appel de groupe ni de conférence (hors périmètre, [ADR-0009](../adr/0009-webrtc-p2p-coturn.md)).
 
