@@ -61,9 +61,9 @@ Le briefing demande de **tester** les faiblesses et d'énoncer les **limites**. 
 | Dev Messagerie | Argon2id, JWT court + refresh rotatif, contrôle d'accès aux conversations (dont retrait d'un membre connecté), validation des entrées, rate limiting, XSS dans les messages |
 | Dev Appels | Identifiants TURN éphémères, autorisation de la signalisation et de l'envoi des stats d'appel, permissions média, abus de relais |
 | Infra | Secrets, TLS, isolement réseau, scan d'images, durcissement des hôtes |
-| Flex | Atelier STRIDE à 4 en phase 0, contrôles du pipeline, tests offensifs, rapport avec limites |
+| Flex | Modèle de menaces STRIDE relu à 4, contrôles du pipeline, tests offensifs, rapport avec limites |
 
-Rituels : atelier de menaces à 4 en phase 0 ; revue sécurité à 4 avant le scope freeze ; toute PR touchant auth / accès / données reçoit une relecture sécurité d'un autre domaine.
+Rituels : relecture du modèle de menaces par les 4 (asynchrone, à la place de l'atelier prévu) ; revue sécurité à 4 avant le scope freeze ; toute PR touchant auth / accès / données reçoit une relecture sécurité d'un autre domaine.
 
 ## Règles
 
