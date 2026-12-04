@@ -4,13 +4,13 @@ Ce chapitre compare les options techniques face aux besoins de temps réel, d'ap
 
 ## 3.1. Temps réel et concurrence
 
-Le polling HTTP multiplie les requêtes et introduit un délai. SSE livre les événements du serveur au client, mais les réponses nécessitent des requêtes HTTP séparées. WebSocket est bidirectionnel, mais demande de gérer accusés, reconnexion et diffusion entre instances. ChatISEN utilise Socket.IO : l'accusé confirme le traitement de l'événement, sans garantir sa persistance ni sa lecture. La reprise reste fondée sur la synchronisation applicative et la base (ADR-0004).
+Le polling HTTP multiplie les requêtes et introduit un délai. SSE livre les événements du serveur au client, mais les réponses nécessitent des requêtes HTTP séparées. WebSocket est bidirectionnel, au prix de la gestion des accusés, reconnexions et diffusions entre instances. Un accusé confirme le traitement d'un événement, pas sa persistance ni sa lecture ; la reprise doit donc s'appuyer sur la synchronisation applicative et la base (ADR-0004).
 
-La concurrence des messages est gérée dans PostgreSQL : un identifiant idempotent évite les doublons et un numéro de séquence est attribué dans une transaction. Les envois dans une même conversation sont sérialisés par verrouillage de sa ligne (ADR-0008). L'ordre est ainsi protégé, mais le coût de cette contention sous forte charge n'est pas isolé par les mesures disponibles.
+L'ordre des messages exige une séquence persistée et un mécanisme d'idempotence. Sérialiser les envois d'une conversation protège cet ordre, mais crée un risque de contention sous charge (ADR-0008). La réalisation dans le code est détaillée au chapitre 7.
 
 ## 3.2. Audio/vidéo et réseaux dégradés
 
-Faire transiter les médias par l'API augmenterait sa consommation réseau et en ferait un goulot d'étranglement. Le choix WebRTC P2P sépare le média chiffré de la signalisation Socket.IO ; STUN aide à découvrir le chemin réseau et TURN relaie le média lorsqu'un chemin direct est impossible (ADR-0009).
+Faire transiter les médias par l'API augmenterait sa consommation réseau et en ferait un goulot d'étranglement. Une architecture P2P sépare le média de la signalisation ; STUN aide à découvrir le chemin réseau et TURN relaie le média lorsqu'un chemin direct est impossible (ADR-0009).
 
 ~~~mermaid
 flowchart LR
