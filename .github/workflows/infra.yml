@@ -68,3 +68,15 @@ jobs:
           hash="$(docker run --rm "$image" caddy hash-password --plaintext ci-only)"
           docker run --rm -e SITE_ADDRESS=:80 -e PROMETHEUS_AUTH_USER=ci -e PROMETHEUS_AUTH_HASH="$hash" \
             -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" caddy validate --config /etc/caddy/Caddyfile
+
+      - name: Règles et alertes Prometheus (SLO, MWMBR)
+        run: |
+          # Les fichiers de règles et de tests sont générés (ADR-0026) : ils doivent être identiques à la sortie du générateur.
+          python3 infra/observability/slo/generate.py
+          git diff --exit-code --stat -- infra/observability || {
+            echo "::error::slo.rules.yml ou tests/slo.test.yml ne correspond plus au générateur : lancer « python3 infra/observability/slo/generate.py » et committer le résultat."
+            exit 1
+          }
+          image="$(grep -m1 -oE 'prom/prometheus:v[0-9.]+' infra/observability/compose.yml)"
+          docker run --rm -v "$PWD/infra/observability:/etc/prometheus:ro" --entrypoint promtool "$image" check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/infra/observability:/etc/prometheus:ro" --entrypoint promtool "$image" test rules /etc/prometheus/tests/slo.test.yml

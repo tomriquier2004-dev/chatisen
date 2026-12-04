@@ -89,3 +89,58 @@ Le script crée une base jetable, la peuple, la sauvegarde avec une clé age jet
 - **Pas de restauration à un instant précis** (PITR / archivage WAL) : la granularité est l'intervalle de sauvegarde. Suffisant pour le périmètre du projet ; à reconsidérer si le RPO de 6 h devient inacceptable.
 - **Test sur données synthétiques** : le schéma de `seed.sql` imite le § 4 de l'architecture, en attendant les vraies migrations de `apps/api`.
 - **Alerte Prometheus à ajouter** quand la stack de monitoring existera (âge de la dernière sauvegarde, échecs).
+
+## SLI, SLO et alertes de budget d'erreur (ADR-0026)
+
+> Proposition du 2026-12-04, **à valider par l'équipe**, issue du cours SRE du professeur (SLI/SLO/SLA et MWMBR). Décision, mesures et limites : [ADR-0026](../adr/0026-slo-et-alertes-mwmbr.md). Rien n'est encore mesuré en production : les métriques (#259) et les règles doivent d'abord être déployées.
+
+**Ce que l'on mesure (SLI)**, en proportion d'événements bons, à l'API, sur 30 jours glissants :
+
+| SLI | Événement bon | SLO proposé |
+| --- | --- | --- |
+| `rest_availability` | requête HTTP sans erreur 5xx | 99,5 % (216 min de budget) |
+| `rest_latency` | requête HTTP en moins de 500 ms | 99 % |
+| `message_availability` | `message:send` acquitté sans erreur interne | 99,5 % |
+| `message_latency` | `message:send` acquitté en moins de 500 ms | 99 % |
+
+Pas de moyenne : une latence se juge par une part de requêtes sous un seuil (percentile). Pas de SLA : il n'y a pas de client ni de pénalité. Les refus attendus (4xx, limite de débit) ne consomment pas le budget.
+
+**Quand on alerte (MWMBR).** Une alerte exige une fenêtre longue (la tendance) **et** une fenêtre courte (le problème est en cours) :
+
+| Niveau | Fenêtres | Taux de consommation | Budget consommé | Gravité |
+| --- | --- | --- | --- | --- |
+| `Fast` | 1 h et 5 min | 14,4 | 2 % | page |
+| `Medium` | 6 h et 30 min | 6 | 5 % | page |
+| `Slow` | 3 j et 6 h | 1 | 10 % | ticket |
+
+12 alertes (4 SLI × 3 niveaux), générées et testées (`infra/observability/slo/generate.py`, `promtool test rules`, 9 scénarios dont « une minute de panne ne déclenche rien » et « l'alerte s'éteint à la fin de l'incident »). **Limite** : il n'y a ni Alertmanager ni destinataire : une alerte passe en `firing` dans Prometheus mais personne n'est prévenu.
+
+## Runbook : budget d'erreur consommé (SLO)
+
+> Écrit à partir de la configuration et des tests ; **non déroulé en incident réel**. Les commandes `docker compose` se lancent sur la VM web (`gcloud compute ssh chatisen-prod --zone=europe-west1-b --tunnel-through-iap`), dans `infra/compose` ; `gh` et `curl` depuis votre poste.
+
+**Déclencheur.** Une alerte `*BurnFast` ou `*BurnMedium` (page), ou `*BurnSlow` (ticket), avec les étiquettes `sli` et `slo`. Prometheus s'ouvre par tunnel SSH sur `127.0.0.1:9090` (il n'est pas publié).
+
+**1. Vérifier (état sain contre état dégradé).**
+
+| Vérification | Sain | Dégradé |
+| --- | --- | --- |
+| `curl -s https://dc-ops.isen.fedyna.fr/api/v1/health/ready` | `{"status":"ready","checks":{"postgres":"up","redis":"up"}}` | code 503, ou `down` sur postgres ou redis |
+| Prometheus : `slo:rest_availability:error_ratio_rate5m` | proche de 0 | au-dessus de 0,072 (seuil `Fast`) |
+| `topk(5, sum by (route) (rate(chatisen_http_requests_total{status_class="5xx"}[15m])))` | aucune série | une ou deux routes dominent : c'est là qu'il faut chercher |
+| `histogram_quantile(0.99, sum by (le) (rate(chatisen_http_request_duration_seconds_bucket{route!~"/metrics\|/api/v1/health/.*\|unmatched"}[15m])))` | moins de 0,3 s (mesuré : 230 ms au pire en profil réaliste) | plus de 0,5 s |
+| `sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml ps` | tous `healthy` | un service `unhealthy` ou redémarré |
+| `gh run list --workflow deploy.yml --limit 3` (depuis votre poste) | pas de déploiement juste avant l'alerte | un déploiement réussi quelques minutes avant |
+
+**2. Atténuer, du moins risqué au plus risqué.**
+
+1. **Un déploiement précède l'incident** : relancer le workflow `Deploy` avec `sha` = le commit précédent (retour arrière, ADR-0025 ; **mécanisme jamais essayé**).
+2. **Un seul service est défaillant** (voir `ps`) : `sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml restart <service>` pour ce service seulement. Redémarrer Redis remet à zéro les compteurs de limite de débit.
+3. **Latence qui monte avec un processeur bas** : suspecter le pool de 10 connexions PostgreSQL (hypothèse du test de charge, non confirmée). Pas de correctif à chaud : réduire la charge ; changer le pool demande un déploiement.
+
+**À ne jamais faire** : `docker compose down -v` (efface les volumes, donc les sauvegardes locales), tout redémarrer d'un coup (le rush de reconnexions des clients aggrave la panne, c'est le *thundering herd* du cours), modifier le `.env` sans le noter, corriger à la main un fichier suivi par Git sur la VM (le déploiement par la CI refuserait ensuite : dérive).
+
+**3. Escalader.** Accuser réception sous 5 minutes (cible du cours, **aucun outil ne la mesure ici**). Sans atténuation au bout de 15 minutes : appeler la personne du domaine, Infra (Sha) pour la VM, le réseau et Cloud SQL, Messagerie (Théo) pour le code de l'API, Appels (Mathys) pour coturn.
+
+**4. Après.** Compte rendu sans recherche de coupable dans `docs/reports/` : chronologie, cause, ce qui a mesuré l'incident (MTTD, MTTM, MTTR), correctif durable.
+
