@@ -2,6 +2,12 @@
 
 Ce chapitre décrit la réalisation dans le dépôt : organisation, conventions, messagerie, appels et intégration. La vue d'ensemble des composants et des flux est présentée au [chapitre 5](05-conception-architecture.md) ; les tests et leurs résultats sont détaillés au [chapitre 8](08-tests-automatises-validation.md).
 
+## Ce que ce chapitre établit
+
+- L'organisation du monorepo et les conventions qui maintiennent les contrats et les erreurs cohérents entre client et serveur.
+- La réalisation de la reprise des messages et de la signalisation des appels, jusqu'aux états et messages affichés dans l'interface.
+- Les comportements couverts par les tests et les limites qui restent à vérifier en production ou sous réseau dégradé.
+
 ## 1. Organisation du code
 
 Le dépôt est un **monorepo pnpm** (`pnpm-workspace.yaml`) à trois paquets :
