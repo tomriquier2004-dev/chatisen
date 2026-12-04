@@ -120,6 +120,13 @@ export async function attachRealtime(
     disconnectGraceMs: (opts.callDisconnectGraceSeconds ?? 10) * 1000,
     ...(limits ? { limits } : {}),
   }, app.log);
+  // T27 : un redémarrage a perdu les minuteries d'appel (en mémoire) ; les reprendre pour ne pas laisser d'appel coincé.
+  void callSignaling
+    .recoverAfterRestart()
+    .then(({ calls, users }) => {
+      if (calls > 0) app.log.info({ calls, users }, "call timers recovered after restart");
+    })
+    .catch((err: unknown) => app.log.error({ err }, "call recovery after restart failed"));
 
   /** Rooms de conversation d'une socket (préfixe `conv:`), pour prévenir les contacts. */
   const conversationRoomsOf = (rooms: Set<string>) => [...rooms].filter((r) => r.startsWith("conv:"));
