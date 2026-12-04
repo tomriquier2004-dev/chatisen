@@ -74,6 +74,36 @@ export class CallSignaling {
     socket.once("disconnect", () => this.onDisconnect(userId));
   }
 
+  /**
+   * Reprise après un redémarrage de l'API (T27, chapitre 10). Les minuteries de sonnerie et de grâce sont en
+   * mémoire : un appel resté actif les a perdues et, tant qu'il reste actif, `CALL_BUSY` bloque ses participants.
+   *
+   * On ne termine pas tous les appels actifs : le média est pair-à-pair, un appel en cours survit à un
+   * redémarrage si ses participants se reconnectent. On reprend donc les minuteries :
+   * - appel encore en sonnerie (moins de deux participants) : la sonnerie reprend avec le temps restant ;
+   * - chaque participant est traité comme s'il venait de se déconnecter : sans reconnexion (sur n'importe quelle
+   *   instance) à la fin du délai de grâce, l'appel est terminé (`disconnected`). Se reconnecter à temps annule
+   *   la minuterie (`attach`).
+   *
+   * Limite : un appel périmé dont les deux participants sont connectés n'est pas détecté (on ne sait pas, côté
+   * serveur, s'il est réellement en cours).
+   */
+  async recoverAfterRestart(): Promise<{ calls: number; users: number }> {
+    const active = await this.db.selectFrom("calls").select(["id", "started_at", "initiator_id"]).where("ended_at", "is", null).execute();
+    const users = new Set<string>();
+    for (const call of active) {
+      users.add(call.initiator_id);
+      const participants = await this.db.selectFrom("call_participants").select("user_id").where("call_id", "=", call.id).execute();
+      for (const participant of participants) users.add(participant.user_id);
+      if (participants.length < 2) {
+        const remaining = Math.max(0, Date.parse(String(call.started_at)) + this.options.ringTimeoutMs - Date.now());
+        this.ringTimers.set(call.id, setTimeout(() => void this.expireIfRinging(call.id), remaining));
+      }
+    }
+    for (const userId of users) void this.onDisconnect(userId);
+    return { calls: active.length, users: users.size };
+  }
+
   async close(): Promise<void> {
     for (const timer of [...this.disconnectTimers.values(), ...this.ringTimers.values()]) clearTimeout(timer);
     this.disconnectTimers.clear();

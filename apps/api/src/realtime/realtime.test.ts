@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { Value } from "@sinclair/typebox/value";
+import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   Message,
@@ -542,4 +543,92 @@ describe("présence", () => {
     first.close();
     expect(await silent).toBe(true);
   });
+});
+
+describe("reprise des appels après un redémarrage de l'API (T27)", () => {
+  /** Un appel laissé actif en base par un processus précédent : ses minuteries (en mémoire) ont disparu avec lui. */
+  async function leftActiveByPreviousProcess(participants: RegisteredUser[], opts: { startedMsAgo?: number; answered: boolean }) {
+    const [initiator, other] = participants as [RegisteredUser, RegisteredUser];
+    const conv = await privateOf(initiator, other);
+    const call = await testDb.db
+      .insertInto("calls")
+      .values({
+        conversation_id: conv.id,
+        media: "audio",
+        initiator_id: initiator.user.id,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    // `started_at` a une valeur par défaut que le typage des insertions ne laisse pas fixer : on la recule par SQL.
+    await sql`update calls set started_at = now() - ${opts.startedMsAgo ?? 0} * interval '1 millisecond' where id = ${call.id}`.execute(testDb.db);
+    const rows = opts.answered ? [initiator, other] : [initiator];
+    await testDb.db.insertInto("call_participants").values(rows.map((u) => ({ call_id: call.id, user_id: u.user.id }))).execute();
+    return call.id;
+  }
+
+  const stateOf = (callId: string) =>
+    testDb.db.selectFrom("calls").select(["ended_at", "end_reason"]).where("id", "=", callId).executeTakeFirstOrThrow();
+
+  async function waitUntilEnded(callId: string, timeoutMs: number) {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const state = await stateOf(callId);
+      if (state.ended_at || Date.now() > deadline) return state;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+
+  it("un appel resté en sonnerie reprend son délai et se termine (timeout) au lieu de bloquer ses participants", async () => {
+    const alice = await registerUser(a.app, "rec-ring-alice");
+    const bob = await registerUser(a.app, "rec-ring-bob");
+    // Sonnerie de 5 s lancée il y a 4,5 s par le processus précédent : il reste 0,5 s.
+    const callId = await leftActiveByPreviousProcess([alice, bob], { startedMsAgo: 4_500, answered: false });
+    expect((await stateOf(callId)).ended_at).toBeNull();
+
+    const restarted = await startInstance(config, { db: testDb.db }); // simule le redémarrage : la reprise a lieu au démarrage
+    try {
+      const state = await waitUntilEnded(callId, 3_000);
+      expect(state.ended_at).not.toBeNull();
+      expect(state.end_reason).toBe("timeout");
+    } finally {
+      await restarted.close();
+    }
+  }, 15_000);
+
+  it("un appel dont les participants ne se reconnectent pas est terminé (disconnected) à la fin du délai de grâce", async () => {
+    const alice = await registerUser(a.app, "rec-gone-alice");
+    const bob = await registerUser(a.app, "rec-gone-bob");
+    const callId = await leftActiveByPreviousProcess([alice, bob], { answered: true });
+
+    const restarted = await startInstance(config, { db: testDb.db });
+    try {
+      expect((await stateOf(callId)).ended_at).toBeNull(); // pendant le délai de grâce, rien n'est terminé
+      const state = await waitUntilEnded(callId, 7_000); // grâce de 3 s
+      expect(state.ended_at).not.toBeNull();
+      expect(state.end_reason).toBe("disconnected");
+    } finally {
+      await restarted.close();
+    }
+  }, 20_000);
+
+  it("un appel en cours dont les deux participants se reconnectent à temps survit au redémarrage", async () => {
+    const alice = await registerUser(a.app, "rec-live-alice");
+    const bob = await registerUser(a.app, "rec-live-bob");
+    const callId = await leftActiveByPreviousProcess([alice, bob], { answered: true });
+
+    const restarted = await startInstance(config, { db: testDb.db });
+    try {
+      // Les clients se reconnectent comme après une coupure : chaque connexion annule sa minuterie de grâce.
+      const aliceSocket = await connect(restarted.url, alice.accessToken);
+      const bobSocket = await connect(restarted.url, bob.accessToken);
+      sockets.push(aliceSocket, bobSocket);
+      await new Promise((resolve) => setTimeout(resolve, 4_500)); // plus que le délai de grâce (3 s)
+      const state = await stateOf(callId);
+      expect(state.ended_at).toBeNull();
+      expect(state.end_reason).toBeNull();
+    } finally {
+      for (const socket of sockets.splice(0)) socket.close(); // avant l'instance : sa fermeture attend ses clients
+      await restarted.close();
+    }
+  }, 20_000);
 });
