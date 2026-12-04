@@ -10,9 +10,7 @@ Comparer les mesures WebRTC (RTT, gigue, pertes, débit et type de candidat ICE)
 
 ## Collecte et état du correctif
 
-Le navigateur extrait les statistiques via `RTCPeerConnection.getStats()` toutes les 5 secondes lorsque l'appel est connecté. Les échantillons sont envoyés par lots à l'API, qui vérifie que l'utilisateur participe à l'appel avant de les enregistrer dans `call_quality_samples`.
-
-Un défaut empêchait le timer périodique de démarrer dans Chromium : `setInterval` était appelé avec un mauvais receveur et levait « Illegal invocation ». La PR #272 (issue #271) corrige l'appel via `globalThis` et ajoute un test de non-régression. Elle a été fusionnée le 4 décembre 2026 à 11:15 UTC et déployée à 11:16 UTC. Ce correctif enlève le blocage identifié dans le code ; il ne prouve pas encore qu'un appel réel écrit des échantillons en base.
+La collecte périodique via `getStats()`, son envoi à l'API et le stockage dans `call_quality_samples` sont décrits au chapitre 7 § 7. Un défaut d'appel de `setInterval` empêchait le timer de démarrer dans Chromium. La PR #272 (issue #271) corrige le receveur via `globalThis`, ajoute un test de non-régression, a été fusionnée le 4 décembre 2026 à 11:15 UTC et déployée à 11:16 UTC. **La présence d'échantillons enregistrés pendant un appel réel reste à vérifier.**
 
 ## Protocole à exécuter
 
