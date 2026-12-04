@@ -80,7 +80,7 @@ Le serveur ne transporte jamais le média ([ADR-0009](../adr/0009-webrtc-p2p-cot
 **Limites connues (à confirmer par Mathys).**
 
 - **Pas de redémarrage ICE.** Le code ne fait pas de `restartIce()` : un changement de réseau pendant l'appel (Wi-Fi vers 4G) qui fait passer la connexion à `failed` termine l'appel au lieu de le rétablir.
-- **Minuteries en mémoire.** Les minuteries de sonnerie et de grâce sont gardées dans l'instance qui a reçu l'événement. Avec une seule instance d'API en service, c'est sans effet ; avec plusieurs instances, une instance qui redémarre perd ses minuteries (l'appel reste actif en base jusqu'à une action d'un participant).
+- **Minuteries en mémoire.** Les minuteries de sonnerie et de grâce sont gardées dans l'instance qui a reçu l'événement. Une API qui redémarre pendant une sonnerie ou un appel (déploiement, panne) perd ces minuteries, et aucun nettoyage n'est fait au démarrage : l'appel reste actif en base (`ended_at` vide). D'après le code, ses participants reçoivent alors `CALL_BUSY` à chaque nouvelle invitation tant que personne ne raccroche cet appel, ce que le client rechargé ne sait plus faire. **Non vérifié par un essai** ; à tester puis corriger (par exemple : terminer au démarrage les appels restés actifs).
 - **Appels 1-1 uniquement.** Pas d'appel de groupe ni de conférence (hors périmètre, [ADR-0009](../adr/0009-webrtc-p2p-coturn.md)).
 
 ## 6. Présence et indicateur de frappe
