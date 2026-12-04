@@ -85,7 +85,7 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 
 ## 7. Déploiement et retour arrière
 
-**Aujourd'hui, le déploiement est manuel** (ADR-0022). Un déploiement lancé par la CI avec approbation est préparé ([ADR-0025](../adr/0025-deploiement-lance-par-la-ci.md), `deploy.yml`) mais n'a jamais été exécuté. Procédure manuelle : sur la VM web, mettre le dépôt sur le commit voulu (`git checkout <sha>`), régler `IMAGE_TAG` sur `sha-<12 caractères>` de **ce même commit**, puis `docker compose pull` et `up -d` avec les trois fichiers (`compose.prod.yml`, `compose.observability.yml`, `compose.cloudsql.yml`). La configuration (`Caddyfile`, Compose) vient du dépôt, pas de l'image : changer seulement le tag ne ramène pas la configuration.
+**Le déploiement est lancé depuis GitHub Actions, avec approbation** ([ADR-0025](../adr/0025-deploiement-lance-par-la-ci.md), `deploy.yml`). Essayé les 3 et 4/12/2026 : déploiements réussis, refus sur drift, retour à la version précédente (environ 17 s), retour automatique après un échec de santé simulé (38 s). Procédure manuelle de secours (ADR-0022) : sur la VM web, mettre le dépôt sur le commit voulu (`git checkout <sha>`), régler `IMAGE_TAG` sur `sha-<12 caractères>` de **ce même commit**, puis `docker compose pull` et `up -d` avec les trois fichiers (`compose.prod.yml`, `compose.observability.yml`, `compose.cloudsql.yml`). La configuration (`Caddyfile`, Compose) vient du dépôt, pas de l'image : changer seulement le tag ne ramène pas la configuration.
 
 **Retour arrière essayé** le 26/11/2026 : retour d'une version à la précédente en **19 secondes** (API « healthy », réponse 200 depuis Internet), puis retour à la version courante ([`ssh-iap-et-rollback-2026-11-26.md`](../reports/ssh-iap-et-rollback-2026-11-26.md)). **Limite** : les deux versions utilisaient les mêmes images ; l'essai prouve le mécanisme et le retour de configuration, pas le retour d'une image à une autre.
 
@@ -103,7 +103,7 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 
 ## 9. Limites et reste à faire
 
-- **Déploiement par la CI jamais exécuté** (ADR-0025) : tant qu'il n'est pas essayé, le déploiement reste manuel et un humain peut se tromper de tag ou oublier un fichier Compose.
+- **Retour arrière automatique essayé avec un échec simulé seulement** (ADR-0025) : pas d'image réellement défectueuse ni de migration entre les versions.
 - **Pas de préproduction** : un changement de configuration (par exemple la CSP du point d'entrée) n'est testé qu'en local avant la production.
 - **Load balancer web en service depuis le 2026-12-03** ([ADR-0018](../adr/0018-terraform-et-load-balancer-gcp.md), `infra/terraform/lb.tf`) : l'IP publique est portée par un load balancer réseau passthrough, la VM web sort par Cloud NAT. Bascule mesurée à environ 38 s de coupure HTTPS (8 requêtes sur 78 en échec, une par seconde). Limites : une seule VM derrière le load balancer (pas de redondance), sonde TCP qui ne teste pas l'API ; TURN reste hors du load balancer, sur sa propre IP.
 - **Alertes sans destinataire** : la détection est testée, les notifications ne sont pas configurées ([chapitre 12](12-monitoring-evaluation-operationnelle.md)).

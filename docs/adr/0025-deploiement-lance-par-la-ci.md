@@ -1,6 +1,6 @@
 # ADR-0025 : Déploiement lancé par la CI, avec approbation, par OIDC et IAP
 
-- **Statut** : proposé
+- **Statut** : accepté (2026-12-04, après les essais ci-dessous)
 - **Date** : 2026-12-03
 - **Auteur (domaine)** : Sha (infra)
 - **Relecteur (autre domaine)** : Tom (Flex)
@@ -37,9 +37,11 @@
 - **Non couverts** : VM TURN, `infra/observability`, contenu du `.env`, `terraform apply`.
 - **Brève coupure** à chaque déploiement : les conteneurs sont recréés, les connexions Socket.IO se rétablissent.
 
-## À vérifier avant de passer à « accepté »
+## Vérifications avant « accepté »
 
 - [x] `terraform apply` de `deploy.tf` et secrets de l'environnement `prod` renseignés (2026-12-03).
 - [x] Un déploiement réussi depuis Actions, avec approbation (2026-12-03 : `12693e6`, [exécution](https://github.com/tomriquier2004-dev/chatisen/actions/runs/47134264429) ; puis `82cc5cd`, [exécution](https://github.com/tomriquier2004-dev/chatisen/actions/runs/47138045578)). Les fichiers modifiés à la main sur la VM, identiques à `main`, ont été restaurés avant.
-- [ ] Un retour arrière essayé sur la VM (ancien SHA, puis échec provoqué).
-- [ ] Un refus sur drift constaté.
+- [x] Un retour arrière essayé sur la VM (2026-12-04). **Version précédente par le workflow** : `82cc5cd` → `12693e6` en environ 17 s, santé 200 ([exécution](https://github.com/tomriquier2004-dev/chatisen/actions/runs/47310288352)). **Échec provoqué** : `deploy.sh` lancé par SSH avec un faux `curl` faisant échouer le premier contrôle de santé (`82cc5cd` → `00804ec`) ; retour automatique à `82cc5cd` en 38 s au total, code de sortie 1, commit et `IMAGE_TAG` rétablis, santé 200.
+- [x] Un refus sur drift constaté (2026-12-04) : après l'ajout d'une ligne à un fichier suivi sur la VM, le workflow a échoué avec le code 3 sans rien changer ([exécution](https://github.com/tomriquier2004-dev/chatisen/actions/runs/47306050504), première tentative). Fichier restauré, la seconde tentative a déployé `00804ec`.
+
+**Limites de ces essais** : l'échec était simulé (pas d'image réellement défectueuse) et lancé hors du workflow ; aucune migration entre les versions essayées ; le code de sortie 4 (retour arrière en échec) et les refus OIDC (autre branche, autre dépôt) ne sont pas essayés.
