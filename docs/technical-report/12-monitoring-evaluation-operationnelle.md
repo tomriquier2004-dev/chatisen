@@ -11,7 +11,7 @@
 
 ## 1. Ce qui est observé
 
-La supervision tourne sur la VM web, dans le Compose [`infra/observability/`](../../infra/observability/compose.yml) : **Prometheus 3.0.1** (collecte toutes les 15 s, rétention 15 jours) et **Grafana 11.4.0** (tableaux de bord et sources provisionnés depuis le dépôt).
+La supervision tourne sur la VM web, dans le Compose [`infra/observability/`](../../infra/observability/compose.yml) : **Prometheus 3.0.1** (collecte toutes les 15 s, rétention de 15 jours en production ; **30 jours** dans la PR #262, effective après redémarrage de la supervision) et **Grafana 11.4.0** (tableaux de bord et sources provisionnés depuis le dépôt).
 
 | Signal | Source | En service | Preuve |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ La supervision tourne sur la VM web, dans le Compose [`infra/observability/`](..
 
 **Ce qui n'est pas observé** (écart avec [`architecture.md` § 10.1](../architecture.md#101-signaux-collectés)) :
 
-- **Aucune métrique de requêtes HTTP** (débit, taux d'erreurs, latence par route) ni de **latence d'acquittement des messages** : l'API n'expose que les métriques d'appel (#259). C'est pourtant ce qui permettrait de mesurer la disponibilité et la latence perçues.
+- **Aucune métrique de requêtes HTTP** (débit, taux d'erreurs, latence par route) ni de **latence d'acquittement des messages** n'est mesurée en production : l'API n'expose que les métriques d'appel. Elles sont ajoutées par la PR #261 (#259), **pas encore déployée**. C'est pourtant ce qui permettrait de mesurer la disponibilité et la latence perçues.
 - **Pas de Loki** : les journaux ne sont ni centralisés ni conservés au-delà des conteneurs, et Compose ne fixe pas de rotation (`logging`) ; leur durée de vie et leur taille dépendent du réglage par défaut de Docker sur la VM, non relevé.
 - **Ni l'hôte ni les conteneurs ne sont mesurés en continu** (pas de node-exporter ni de cAdvisor) : les CPU et mémoires du chapitre 11 ont été relevés pendant les tests de charge seulement.
 - **Ni Redis ni PostgreSQL** n'ont d'exporteur ; Cloud SQL se lit dans la console.
@@ -50,9 +50,34 @@ Trois règles, dans [`infra/observability/alerts.yml`](../../infra/observability
 
 1. **Personne n'est prévenu.** Aucun Alertmanager ni destinataire n'est configuré : une alerte n'est visible que si quelqu'un ouvre Grafana ou Prometheus. Le test de `CoturnUnavailable` prouve la **détection**, pas la **notification**.
 2. **Pas d'alerte sur les sauvegardes** : l'âge de la dernière sauvegarde n'est pas une métrique Prometheus, seulement un healthcheck Docker. Le trou du 26/11 au 02/12 (aucune sauvegarde, VM éteinte) a été trouvé en lisant les fichiers, pas par une alerte.
-3. **Seuils statiques, sans SLO** : l'équipe n'a défini ni SLI, ni SLO, ni budget d'erreur ; les alertes sur taux de consommation du budget (multi-fenêtres) demandées dans le cours SRE sont l'objet de #260, qui dépend des métriques de #259.
+3. **Seuils statiques, sans SLO mesuré** : ces trois alertes sont à seuil statique. Des SLI, des SLO **proposés** et des alertes sur le taux de consommation du budget (multi-fenêtres, demandées par le cours SRE) sont écrits et testés dans la PR #262 ([ADR-0026](../adr/0026-slo-et-alertes-mwmbr.md), sous-section suivante), mais **rien n'est mesuré ni déployé** : ils dépendent des métriques de #261.
 4. **`ApiUnavailable` mélange deux causes** : la route `/metrics` lit PostgreSQL, donc une base indisponible fera aussi tomber la cible `api` (déduit du code, non testé). Inversement, la sonde du load balancer ne teste que Caddy.
 5. **La supervision tombe avec la VM web**, et toutes les VM s'arrêtent à minuit : la nuit, rien n'est observé (par conception, pour le coût).
+
+### SLI, SLO et alertes de budget d'erreur (ADR-0026)
+
+> Proposition du 2026-12-04, **à valider par l'équipe**, issue du cours SRE du professeur (SLI/SLO/SLA et MWMBR). Décision, mesures et limites : [ADR-0026](../adr/0026-slo-et-alertes-mwmbr.md). Rien n'est encore mesuré en production : les métriques (#259) et les règles doivent d'abord être déployées.
+
+**Ce que l'on mesure (SLI)**, en proportion d'événements bons, à l'API, sur 30 jours glissants :
+
+| SLI | Événement bon | SLO proposé |
+| --- | --- | --- |
+| `rest_availability` | requête HTTP sans erreur 5xx | 99,5 % (216 min de budget) |
+| `rest_latency` | requête HTTP en moins de 500 ms | 99 % |
+| `message_availability` | `message:send` acquitté sans erreur interne | 99,5 % |
+| `message_latency` | `message:send` acquitté en moins de 500 ms | 99 % |
+
+Pas de moyenne : une latence se juge par une part de requêtes sous un seuil (percentile). Pas de SLA : il n'y a pas de client ni de pénalité. Les refus attendus (4xx, limite de débit) ne consomment pas le budget.
+
+**Quand on alerte (MWMBR).** Une alerte exige une fenêtre longue (la tendance) **et** une fenêtre courte (le problème est en cours) :
+
+| Niveau | Fenêtres | Taux de consommation | Budget consommé | Gravité |
+| --- | --- | --- | --- | --- |
+| `Fast` | 1 h et 5 min | 14,4 | 2 % | page |
+| `Medium` | 6 h et 30 min | 6 | 5 % | page |
+| `Slow` | 3 j et 6 h | 1 | 10 % | ticket |
+
+12 alertes (4 SLI × 3 niveaux), générées et testées (`infra/observability/slo/generate.py`, `promtool test rules`, 9 scénarios dont « une minute de panne ne déclenche rien » et « l'alerte s'éteint à la fin de l'incident »). **Limite** : il n'y a ni Alertmanager ni destinataire : une alerte passe en `firing` dans Prometheus mais personne n'est prévenu.
 
 ## 3. Détection et investigation : ce que les incidents réels ont montré
 
@@ -94,7 +119,7 @@ Les incidents réellement rencontrés disent comment la détection s'est faite *
 | Question | Réponse au 2026-12-04 | Appui |
 | --- | --- | --- |
 | Sait-on si le service est en panne ? | **oui pour l'API et coturn**, en ouvrant Grafana ; personne n'est prévenu | § 2 |
-| Sait-on si le service est lent ou renvoie des erreurs ? | **non** : pas de métrique de requêtes | #259 |
+| Sait-on si le service est lent ou renvoie des erreurs ? | **non en production** : les métriques de requêtes sont dans la PR #261, pas déployée | § 1, § 2 |
 | Peut-on retrouver la cause d'une erreur signalée par un utilisateur ? | **oui**, par le `requestId`, tant que le conteneur garde ses journaux | § 1 |
 | Peut-on restaurer la base ? | **oui** : prouvé en CI (500 000 messages, 2,4 s) et par une personne sur une vraie sauvegarde (3 min 49 s, procédure partielle) | runbook ci-dessous |
 | Peut-on revenir à la version précédente ? | **oui** à la main (19 s, mêmes images) ; par la CI, le retour automatique **n'a pas été essayé** | chapitre 9 |
@@ -107,6 +132,7 @@ Les incidents réellement rencontrés disent comment la détection s'est faite *
 | Base perdue ou corrompue | [Sauvegarde et restauration de PostgreSQL](#runbook--sauvegarde-et-restauration-de-postgresql) (ci-dessous) | en CI chaque semaine ; par une personne sur un poste (2026-12-03), pas sur la production |
 | Déployer une version, revenir en arrière | [Déployer et revenir en arrière](#runbook--déployer-et-revenir-en-arrière) | déploiement par la CI deux fois (2026-12-03) ; retour manuel une fois (2026-11-26) |
 | API indisponible (`ApiUnavailable`) | [API indisponible](#runbook--api-indisponible) | non |
+| Budget d'erreur consommé (alerte `*BurnFast`, `*BurnMedium`, `*BurnSlow`) | [Budget d'erreur consommé](#runbook--budget-derreur-consommé-slo) | non (PR #262, règles non déployées) |
 | coturn indisponible (`CoturnUnavailable`), appels relayés en échec | [coturn indisponible](#runbook--coturn-indisponible) | détection seulement (2026-12-02) |
 | Base Cloud SQL injoignable | [Base Cloud SQL injoignable](#runbook--base-cloud-sql-injoignable) | non |
 | Site injoignable derrière le load balancer, retour arrière du load balancer | [`infra/terraform/README.md` § Load balancer](../../infra/terraform/README.md#load-balancer-lbtf) | bascule une fois (2026-12-03) ; retour arrière non essayé |
@@ -242,6 +268,35 @@ Déclencheur : alerte `ApiUnavailable`, `health/ready` en erreur, ou site qui af
 6. Vérifier : conteneur `healthy`, `health/ready` à 200 depuis l'extérieur, cible `api` revenue à 1, alerte retombée. Les clients se reconnectent seuls et rattrapent les messages par `seq` ; les compteurs d'appels de `/metrics` repartent de zéro (ils sont en mémoire).
 
 Une version plus ancienne de ce runbook, dans [`infra/README.md`](../../infra/README.md#runbook-court--api-indisponible), omettait `compose.cloudsql.yml` ; elle est corrigée dans la même PR que ce chapitre.
+
+## Runbook : budget d'erreur consommé (SLO)
+
+> Écrit à partir de la configuration et des tests ; **non déroulé en incident réel**. Les commandes `docker compose` se lancent sur la VM web (`gcloud compute ssh chatisen-prod --zone=europe-west1-b --tunnel-through-iap`), dans `infra/compose` ; `gh` et `curl` depuis votre poste.
+
+**Déclencheur.** Une alerte `*BurnFast` ou `*BurnMedium` (page), ou `*BurnSlow` (ticket), avec les étiquettes `sli` et `slo`. Prometheus s'ouvre par tunnel SSH sur `127.0.0.1:9090` (il n'est pas publié).
+
+**1. Vérifier (état sain contre état dégradé).**
+
+| Vérification | Sain | Dégradé |
+| --- | --- | --- |
+| `curl -s https://dc-ops.isen.fedyna.fr/api/v1/health/ready` | `{"status":"ready","checks":{"postgres":"up","redis":"up"}}` | code 503, ou `down` sur postgres ou redis |
+| Prometheus : `slo:rest_availability:error_ratio_rate5m` | proche de 0 | au-dessus de 0,072 (seuil `Fast`) |
+| `topk(5, sum by (route) (rate(chatisen_http_requests_total{status_class="5xx"}[15m])))` | aucune série | une ou deux routes dominent : c'est là qu'il faut chercher |
+| `histogram_quantile(0.99, sum by (le) (rate(chatisen_http_request_duration_seconds_bucket{route!~"/metrics\|/api/v1/health/.*\|unmatched"}[15m])))` | moins de 0,3 s (mesuré : 230 ms au pire en profil réaliste) | plus de 0,5 s |
+| `sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml ps` | tous `healthy` | un service `unhealthy` ou redémarré |
+| `gh run list --workflow deploy.yml --limit 3` (depuis votre poste) | pas de déploiement juste avant l'alerte | un déploiement réussi quelques minutes avant |
+
+**2. Atténuer, du moins risqué au plus risqué.**
+
+1. **Un déploiement précède l'incident** : relancer le workflow `Deploy` avec `sha` = le commit précédent (retour arrière, ADR-0025 ; **mécanisme jamais essayé**).
+2. **Un seul service est défaillant** (voir `ps`) : `sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml restart <service>` pour ce service seulement. Redémarrer Redis remet à zéro les compteurs de limite de débit.
+3. **Latence qui monte avec un processeur bas** : suspecter le pool de 10 connexions PostgreSQL (hypothèse du test de charge, non confirmée). Pas de correctif à chaud : réduire la charge ; changer le pool demande un déploiement.
+
+**À ne jamais faire** : `docker compose down -v` (efface les volumes, donc les sauvegardes locales), tout redémarrer d'un coup (le rush de reconnexions des clients aggrave la panne, c'est le *thundering herd* du cours), modifier le `.env` sans le noter, corriger à la main un fichier suivi par Git sur la VM (le déploiement par la CI refuserait ensuite : dérive).
+
+**3. Escalader.** Accuser réception sous 5 minutes (cible du cours, **aucun outil ne la mesure ici**). Sans atténuation au bout de 15 minutes : appeler la personne du domaine, Infra (Sha) pour la VM, le réseau et Cloud SQL, Messagerie (Théo) pour le code de l'API, Appels (Mathys) pour coturn.
+
+**4. Après.** Compte rendu sans recherche de coupable dans `docs/reports/` : chronologie, cause, ce qui a mesuré l'incident (MTTD, MTTM, MTTR), correctif durable.
 
 ## Runbook : coturn indisponible
 

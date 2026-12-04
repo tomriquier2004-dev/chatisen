@@ -1,0 +1,212 @@
+# Tests unitaires des règles SLO (promtool test rules, ADR-0026).
+# FICHIER GÉNÉRÉ par infra/observability/slo/generate.py : ne pas le modifier ici.
+# Lancement : docker run --rm -v "$PWD/infra/observability:/etc/prometheus:ro" --entrypoint promtool \
+#               prom/prometheus:v3.0.1 test rules /etc/prometheus/tests/slo.test.yml
+# Chaque scénario part de 8 h de fonctionnement normal (10 requêtes/s, 1 message/s), puis injecte l'incident.
+rule_files:
+  - "../slo.rules.yml"
+evaluation_interval: "1m"
+tests:
+  - name: "REST disponibilité : une panne franche déclenche la page rapide, pas encore la page lente, et ouvre un ticket"
+    interval: "1m"
+    input_series:
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"2xx\"}"
+        values: "0+600x480 288000x15"
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"5xx\"}"
+        values: "0x480 600+600x15"
+    alert_rule_test:
+      - eval_time: "486m"
+        alertname: "RestAvailabilityBurnFast"
+        exp_alerts:
+          - exp_labels:
+              severity: "page"
+              sli: "rest_availability"
+              slo: "99.5"
+            exp_annotations:
+              summary: "Budget d'erreur « rest_availability » consommé au taux 14,4 (SLO 99.5 %)"
+              description: "Plus de 7,2 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - eval_time: "486m"
+        alertname: "RestAvailabilityBurnMedium"
+        exp_alerts:
+
+      - eval_time: "486m"
+        alertname: "RestAvailabilityBurnSlow"
+        exp_alerts:
+          - exp_labels:
+              severity: "ticket"
+              sli: "rest_availability"
+              slo: "99.5"
+            exp_annotations:
+              summary: "Budget d'erreur « rest_availability » consommé au taux 1 (SLO 99.5 %)"
+              description: "Plus de 0,5 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - eval_time: "495m"
+        alertname: "RestAvailabilityBurnMedium"
+        exp_alerts:
+          - exp_labels:
+              severity: "page"
+              sli: "rest_availability"
+              slo: "99.5"
+            exp_annotations:
+              summary: "Budget d'erreur « rest_availability » consommé au taux 6 (SLO 99.5 %)"
+              description: "Plus de 3 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+  - name: "REST disponibilité : une minute de panne ne déclenche aucune alerte"
+    interval: "1m"
+    input_series:
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"2xx\"}"
+        values: "0+600x480 288000 288600+600x10"
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"5xx\"}"
+        values: "0x480 600x11"
+    alert_rule_test:
+      - eval_time: "484m"
+        alertname: "RestAvailabilityBurnFast"
+        exp_alerts:
+
+      - eval_time: "484m"
+        alertname: "RestAvailabilityBurnMedium"
+        exp_alerts:
+
+      - eval_time: "484m"
+        alertname: "RestAvailabilityBurnSlow"
+        exp_alerts:
+
+  - name: "REST disponibilité : 1 % d'erreurs pendant 4 jours ouvre un ticket mais ne réveille personne"
+    interval: "1m"
+    input_series:
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"2xx\"}"
+        values: "0+594x5760"
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"5xx\"}"
+        values: "0+6x5760"
+    alert_rule_test:
+      - eval_time: "5760m"
+        alertname: "RestAvailabilityBurnSlow"
+        exp_alerts:
+          - exp_labels:
+              severity: "ticket"
+              sli: "rest_availability"
+              slo: "99.5"
+            exp_annotations:
+              summary: "Budget d'erreur « rest_availability » consommé au taux 1 (SLO 99.5 %)"
+              description: "Plus de 0,5 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - eval_time: "5760m"
+        alertname: "RestAvailabilityBurnFast"
+        exp_alerts:
+
+      - eval_time: "5760m"
+        alertname: "RestAvailabilityBurnMedium"
+        exp_alerts:
+
+  - name: "Sans trafic : aucune alerte de budget"
+    interval: "1m"
+    input_series:
+      - series: "up{job=\"api\"}"
+        values: "1x100"
+    alert_rule_test:
+      - eval_time: "90m"
+        alertname: "RestAvailabilityBurnFast"
+        exp_alerts:
+
+      - eval_time: "90m"
+        alertname: "RestAvailabilityBurnMedium"
+        exp_alerts:
+
+      - eval_time: "90m"
+        alertname: "RestAvailabilityBurnSlow"
+        exp_alerts:
+
+  - name: "REST disponibilité : à très faible trafic, 100 % d'échec ne déclenche pas de page (minimum de trafic)"
+    interval: "1m"
+    input_series:
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"2xx\"}"
+        values: "0x600"
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"5xx\"}"
+        values: "0+1x600"
+    alert_rule_test:
+      - eval_time: "300m"
+        alertname: "RestAvailabilityBurnFast"
+        exp_alerts:
+
+  - name: "REST latence : 15 minutes où tout dépasse 500 ms déclenchent la page rapide"
+    interval: "1m"
+    input_series:
+      - series: "chatisen_http_request_duration_seconds_bucket{le=\"0.5\",route=\"/api/v1/conversations\"}"
+        values: "0+600x480 288000x15"
+      - series: "chatisen_http_request_duration_seconds_count{route=\"/api/v1/conversations\"}"
+        values: "0+600x495"
+    alert_rule_test:
+      - eval_time: "495m"
+        alertname: "RestLatencyBurnFast"
+        exp_alerts:
+          - exp_labels:
+              severity: "page"
+              sli: "rest_latency"
+              slo: "99"
+            exp_annotations:
+              summary: "Budget d'erreur « rest_latency » consommé au taux 14,4 (SLO 99 %)"
+              description: "Plus de 14,4 % des requêtes HTTP de l'API dépassent 500 ms, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+  - name: "Messagerie disponibilité : 10 minutes d'erreurs internes déclenchent la page rapide"
+    interval: "1m"
+    input_series:
+      - series: "chatisen_message_send_total{outcome=\"ok\"}"
+        values: "0+60x480 28800x10"
+      - series: "chatisen_message_send_total{outcome=\"server_error\"}"
+        values: "0x480 60+60x10"
+      - series: "chatisen_message_send_total{outcome=\"client_error\"}"
+        values: "0x1000"
+    alert_rule_test:
+      - eval_time: "490m"
+        alertname: "MessageAvailabilityBurnFast"
+        exp_alerts:
+          - exp_labels:
+              severity: "page"
+              sli: "message_availability"
+              slo: "99.5"
+            exp_annotations:
+              summary: "Budget d'erreur « message_availability » consommé au taux 14,4 (SLO 99.5 %)"
+              description: "Plus de 7,2 % des envois de message (message:send) sont acquittés par une erreur interne, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+  - name: "Messagerie disponibilité : les refus attendus (client_error) ne consomment pas le budget"
+    interval: "1m"
+    input_series:
+      - series: "chatisen_message_send_total{outcome=\"ok\"}"
+        values: "0+60x480 28800x10"
+      - series: "chatisen_message_send_total{outcome=\"server_error\"}"
+        values: "0x1000"
+      - series: "chatisen_message_send_total{outcome=\"client_error\"}"
+        values: "0x480 60+60x10"
+    alert_rule_test:
+      - eval_time: "490m"
+        alertname: "MessageAvailabilityBurnFast"
+        exp_alerts:
+
+      - eval_time: "490m"
+        alertname: "MessageAvailabilityBurnMedium"
+        exp_alerts:
+
+  - name: "REST disponibilité : l'alerte s'éteint dès la fin de l'incident, malgré la fenêtre longue encore haute (fenêtre courte)"
+    interval: "1m"
+    input_series:
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"2xx\"}"
+        values: "0+600x480 288000x15 288600+600x25"
+      - series: "chatisen_http_requests_total{method=\"GET\",route=\"/api/v1/conversations\",status_class=\"5xx\"}"
+        values: "0x480 600+600x15 9000x25"
+    alert_rule_test:
+      - eval_time: "497m"
+        alertname: "RestAvailabilityBurnFast"
+        exp_alerts:
+          - exp_labels:
+              severity: "page"
+              sli: "rest_availability"
+              slo: "99.5"
+            exp_annotations:
+              summary: "Budget d'erreur « rest_availability » consommé au taux 14,4 (SLO 99.5 %)"
+              description: "Plus de 7,2 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
+              runbook: "docs/technical-report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - eval_time: "505m"
+        alertname: "RestAvailabilityBurnFast"
+        exp_alerts:
+

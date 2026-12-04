@@ -34,16 +34,29 @@ p95 en millisecondes, par palier (itérations par seconde). Aucun échec HTTP da
 
 (Les connexions comptent celle du relevé. CPU : 100 % = un cœur.) CPU de Cloud SQL : 39 % au maximum ; l'indicateur de mémoire de Cloud SQL est resté à 100 %, y compris avant le test.
 
+## Second générateur : depuis une VM du projet
+
+Pour écarter le poste, mêmes paliers lancés depuis la VM TURN (`e2-medium`, même zone, vers le nom public du site), pool à 10, deux passages (08:55 à 09:05 UTC). Mêmes conditions et même rétablissement automatique ; 80 comptes de test supprimés ensuite, k6 retiré de la VM.
+
+| Passage | 20 | 50 | 100 | 150 | 200 | 300 | Requêtes servies | Itérations abandonnées |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 14 | 13 | 15 | 1 428 | 10 681 | 12 165 | 48 207 | 16 774 |
+| 2 | 12 | 11 | 11 482 | 11 663 | 13 433 | 12 710 | 29 763 | 22 923 |
+
+(p95 en ms. Médiane de 6 à 8 ms aux paliers non saturés, contre environ 30 ms depuis le poste. CPU API au plus 77 % d'un cœur, charge au plus 2,5, 11 connexions ouvertes, 6 actives au plus.)
+
+**Le poste n'était pas la cause** : le point de rupture est le même depuis l'intérieur de GCP, il est donc **côté serveur**. Dans les deux campagnes, le premier passage tient 100 itérations par seconde et les suivants non. **Hypothèse non testée** : le crédit de CPU de `db-f1-micro` (cœur partagé) s'épuise après une première charge, et les 39 % affichés seraient alors son plafond. Elle se testerait en refaisant ces paliers avec un type de machine Cloud SQL à cœur dédié. La génération depuis la VM passe aussi par l'adresse publique et le load balancer, qui restent dans la mesure.
+
 ## Conclusion
 
 1. **Passer le pool de 10 à 18 n'apporte aucun gain mesurable.** L'hypothèse « le pool est le goulot » **n'est pas confirmée**. Les connexions s'ouvrent jusqu'au maximum, mais peu sont actives en même temps aux instants relevés. **Le pool reste à 10.**
 2. **La dispersion entre passages identiques dépasse l'effet cherché** : à 100 itérations par seconde et pool 10, p95 de 56 ms au passage 1 et de 10 s au passage 3.
-3. **Le goulot n'est pas identifié.** Ni le CPU de l'API, ni celui de Cloud SQL ne saturent. Le poste générateur et son réseau sont les premiers suspects (k6 signale avoir atteint ses 400 utilisateurs virtuels), **sans preuve** : il faut refaire la mesure depuis une VM du même projet.
-4. Le point de rupture « 100 à 150 itérations par seconde » du 2 décembre ne doit être cité qu'avec cette réserve.
+3. **Le goulot est côté serveur mais pas identifié** : le second générateur donne la même rupture. Ni le CPU de l'API ni la machine virtuelle ne saturent ; Cloud SQL (`db-f1-micro`) est le premier suspect, sans preuve.
+4. Le point de rupture « 100 à 150 itérations par seconde » du 2 décembre est retrouvé, mais seulement pour un premier passage : après une charge récente, la dégradation commence dès 100.
 
 ## Limites
 
-Un seul générateur ; deux passages par réglage ; relevés des connexions espacés (un pic bref peut échapper) ; temps de réponse non mesurés côté serveur ; mémoire de Cloud SQL non étudiée ; lectures seules (ni connexions Argon2id ni messagerie).
+Deux générateurs, mais le pool n'a été comparé que depuis le poste ; deux passages par réglage ; relevés des connexions espacés (un pic bref peut échapper) ; temps de réponse non mesurés côté serveur ; mémoire de Cloud SQL non étudiée ; lectures seules (ni connexions Argon2id ni messagerie).
 
 ## Données de test
 
