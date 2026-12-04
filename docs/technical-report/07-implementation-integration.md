@@ -1,29 +1,6 @@
 # 7. Implémentation et intégration
 
-> Statut : 🟠 brouillon commun du 2026-12-04, à relire par Tom. Théo couvre la messagerie ; Mathys complète la partie appels (§ 5 et § 7) dans cette version unique. Le texte décrit l'état du code de main au 2026-12-04, correctif #272 compris ; les mesures non réalisées sont identifiées comme telles.
-
-## En bref
-
-- **Monorepo à trois paquets** : `packages/shared` (contrats), `apps/api` (Fastify + Socket.IO), `apps/web` (Preact). Le client et le serveur ne partagent que les contrats.
-- **Messages** : ordre attribué par la base (`seq`) dans une transaction, doublons impossibles grâce au `clientMsgId` (§ 3).
-- **Reprise** : après une coupure, le client se reconnecte avec un jeton neuf et réclame les messages manqués à partir du dernier `seq` reçu (§ 4).
-- **Présence et frappe** : signaux éphémères, rien en base, limités aux personnes qui partagent une conversation (§ 6).
-- Appels (§ 5) et intégration de bout en bout (§ 7) : partie de Mathys, complétée dans cette version.
-
-## À dire à l'oral (partie messagerie)
-
-1. « Le client génère un identifiant par message ; si le réseau coupe et qu'il renvoie, la base refuse le doublon. **Zéro doublon, zéro trou.** »
-2. « Le serveur relit l'appartenance **à chaque événement**, pas seulement à la connexion. »
-3. « Après une coupure, on rattrape par numéro de séquence : c'est testé à deux navigateurs dans la CI. »
-4. « Limite connue : les envois concurrents dans une même conversation sont sérialisés, et la durée de reprise n'est pas mesurée. »
-
-## Ce que ce chapitre établit
-
-- L'organisation du code et les conventions qui la tiennent (dépôt, contrats, CI).
-- Les points techniques notables : reprise de connexion, signalisation des appels, présence et indicateur de frappe.
-- La manière dont les morceaux s'intègrent (contrats partagés, spécifications générées, tests à deux navigateurs) et les limites connues.
-
-L'architecture (composants, flux, modèle de données) est au [chapitre 5](05-conception-architecture.md) et dans [`docs/architecture.md`](../architecture.md) ; ce chapitre ne la répète pas et se concentre sur **comment** elle est réalisée dans le code.
+Ce chapitre décrit la réalisation dans le dépôt : organisation, conventions, messagerie, appels et intégration. La vue d'ensemble des composants et des flux est présentée au [chapitre 5](05-conception-architecture.md) ; les tests et leurs résultats sont détaillés au [chapitre 8](08-tests-automatises-validation.md).
 
 ## 1. Organisation du code
 
@@ -88,14 +65,9 @@ La reprise est entièrement côté client, dans la classe `Realtime` (`apps/web/
 
 Le serveur ne transporte jamais le média ([ADR-0009](../adr/0009-webrtc-p2p-coturn.md)) : il gère l'**état de l'appel** en base et **relaie** l'offre, la réponse et les candidats ICE entre les deux participants. Le code est dans `apps/api/src/realtime/calls.ts` (serveur) et `apps/web/src/features/calls/` (client).
 
-**Côté serveur (`CallSignaling`).**
+**Côté serveur (`CallSignaling`).** Une invitation (`call:invite`) n'est acceptée que dans une conversation privée à deux membres. Sa création est transactionnelle et verrouille les deux participants dans un ordre fixe, ce qui empêche deux invitations croisées de créer des appels concurrents. L'acceptation (`call:accept`) vérifie à nouveau l'état de l'appel et l'appartenance du participant.
 
-- `call:invite` n'est possible que dans une conversation **privée à exactement deux membres**. La création de l'appel se fait en transaction, sous deux verrous consultatifs PostgreSQL (`pg_advisory_xact_lock`) pris dans un ordre fixe sur les deux participants : deux invitations croisées ne peuvent pas créer deux appels actifs. Un appelant déjà en appel reçoit `CALL_BUSY` ; un appelé déjà en appel produit un appel terminé immédiatement avec la raison `busy`.
-- `call:accept` verrouille la ligne de l'appel (`FOR UPDATE`) et refuse un appel terminé, un appelant qui s'accepterait lui-même ou un non-membre.
-- `rtc:offer`, `rtc:answer`, `rtc:ice-candidate` et `call:media-state` ne sont relayés que si l'appel est actif, qu'il a **exactement deux participants présents** et que la cible est l'autre participant (`authorizedRelayTarget`). Un client ne peut donc pas envoyer de SDP à un tiers.
-- Une sonnerie sans réponse se termine après 30 s (`callRingTimeoutSeconds`) ; un participant dont toutes les sockets ont disparu laisse un **délai de grâce de 10 s** (`callDisconnectGraceSeconds`) avant que ses appels soient terminés avec la raison `disconnected`, ce qui absorbe une reconnexion courte.
-- Chaque type d'événement a sa propre limite de débit par utilisateur (5 invitations par minute, 120 descriptions et 180 candidats ICE par minute).
-- Le retrait d'un membre termine l'appel en cours dans la conversation (raison `removed`).
+Les messages de négociation (`rtc:offer`, `rtc:answer`, `rtc:ice-candidate`) et l'état des pistes (`call:media-state`) ne sont relayés qu'entre les deux participants d'un appel actif. Les appels sans réponse expirent après 30 s ; une déconnexion déclenche un délai de grâce de 10 s avant la fin de l'appel. Les invitations, descriptions et candidats ICE ont des limites de débit distinctes. Le retrait d'un membre termine également l'appel en cours.
 
 **Côté client (`CallClient`, `callState.ts`).** Une machine d'état explicite (`idle`, `outgoing`, `incoming`, `connecting`, `connected`, `ended`) pilote l'interface (`CallOverlay.tsx`). Avant chaque appel, le client demande des **identifiants TURN éphémères** à `GET /turn/credentials` (HMAC du secret partagé coturn, calculé côté serveur, `modules/turn/routes.ts`) puis les médias locaux. Les candidats ICE reçus avant la description distante sont mis en attente et appliqués ensuite. Couper le micro ou la caméra active ou désactive la piste existante, sans renégociation SDP ; l'état de la caméra est signalé à l'autre côté par `call:media-state`. Un passage de la connexion à `failed` termine l'appel avec `negotiationFailed`, compté dans les métriques d'appel.
 
@@ -159,7 +131,7 @@ Les deux sont des **signaux éphémères** : rien n'est stocké en base ni dans 
 
 - **Multi-instance.** Les rooms sont relayées entre instances par l'adapter Redis. La suite `apps/api/src/realtime/live-rooms.test.ts` démarre **deux instances** de l'API sur le même Redis et vérifie qu'un membre ajouté ou retiré sur l'une rejoint ou quitte la room sur l'autre (issue #57). En production, une seule instance tourne ([chapitre 9](09-infrastructure-deploiement.md)).
 - **Redis indisponible.** Le limiteur de débit bascule sur un limiteur en mémoire et la sonde `/health/ready` répond en moins d'une seconde grâce à un délai sur le `PING` Redis (issue #88).
-- **Collecte de la qualité d'appel.** Quand la connexion passe à `connected`, le client échantillonne `getStats()` toutes les 5 s (RTT, gigue, perte, débit sortant, type de candidat local) et envoie des lots de 6 échantillons (60 au plus par requête, le reste au raccrochage) à `POST /calls/:id/quality`, qui vérifie que l'utilisateur participe à l'appel avant d'écrire dans `call_quality_samples` (`features/calls/quality.ts`). Un défaut d'intégration a été trouvé le 2026-12-04 : `setInterval` était appelé détaché de `window`, ce qui lève « Illegal invocation » dans Chromium ; la collecte périodique ne démarrait pas et seul l'échantillon du raccrochage était envoyé. Le correctif, appel sur `globalThis` avec un test de non-régression, est fusionné (PR #272, issue #271) ; **il n'est pas encore vérifié en production** au moment de l'écriture. Les tests unitaires utilisaient une fausse minuterie et ne pouvaient pas voir ce défaut, et aucun test Playwright ne vérifie encore que des échantillons arrivent en base pendant l'appel.
+- **Collecte de la qualité d'appel.** Quand la connexion passe à `connected`, le client échantillonne `getStats()` toutes les 5 s (RTT, gigue, perte, débit sortant, type de candidat local) et envoie des lots de 6 échantillons (60 au plus par requête, le reste au raccrochage) à `POST /calls/:id/quality`, qui vérifie que l'utilisateur participe à l'appel avant d'écrire dans `call_quality_samples` (`features/calls/quality.ts`). Un défaut d'intégration a été trouvé le 2026-12-04 : `setInterval` était appelé détaché de `window`, ce qui lève « Illegal invocation » dans Chromium ; la collecte périodique ne démarrait pas et seul l'échantillon du raccrochage était envoyé. Le correctif (appel via `globalThis` et test de non-régression) a été fusionné dans `main` par la PR #272 le 4 décembre 2026 à 11:15 UTC et déployé à 11:16 UTC. **L'écriture périodique d'échantillons en base pendant un appel réel reste à vérifier.** Les tests unitaires utilisaient une fausse minuterie et ne pouvaient pas détecter ce défaut ; aucun test Playwright ne vérifie encore l'arrivée des échantillons avant le raccrochage.
 
 ## 8. Manques et travail restant
 
