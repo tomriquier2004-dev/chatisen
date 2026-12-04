@@ -132,7 +132,7 @@ Les erreurs techniques sont converties en états terminaux puis en messages comp
 | Correspondant déconnecté | disconnected | Connexion perdue. |
 | Utilisateur retiré de la conversation | removed | Vous avez été retiré de la conversation. |
 | Échec signalé par le serveur | failed | Échec de l'appel. |
-| Fin normale (raccrochage) ou autre raison non spécifique | hangup / autre | Appel terminé. |
+| Raison de fin non spécifique (valeur par défaut de l'interface) | default | Appel terminé. |
 
 Une erreur inconnue affiche un message générique ; les détails techniques et identifiants internes ne sont pas exposés dans l'interface.
 
