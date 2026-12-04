@@ -14,7 +14,7 @@ Les 13 sections suivent les 13 étapes du travail d'ingénierie du briefing. Les
 | 4 | [Comparaison des solutions possibles](04-comparaison-des-solutions.md) | 🔴 | Tom | Sha | sections « Options considérées » des ADR ; `docs/reports/bundle-preact-vs-react.md` |
 | 5 | [Conception et documentation de l'architecture](05-conception-architecture.md) | 🟠 brouillon, à relire | Théo | Mathys | `docs/architecture.md`, `docs/diagrams/`, `docs/api/` (OpenAPI et AsyncAPI), ADR-0023 |
 | 6 | [Sélection et justification des technologies](06-selection-justification-technologies.md) | 🔴 | Mathys | Théo | ADR-0002, 0003, 0005, 0006, 0007, 0014, 0017, 0018, 0020, 0022 |
-| 7 | [Implémentation et intégration](07-implementation-integration.md) | 🔴 | Mathys (appels), avec Théo (messagerie) | Tom | `apps/`, `packages/shared`, `docs/api/`, historique des PR |
+| 7 | [Implémentation et intégration](07-implementation-integration.md) | 🟠 brouillon (partie messagerie), appels à compléter par Mathys | Mathys (appels), avec Théo (messagerie) | Tom | `apps/`, `packages/shared`, `docs/api/`, historique des PR |
 | 8 | [Tests automatisés et validation](08-tests-automatises-validation.md) | 🟠 brouillon, à relire | Théo | Mathys | `docs/reports/e2e-messagerie.md`, `docs/reports/backup-restore-test.md`, `ci.yml`, `e2e.yml`, `infra.yml` |
 | 9 | [Infrastructure et déploiement](09-infrastructure-deploiement.md) | 🟠 rédigé, à relire | Sha | Tom | `infra/`, ADR-0012, 0016 à 0019, 0022, 0025 |
 | 10 | [Évaluation de sécurité](10-evaluation-securite.md) | 🟠 en cours | Tom, avec Théo | Sha | `docs/reports/tests-securite-infra-2026-12-02.md`, `tests-turn-2026-12-02.md`, ADR-0015, 0020, 0021 |
