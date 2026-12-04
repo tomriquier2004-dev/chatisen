@@ -1,0 +1,217 @@
+# SLO et alertes sur le taux de consommation du budget d'erreur (ADR-0026).
+# FICHIER GÉNÉRÉ par infra/observability/slo/generate.py : ne pas le modifier ici. Les seuils sont calculés,
+# jamais recopiés à la main, et la CI échoue si ce fichier diffère de la sortie du générateur.
+#
+# Cadre : multi-window, multi-burn-rate (cours SRE ISEN5 Ops J1, d'après le Workbook SRE de Google).
+#   taux de consommation = taux d'erreur / (1 − SLO) ; budget d'erreur = 1 − SLO, sur 30 jours.
+#   Une alerte exige la fenêtre LONGUE (tendance) ET la fenêtre COURTE (le problème est en cours).
+#     Fast   : 1 h  et  5 min, taux 14,4  (2 % du budget de 30 jours en 1 h)   -> page
+#     Medium : 6 h  et 30 min, taux 6     (5 % du budget en 6 h)               -> page
+#     Slow   : 3 j  et  6 h,   taux 1     (10 % du budget en 3 jours)          -> ticket
+#   Seuil de taux d'erreur = taux de consommation × (1 − SLO).
+#
+# Ajout propre au projet (absent du cours) : un MINIMUM DE TRAFIC sur la fenêtre longue. À faible trafic, un
+# ratio n'est pas significatif (2 requêtes en échec sur 20 donneraient 10 %). Sans trafic, le ratio n'existe
+# pas et aucune alerte ne part : la panne totale de l'API est couverte par ApiUnavailable (alerts.yml).
+
+groups:
+  - name: slo-error-ratios
+    rules:
+      - record: slo:rest_availability:error_ratio_rate5m
+        expr: (sum(rate(chatisen_http_requests_total{status_class="5xx",route!~"/metrics|/api/v1/health/.*|unmatched"}[5m])) or vector(0)) / sum(rate(chatisen_http_requests_total{route!~"/metrics|/api/v1/health/.*|unmatched"}[5m]))
+      - record: slo:rest_availability:error_ratio_rate30m
+        expr: (sum(rate(chatisen_http_requests_total{status_class="5xx",route!~"/metrics|/api/v1/health/.*|unmatched"}[30m])) or vector(0)) / sum(rate(chatisen_http_requests_total{route!~"/metrics|/api/v1/health/.*|unmatched"}[30m]))
+      - record: slo:rest_availability:error_ratio_rate1h
+        expr: (sum(rate(chatisen_http_requests_total{status_class="5xx",route!~"/metrics|/api/v1/health/.*|unmatched"}[1h])) or vector(0)) / sum(rate(chatisen_http_requests_total{route!~"/metrics|/api/v1/health/.*|unmatched"}[1h]))
+      - record: slo:rest_availability:error_ratio_rate6h
+        expr: (sum(rate(chatisen_http_requests_total{status_class="5xx",route!~"/metrics|/api/v1/health/.*|unmatched"}[6h])) or vector(0)) / sum(rate(chatisen_http_requests_total{route!~"/metrics|/api/v1/health/.*|unmatched"}[6h]))
+      - record: slo:rest_availability:error_ratio_rate3d
+        expr: (sum(rate(chatisen_http_requests_total{status_class="5xx",route!~"/metrics|/api/v1/health/.*|unmatched"}[3d])) or vector(0)) / sum(rate(chatisen_http_requests_total{route!~"/metrics|/api/v1/health/.*|unmatched"}[3d]))
+      - record: slo:rest_latency:error_ratio_rate5m
+        expr: 1 - sum(rate(chatisen_http_request_duration_seconds_bucket{le="0.5",route!~"/metrics|/api/v1/health/.*|unmatched"}[5m])) / sum(rate(chatisen_http_request_duration_seconds_count{route!~"/metrics|/api/v1/health/.*|unmatched"}[5m]))
+      - record: slo:rest_latency:error_ratio_rate30m
+        expr: 1 - sum(rate(chatisen_http_request_duration_seconds_bucket{le="0.5",route!~"/metrics|/api/v1/health/.*|unmatched"}[30m])) / sum(rate(chatisen_http_request_duration_seconds_count{route!~"/metrics|/api/v1/health/.*|unmatched"}[30m]))
+      - record: slo:rest_latency:error_ratio_rate1h
+        expr: 1 - sum(rate(chatisen_http_request_duration_seconds_bucket{le="0.5",route!~"/metrics|/api/v1/health/.*|unmatched"}[1h])) / sum(rate(chatisen_http_request_duration_seconds_count{route!~"/metrics|/api/v1/health/.*|unmatched"}[1h]))
+      - record: slo:rest_latency:error_ratio_rate6h
+        expr: 1 - sum(rate(chatisen_http_request_duration_seconds_bucket{le="0.5",route!~"/metrics|/api/v1/health/.*|unmatched"}[6h])) / sum(rate(chatisen_http_request_duration_seconds_count{route!~"/metrics|/api/v1/health/.*|unmatched"}[6h]))
+      - record: slo:rest_latency:error_ratio_rate3d
+        expr: 1 - sum(rate(chatisen_http_request_duration_seconds_bucket{le="0.5",route!~"/metrics|/api/v1/health/.*|unmatched"}[3d])) / sum(rate(chatisen_http_request_duration_seconds_count{route!~"/metrics|/api/v1/health/.*|unmatched"}[3d]))
+      - record: slo:message_availability:error_ratio_rate5m
+        expr: sum(rate(chatisen_message_send_total{outcome="server_error"}[5m])) / sum(rate(chatisen_message_send_total{outcome=~"ok|server_error"}[5m]))
+      - record: slo:message_availability:error_ratio_rate30m
+        expr: sum(rate(chatisen_message_send_total{outcome="server_error"}[30m])) / sum(rate(chatisen_message_send_total{outcome=~"ok|server_error"}[30m]))
+      - record: slo:message_availability:error_ratio_rate1h
+        expr: sum(rate(chatisen_message_send_total{outcome="server_error"}[1h])) / sum(rate(chatisen_message_send_total{outcome=~"ok|server_error"}[1h]))
+      - record: slo:message_availability:error_ratio_rate6h
+        expr: sum(rate(chatisen_message_send_total{outcome="server_error"}[6h])) / sum(rate(chatisen_message_send_total{outcome=~"ok|server_error"}[6h]))
+      - record: slo:message_availability:error_ratio_rate3d
+        expr: sum(rate(chatisen_message_send_total{outcome="server_error"}[3d])) / sum(rate(chatisen_message_send_total{outcome=~"ok|server_error"}[3d]))
+      - record: slo:message_latency:error_ratio_rate5m
+        expr: 1 - sum(rate(chatisen_message_send_ack_seconds_bucket{le="0.5"}[5m])) / sum(rate(chatisen_message_send_ack_seconds_count[5m]))
+      - record: slo:message_latency:error_ratio_rate30m
+        expr: 1 - sum(rate(chatisen_message_send_ack_seconds_bucket{le="0.5"}[30m])) / sum(rate(chatisen_message_send_ack_seconds_count[30m]))
+      - record: slo:message_latency:error_ratio_rate1h
+        expr: 1 - sum(rate(chatisen_message_send_ack_seconds_bucket{le="0.5"}[1h])) / sum(rate(chatisen_message_send_ack_seconds_count[1h]))
+      - record: slo:message_latency:error_ratio_rate6h
+        expr: 1 - sum(rate(chatisen_message_send_ack_seconds_bucket{le="0.5"}[6h])) / sum(rate(chatisen_message_send_ack_seconds_count[6h]))
+      - record: slo:message_latency:error_ratio_rate3d
+        expr: 1 - sum(rate(chatisen_message_send_ack_seconds_bucket{le="0.5"}[3d])) / sum(rate(chatisen_message_send_ack_seconds_count[3d]))
+  - name: slo-burn-rate-alerts
+    rules:
+      - alert: RestAvailabilityBurnFast
+        expr: >-
+          slo:rest_availability:error_ratio_rate1h > 0.072
+          and slo:rest_availability:error_ratio_rate5m > 0.072
+          and sum(increase(chatisen_http_requests_total{route!~"/metrics|/api/v1/health/.*|unmatched"}[1h])) >= 100
+        labels:
+          severity: page
+          sli: rest_availability
+          slo: "99.5"
+        annotations:
+          summary: "Budget d'erreur « rest_availability » consommé au taux 14,4 (SLO 99.5 %)"
+          description: "Plus de 7,2 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: RestAvailabilityBurnMedium
+        expr: >-
+          slo:rest_availability:error_ratio_rate6h > 0.03
+          and slo:rest_availability:error_ratio_rate30m > 0.03
+          and sum(increase(chatisen_http_requests_total{route!~"/metrics|/api/v1/health/.*|unmatched"}[6h])) >= 100
+        labels:
+          severity: page
+          sli: rest_availability
+          slo: "99.5"
+        annotations:
+          summary: "Budget d'erreur « rest_availability » consommé au taux 6 (SLO 99.5 %)"
+          description: "Plus de 3 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: RestAvailabilityBurnSlow
+        expr: >-
+          slo:rest_availability:error_ratio_rate3d > 0.005
+          and slo:rest_availability:error_ratio_rate6h > 0.005
+          and sum(increase(chatisen_http_requests_total{route!~"/metrics|/api/v1/health/.*|unmatched"}[3d])) >= 100
+        labels:
+          severity: ticket
+          sli: rest_availability
+          slo: "99.5"
+        annotations:
+          summary: "Budget d'erreur « rest_availability » consommé au taux 1 (SLO 99.5 %)"
+          description: "Plus de 0,5 % des requêtes HTTP de l'API répondent par une erreur 5xx, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: RestLatencyBurnFast
+        expr: >-
+          slo:rest_latency:error_ratio_rate1h > 0.144
+          and slo:rest_latency:error_ratio_rate5m > 0.144
+          and sum(increase(chatisen_http_request_duration_seconds_count{route!~"/metrics|/api/v1/health/.*|unmatched"}[1h])) >= 100
+        labels:
+          severity: page
+          sli: rest_latency
+          slo: "99"
+        annotations:
+          summary: "Budget d'erreur « rest_latency » consommé au taux 14,4 (SLO 99 %)"
+          description: "Plus de 14,4 % des requêtes HTTP de l'API dépassent 500 ms, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: RestLatencyBurnMedium
+        expr: >-
+          slo:rest_latency:error_ratio_rate6h > 0.06
+          and slo:rest_latency:error_ratio_rate30m > 0.06
+          and sum(increase(chatisen_http_request_duration_seconds_count{route!~"/metrics|/api/v1/health/.*|unmatched"}[6h])) >= 100
+        labels:
+          severity: page
+          sli: rest_latency
+          slo: "99"
+        annotations:
+          summary: "Budget d'erreur « rest_latency » consommé au taux 6 (SLO 99 %)"
+          description: "Plus de 6 % des requêtes HTTP de l'API dépassent 500 ms, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: RestLatencyBurnSlow
+        expr: >-
+          slo:rest_latency:error_ratio_rate3d > 0.01
+          and slo:rest_latency:error_ratio_rate6h > 0.01
+          and sum(increase(chatisen_http_request_duration_seconds_count{route!~"/metrics|/api/v1/health/.*|unmatched"}[3d])) >= 100
+        labels:
+          severity: ticket
+          sli: rest_latency
+          slo: "99"
+        annotations:
+          summary: "Budget d'erreur « rest_latency » consommé au taux 1 (SLO 99 %)"
+          description: "Plus de 1 % des requêtes HTTP de l'API dépassent 500 ms, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: MessageAvailabilityBurnFast
+        expr: >-
+          slo:message_availability:error_ratio_rate1h > 0.072
+          and slo:message_availability:error_ratio_rate5m > 0.072
+          and sum(increase(chatisen_message_send_total{outcome=~"ok|server_error"}[1h])) >= 20
+        labels:
+          severity: page
+          sli: message_availability
+          slo: "99.5"
+        annotations:
+          summary: "Budget d'erreur « message_availability » consommé au taux 14,4 (SLO 99.5 %)"
+          description: "Plus de 7,2 % des envois de message (message:send) sont acquittés par une erreur interne, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: MessageAvailabilityBurnMedium
+        expr: >-
+          slo:message_availability:error_ratio_rate6h > 0.03
+          and slo:message_availability:error_ratio_rate30m > 0.03
+          and sum(increase(chatisen_message_send_total{outcome=~"ok|server_error"}[6h])) >= 20
+        labels:
+          severity: page
+          sli: message_availability
+          slo: "99.5"
+        annotations:
+          summary: "Budget d'erreur « message_availability » consommé au taux 6 (SLO 99.5 %)"
+          description: "Plus de 3 % des envois de message (message:send) sont acquittés par une erreur interne, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: MessageAvailabilityBurnSlow
+        expr: >-
+          slo:message_availability:error_ratio_rate3d > 0.005
+          and slo:message_availability:error_ratio_rate6h > 0.005
+          and sum(increase(chatisen_message_send_total{outcome=~"ok|server_error"}[3d])) >= 20
+        labels:
+          severity: ticket
+          sli: message_availability
+          slo: "99.5"
+        annotations:
+          summary: "Budget d'erreur « message_availability » consommé au taux 1 (SLO 99.5 %)"
+          description: "Plus de 0,5 % des envois de message (message:send) sont acquittés par une erreur interne, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: MessageLatencyBurnFast
+        expr: >-
+          slo:message_latency:error_ratio_rate1h > 0.144
+          and slo:message_latency:error_ratio_rate5m > 0.144
+          and sum(increase(chatisen_message_send_ack_seconds_count[1h])) >= 20
+        labels:
+          severity: page
+          sli: message_latency
+          slo: "99"
+        annotations:
+          summary: "Budget d'erreur « message_latency » consommé au taux 14,4 (SLO 99 %)"
+          description: "Plus de 14,4 % des envois de message mettent plus de 500 ms à être acquittés, sur 1h et sur 5m : si cela continue, 2 % du budget d'erreur de 30 jours est consommé en 1h."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: MessageLatencyBurnMedium
+        expr: >-
+          slo:message_latency:error_ratio_rate6h > 0.06
+          and slo:message_latency:error_ratio_rate30m > 0.06
+          and sum(increase(chatisen_message_send_ack_seconds_count[6h])) >= 20
+        labels:
+          severity: page
+          sli: message_latency
+          slo: "99"
+        annotations:
+          summary: "Budget d'erreur « message_latency » consommé au taux 6 (SLO 99 %)"
+          description: "Plus de 6 % des envois de message mettent plus de 500 ms à être acquittés, sur 6h et sur 30m : si cela continue, 5 % du budget d'erreur de 30 jours est consommé en 6h."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"
+      - alert: MessageLatencyBurnSlow
+        expr: >-
+          slo:message_latency:error_ratio_rate3d > 0.01
+          and slo:message_latency:error_ratio_rate6h > 0.01
+          and sum(increase(chatisen_message_send_ack_seconds_count[3d])) >= 20
+        labels:
+          severity: ticket
+          sli: message_latency
+          slo: "99"
+        annotations:
+          summary: "Budget d'erreur « message_latency » consommé au taux 1 (SLO 99 %)"
+          description: "Plus de 1 % des envois de message mettent plus de 500 ms à être acquittés, sur 3d et sur 6h : si cela continue, 10 % du budget d'erreur de 30 jours est consommé en 3d."
+          runbook: "docs/report/12-monitoring-evaluation-operationnelle.md, section Budget d'erreur consommé"

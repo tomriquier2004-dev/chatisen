@@ -46,6 +46,7 @@ services:
       API_HOST: 0.0.0.0
       API_PORT: "3000"
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-10}
       # Le mot de passe est dans une URL : il doit être sans caractère spécial (openssl rand -hex 24).
       DATABASE_URL: postgres://${POSTGRES_USER:-chatisen}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requis}@postgres:5432/${POSTGRES_DB:-chatisen}
       REDIS_URL: redis://redis:6379
