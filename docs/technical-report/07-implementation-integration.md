@@ -1,6 +1,6 @@
 # 7. Implémentation et intégration
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), version unique du chapitre : **Mathys la complète** pour la partie appels (§ 5 et § 7) à partir de sa contribution (PR #279) plutôt que d'en écrire une seconde, puis Tom relit. Le texte décrit le code de `main` au 2026-12-04, PR #272 comprise ; chaque affirmation renvoie à un fichier ou à un test. Ce qui n'est pas mesuré est écrit comme tel.
+> Statut : 🟠 brouillon commun du 2026-12-04, à relire par Tom. Théo couvre la messagerie ; Mathys complète la partie appels (§ 5 et § 7) dans cette version unique. Le texte décrit l'état du code de main au 2026-12-04, correctif #272 compris ; les mesures non réalisées sont identifiées comme telles.
 
 ## En bref
 
@@ -99,9 +99,41 @@ Le serveur ne transporte jamais le média ([ADR-0009](../adr/0009-webrtc-p2p-cot
 
 **Côté client (`CallClient`, `callState.ts`).** Une machine d'état explicite (`idle`, `outgoing`, `incoming`, `connecting`, `connected`, `ended`) pilote l'interface (`CallOverlay.tsx`). Avant chaque appel, le client demande des **identifiants TURN éphémères** à `GET /turn/credentials` (HMAC du secret partagé coturn, calculé côté serveur, `modules/turn/routes.ts`) puis les médias locaux. Les candidats ICE reçus avant la description distante sont mis en attente et appliqués ensuite. Couper le micro ou la caméra active ou désactive la piste existante, sans renégociation SDP ; l'état de la caméra est signalé à l'autre côté par `call:media-state`. Un passage de la connexion à `failed` termine l'appel avec `negotiationFailed`, compté dans les métriques d'appel.
 
+
+### Machine d'états et erreurs visibles
+
+La machine d'états sépare l'invitation de la connexion média : recevoir ou accepter un appel ne signifie pas que WebRTC est déjà connecté. L'interface n'affiche l'appel comme connecté qu'après l'événement connectionState === connected.
+
+~~~mermaid
+stateDiagram-v2
+    [*] --> idle
+    idle --> outgoing: call:invite
+    idle --> incoming: call:incoming
+    outgoing --> connecting: call:accepted
+    incoming --> connecting: accept
+    connecting --> connected: WebRTC connected
+    outgoing --> ended: annulation / refus / timeout
+    incoming --> ended: refus / timeout
+    connecting --> ended: erreur SDP / ICE / réseau
+    connected --> ended: raccrochage / déconnexion
+    ended --> idle: fermer
+~~~
+
+Les erreurs techniques sont converties en états terminaux puis en messages compréhensibles par endedMessage() dans CallOverlay.tsx :
+
+| Origine | État ou raison | Message affiché |
+| --- | --- | --- |
+| Permission micro/caméra refusée | permission-denied | Accès au micro ou à la caméra refusé. |
+| Aucun périphérique média disponible | device-not-found | Aucun micro ou caméra disponible. |
+| Échec de négociation SDP/ICE ou connexion média | ice-failed | Impossible d'établir la connexion média. |
+| Délai d'accusé Socket.IO dépassé | network | Connexion au serveur perdue. |
+| Refus, délai de sonnerie, correspondant occupé, déconnexion ou retrait | rejected, timeout, busy, disconnected, removed | Message correspondant à la raison de fin renvoyée par le serveur. |
+
+Une erreur inconnue affiche un message générique ; les détails techniques et identifiants internes ne sont pas exposés dans l'interface.
+
 **Ce qui est vérifié.** Tests unitaires et d'intégration `modules/calls/calls.test.ts`, `features/calls/callClient.test.ts`, `callState.test.ts` ; parcours Playwright à deux navigateurs `apps/web/e2e/appels.e2e.ts` (appel vocal accepté puis raccroché, appel vidéo avec image distante et caméra coupée, refus, absence de réponse, pas d'appel en groupe). Le relais coturn est testé à part ([`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) : allocation, refus des identifiants faux ou expirés, pairs privés refusés, quota, perte de 19 % à 9,6 Mbit/s par client). Ces essais valident le service TURN, **pas qu'un appel du navigateur passe par lui** : le type de candidat `relay` n'a pas été relevé pendant un vrai appel. Ce relevé (deux réseaux différents, `chrome://webrtc-internals`) est prévu par Théo et Mathys et sera consigné dans l'issue #117.
 
-**Limites connues (à confirmer par Mathys).**
+**Limites constatées dans le code.**
 
 - **Pas de redémarrage ICE.** Le code ne fait pas de `restartIce()` : un changement de réseau pendant l'appel (Wi-Fi vers 4G) qui fait passer la connexion à `failed` termine l'appel au lieu de le rétablir.
 - **Minuteries en mémoire, reprises au démarrage.** Les minuteries de sonnerie et de grâce sont gardées dans l'instance qui a reçu l'événement : une API qui redémarre pendant une sonnerie ou un appel (déploiement, panne) les perd. Avant la correction de l'issue #290, l'appel restait alors actif en base (`ended_at` vide) et ses participants recevaient `CALL_BUSY` à chaque nouvelle invitation. Depuis, `CallSignaling.recoverAfterRestart()` reprend ces minuteries au démarrage : la sonnerie reprend avec le temps restant, et chaque participant d'un appel actif est traité comme s'il venait de se déconnecter, donc l'appel est terminé (`disconnected`) s'il ne s'est pas reconnecté au bout du délai de grâce. **On ne termine pas tous les appels** : le média est pair-à-pair, un appel en cours survit à un redémarrage si ses participants se reconnectent. Prouvé par trois tests d'intégration sur une vraie base (`realtime.test.ts`, « reprise des appels après un redémarrage »), dont deux échouent sans le correctif. **Limite** : un appel périmé dont les deux participants sont connectés n'est pas détecté (le serveur ne sait pas s'il est réellement en cours) ; la correction n'a pas été essayée en production.
@@ -133,16 +165,6 @@ Les deux sont des **signaux éphémères** : rien n'est stocké en base ni dans 
 | Règle ESLint interdisant les imports entre intérieurs de modules | proposée, non écrite | ADR-0023, « Conséquences » |
 | Preuve d'un appel relayé par TURN (candidat `relay`) | à faire ; la PR #272 est déployée depuis le 2026-12-04 (11:16 UTC) | § 5, issue #117 |
 | Test Playwright des échantillons de qualité pendant un appel | absent | § 7 |
-| Nettoyage au démarrage des appels restés actifs | absent, défaut non vérifié par un essai | § 5 |
+| Reprise des appels après redémarrage de l'API | implémentée et couverte par trois tests d'intégration ; non vérifiée en production | § 5, issue #290 |
 | Redémarrage ICE pendant un appel | absent | § 5 |
 | Mesure de la durée de reprise après coupure | absente | § 4 |
-
-## À faire par Mathys avant la relecture
-
-Ce chapitre est la seule version du chapitre 7 : le texte définitif de la partie appels va ici, pas dans `brouillons/` (commentaire de Sha sur la PR #279). Pour ne pas répéter ce qui est déjà écrit :
-
-- **Reprendre de la PR #279** (§ 7.2 et 7.4 de la contribution) ce qui manque ici : le schéma d'états d'appel (le seul schéma utile au chapitre, d'après la relecture de Sha) et les erreurs de médias converties en états affichables. La table des événements, la table des ports coturn et la séquence des identifiants TURN sont déjà couvertes (§ 5, chapitre 9) et peuvent être laissées de côté.
-- **Relire les § 5 et § 7**, en particulier les limites, qui viennent d'une lecture du code et non d'essais.
-- **Justifier** les choix d'implémentation que le code ne dit pas (pas de renégociation pour la caméra, délais de 30 s et 10 s), avec leur source, ou les écrire comme non justifiés.
-- **Après le test d'appel** avec Théo : remplacer au § 5 « le type de candidat `relay` n'a pas été relevé » par le résultat consigné dans #117.
-- **Mesures #25** : si la campagne `tc netem` est faite avant le 8 décembre, mettre les résultats au chapitre 11 ou 12 et la ligne du § 8 à jour ; sinon laisser « non faites ».
