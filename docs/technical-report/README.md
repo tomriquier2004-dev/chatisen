@@ -13,7 +13,7 @@ Les 13 sections suivent les 13 étapes du travail d'ingénierie du briefing. Les
 | 3 | [Recherche technique et architecturale](03-recherche-technique-architecturale.md) | 🟠 brouillon à relire | Mathys | Tom | ADR-0004, 0009, 0016, 0019 ; `../architecture.md` § 6 et 7 ; `docs/reports/call-quality-netem.md` |
 | 4 | [Comparaison des solutions possibles](04-comparaison-des-solutions.md) | 🔴 | Tom | Sha | sections « Options considérées » des ADR ; `docs/reports/bundle-preact-vs-react.md` |
 | 5 | [Conception et documentation de l'architecture](05-conception-architecture.md) | 🟠 brouillon, à relire | Théo | Mathys | `docs/architecture.md`, `docs/diagrams/`, `docs/api/` (OpenAPI et AsyncAPI), ADR-0023 |
-| 6 | [Sélection et justification des technologies](06-selection-justification-technologies.md) | 🟠 brouillon à relire | Mathys | Théo | ADR-0002, 0003, 0005, 0006, 0007, 0014, 0017, 0018, 0020, 0022 |
+| 6 | [Sélection et justification des technologies](06-selection-justification-technologies.md) | 🟠 brouillon à relire | Mathys | Théo | ADR-0002, 0003, 0005, 0006, 0007, 0014, 0017, 0018, 0020, 0022, 0024 |
 | 7 | [Implémentation et intégration](07-implementation-integration.md) | 🟠 brouillon commun, partie appels complétée | Mathys (appels), Théo (messagerie) | Tom | `apps/`, `packages/shared`, `docs/api/`, historique des PR |
 | 8 | [Tests automatisés et validation](08-tests-automatises-validation.md) | 🟠 brouillon, à relire | Théo | Mathys | `docs/reports/e2e-messagerie.md`, `docs/reports/backup-restore-test.md`, `ci.yml`, `e2e.yml`, `infra.yml` |
 | 9 | [Infrastructure et déploiement](09-infrastructure-deploiement.md) | 🟠 rédigé, à relire | Sha | Tom | `infra/`, ADR-0012, 0016 à 0019, 0022, 0025 |
