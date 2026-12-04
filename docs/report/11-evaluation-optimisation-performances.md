@@ -1,6 +1,6 @@
 # 11. Évaluation et optimisation des performances
 
-> Statut : 🟠 rédigé le 2026-12-02. **Aucune optimisation n'a encore été appliquée sur la base des mesures de charge** : le chapitre décrit l'expérience qui doit confirmer le goulot (§ 7). Reste : cette expérience (#26), relecture par un autre domaine.
+> Statut : 🟠 rédigé le 2026-12-02, complété le 2026-12-04. **L'hypothèse du pool PostgreSQL a été testée et n'est pas confirmée** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) ; le goulot reste à identifier. Reste : mesure depuis un second générateur, relecture par un autre domaine.
 
 ## Ce que ce chapitre établit
 
@@ -64,7 +64,7 @@ Rapport complet, avec ses limites : [`charge-k6-2026-12-02.md`](../reports/charg
 | Le processeur de l'API **n'est pas** le goulot en lecture | mesuré | CPU API moyen de 23 à 29 % aux paliers qui se dégradent |
 | Cloud SQL **n'est pas** saturé en CPU | mesuré | maximum 39 % (10:35 UTC) |
 | Les 10 connexions du pool de l'API sont **toutes utilisées** pendant la dégradation | mesuré | `num_backends` côté Cloud SQL : 10 de 10:34 à 10:36 UTC (pendant la dégradation), 1 hors test |
-| **Le pool de 10 connexions est la cause** de la dégradation | **hypothèse**, la plus cohérente avec les mesures | pas testée : la taille du pool n'a pas été modifiée |
+| **Le pool de 10 connexions est la cause** de la dégradation | **non confirmée** | pool 10 contre 18, deux passages chacun : aucun gain ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) |
 | La charge système dépasse 2 (2,9 à 3,5) sur une VM à 2 vCPU | mesuré | Caddy (TLS) et le noyau comptent aussi |
 
 **Première exécution écartée.** Un premier essai mêlait des connexions Argon2id aux lectures (chaque client se reconnectait) et concluait à une saturation du processeur de l'API (jusqu'à 188 %). La seconde exécution, avec des jetons obtenus une fois, **infirme** cette conclusion pour la lecture seule. Le premier rapport le dit ; ses chiffres de capacité ne doivent pas être cités.
@@ -110,11 +110,11 @@ La mémoire est très loin de la limite (8 Go) : la VM est dimensionnée large p
 | Client en **Preact** plutôt que React | **oui** : 11 fois moins de JavaScript compressé (§ 2) |
 | Limitation de débit vérifiée **avant** le hachage Argon2id (une requête refusée ne coûte presque rien) | conception, **non mesurée** isolément ; le test de connexion montre que 40 connexions par seconde passent sans dégradation |
 | HTTP/3 désactivé (l'UDP 443 n'est pas ouvert) | non, décision de configuration |
-| **Tailler le pool PostgreSQL** (10, 20, 30) | **piste, à tester** : c'est l'expérience qui confirme ou infirme le goulot (§ 4) |
+| **Pool PostgreSQL gardé à 10** | **oui** : 18 connexions n'apportent rien ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) |
 | Réduire le nombre de requêtes SQL par appel de la liste des conversations et de `health/ready` | **à mesurer d'abord** |
-| Passer Cloud SQL à `db-g1-small`, ou deux instances d'API derrière le même Redis | à envisager seulement si le pool n'explique pas la rupture (ADR-0011 ouvert) |
+| Passer Cloud SQL à `db-g1-small`, ou deux instances d'API derrière le même Redis | non justifié tant que le goulot n'est pas identifié (ADR-0011 ouvert) |
 
-**Expérience prévue** : refaire les paliers de 300 à 600 requêtes par seconde avec un pool de 20 puis de 30 connexions, en relevant avant la valeur de `max_connections` de `db-f1-micro` (non relevée dans ce chapitre) et le CPU de Cloud SQL ; une amélioration du p95 aux paliers 450 et 600 confirmerait l'hypothèse.
+**Expérience réalisée le 2026-12-04** ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)) : `max_connections` de `db-f1-micro` vaut 25. La dispersion entre passages identiques dépasse l'effet du pool, ce qui met en cause le générateur sans le prouver. **Expérience suivante** : les mêmes paliers depuis une VM du projet, avec les temps de réponse relevés côté serveur.
 
 ## 8. Limites
 
