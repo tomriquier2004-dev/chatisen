@@ -1,16 +1,117 @@
 # 12. Monitoring et évaluation opérationnelle
 
-> Statut : 🔴 à écrire
+> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Tom. Synthèse rédigée ; **l'analyse des données d'usage (#28) et l'évaluation du PoC IA (#25) ne sont pas faites** (§ 4) ; les runbooks sont en fin de chapitre.
 
-## Ce que ce chapitre doit établir
+## Ce que ce chapitre établit
 
-- Dashboards, logs, alerting (preuves de monitoring)
-- Détection et investigation de pannes
-- Analyse des données d'usage et de qualité ; PoC IA évalué avec une métrique (résultats mesurés, pas supposés)
+- Ce qui est observé en production (métriques, tableaux de bord, journaux, sondes, alertes), avec les preuves qu'il fonctionne.
+- Comment une panne est détectée et investiguée, d'après les incidents réellement vécus.
+- L'analyse des données d'usage et de qualité, et le PoC IA (résultats mesurés, pas supposés).
+- Les procédures d'exploitation (runbooks), en précisant celles qui ont été exercées.
 
-## Contenu
+## 1. Ce qui est observé
 
-_À rédiger._
+La supervision tourne sur la VM web, dans le Compose [`infra/observability/`](../../infra/observability/compose.yml) : **Prometheus 3.0.1** (collecte toutes les 15 s, rétention 15 jours) et **Grafana 11.4.0** (tableaux de bord et sources provisionnés depuis le dépôt).
+
+| Signal | Source | En service | Preuve |
+| --- | --- | --- | --- |
+| Disponibilité de l'API et de coturn | `up{job="api"}`, `up{job="coturn"}` (Prometheus) | ✅ | cible `api` à 1 vérifiée le 2026-12-02 après réalignement de la VM ; test d'alerte coturn (§ 2) |
+| Cycle de vie des appels : démarrés, acceptés, terminés par raison, échecs de négociation, durée | compteurs de l'API (`apps/api/src/realtime/call-metrics.ts`), exposés sur `/metrics` | ✅ | `call-metrics.test.ts`, `app.test.ts` |
+| Qualité des appels : échantillons et appels par type de candidat ICE (`host`, `srflx`, `relay`) | table `call_quality_samples`, lue par `/metrics` | ⚠️ alimentée seulement au raccrochage (défaut de la collecte, chapitre 8 § 6) | — |
+| Relais TURN : allocations actives, octets relayés | exporteur intégré de coturn (`9641`, VPC seulement) | ✅ | cible `coturn` « UP » ; [`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) |
+| Santé des conteneurs | healthchecks Docker : `api` (`/health/ready` = PostgreSQL + Redis), `caddy`, `redis`, `postgres`, `postgres-backup` (aucune sauvegarde réussie depuis 2 intervalles = `unhealthy`) | ✅ | `docker compose ps` (rapports de déploiement et de bascule) |
+| Santé vue du load balancer | sonde TCP 443 `chatisen-web-hc` | ✅ | `HEALTHY` le 2026-12-03 ; elle teste Caddy, pas l'API |
+| Base Cloud SQL : CPU, connexions | console Google Cloud (Cloud Monitoring), hors Prometheus | ✅ consultée à la main | [`charge-k6-2026-12-02.md`](../reports/charge-k6-2026-12-02.md) (`num_backends`, CPU) |
+| Journaux | logs JSON de l'API (pino), un `reqId` par requête, **le même** que le `requestId` renvoyé dans chaque erreur | ✅ dans `docker compose logs` | `apps/api/src/app.ts` (`genReqId`) |
+| Coût | alerte de budget GCP à 25, 50, 75 et 90 % de 135 €, par e-mail | ✅ | [`infra/README.md`](../../infra/README.md) |
+
+**Tableau de bord** « ChatISEN — appels et TURN » (`infra/observability/dashboards/calls.json`), 8 panneaux : disponibilité de l'API et de coturn, appels démarrés et acceptés par minute, appels terminés par raison, échecs de négociation par minute, durée d'appel p95, **part des appels relayés par TURN**, allocations TURN actives, trafic relayé. Il affiche des données en production (constat manuel du 2026-12-03, [`tests-securite-infra-2026-12-02.md`](../reports/tests-securite-infra-2026-12-02.md)).
+
+**Accès** ([ADR-0024](../adr/0024-acces-public-grafana-prometheus.md), proposé) : Grafana est publié par Caddy sous `/grafana/`, avec son authentification native, inscription et accès anonyme désactivés ; Prometheus n'a **aucune** route publique (404 vérifié le 2026-12-03) et se consulte depuis la VM ou par tunnel SSH ; `/metrics` n'est pas publié par Caddy.
+
+**Ce qui n'est pas observé** (écart avec [`architecture.md` § 10.1](../architecture.md#101-signaux-collectés)) :
+
+- **Aucune métrique de requêtes HTTP** (débit, taux d'erreurs, latence par route) ni de **latence d'acquittement des messages** : l'API n'expose que les métriques d'appel (#259). C'est pourtant ce qui permettrait de mesurer la disponibilité et la latence perçues.
+- **Pas de Loki** : les journaux ne sont ni centralisés ni conservés au-delà des conteneurs, et Compose ne fixe pas de rotation (`logging`) ; leur durée de vie et leur taille dépendent du réglage par défaut de Docker sur la VM, non relevé.
+- **Ni l'hôte ni les conteneurs ne sont mesurés en continu** (pas de node-exporter ni de cAdvisor) : les CPU et mémoires du chapitre 11 ont été relevés pendant les tests de charge seulement.
+- **Ni Redis ni PostgreSQL** n'ont d'exporteur ; Cloud SQL se lit dans la console.
+
+## 2. Alertes
+
+Trois règles, dans [`infra/observability/alerts.yml`](../../infra/observability/alerts.yml) :
+
+| Alerte | Condition | Sévérité | Testée |
+| --- | --- | --- | --- |
+| `ApiUnavailable` | `up{job="api"} == 0` pendant 1 min | critique | ❌ chargée (2026-12-02), jamais déclenchée volontairement |
+| `CoturnUnavailable` | `up{job="coturn"} == 0` pendant 1 min | critique | ✅ **le 2026-12-02** : coturn arrêté, `pending` à +55 s, **`firing` à +2 min 12**, retour à `inactive` moins d'une minute après le redémarrage ([rapport](../reports/tests-supervision-sauvegardes-2026-12-02.md)) |
+| `CallNegotiationFailureRateHigh` | plus de 20 % d'échecs de négociation sur 5 min, pendant 5 min | avertissement | ❌ |
+
+**Limites, par ordre d'importance :**
+
+1. **Personne n'est prévenu.** Aucun Alertmanager ni destinataire n'est configuré : une alerte n'est visible que si quelqu'un ouvre Grafana ou Prometheus. Le test de `CoturnUnavailable` prouve la **détection**, pas la **notification**.
+2. **Pas d'alerte sur les sauvegardes** : l'âge de la dernière sauvegarde n'est pas une métrique Prometheus, seulement un healthcheck Docker. Le trou du 26/11 au 02/12 (aucune sauvegarde, VM éteinte) a été trouvé en lisant les fichiers, pas par une alerte.
+3. **Seuils statiques, sans SLO** : l'équipe n'a défini ni SLI, ni SLO, ni budget d'erreur ; les alertes sur taux de consommation du budget (multi-fenêtres) demandées dans le cours SRE sont l'objet de #260, qui dépend des métriques de #259.
+4. **`ApiUnavailable` mélange deux causes** : la route `/metrics` lit PostgreSQL, donc une base indisponible fera aussi tomber la cible `api` (déduit du code, non testé). Inversement, la sonde du load balancer ne teste que Caddy.
+5. **La supervision tombe avec la VM web**, et toutes les VM s'arrêtent à minuit : la nuit, rien n'est observé (par conception, pour le coût).
+
+## 3. Détection et investigation : ce que les incidents réels ont montré
+
+Le chemin d'investigation prévu est : alerte ou symptôme → **Grafana** (quel service) → **Prometheus, `Status → Targets`** (quelle cible, quelle erreur de collecte) → sur la VM, **`docker compose ps`** (état de santé) puis **`logs`** → si un utilisateur rapporte une erreur, son **`requestId`** retrouve la ligne de journal exacte (`grep <requestId>`), puisque l'API renvoie le même identifiant que celui qu'elle journalise. Les runbooks en fin de chapitre suivent ce chemin.
+
+Les incidents réellement rencontrés disent comment la détection s'est faite **en pratique** :
+
+| Date | Incident | Détecté par | Durée | Ce qui a changé ensuite |
+| --- | --- | --- | --- | --- |
+| 2026-12-02 | Bascule vers Cloud SQL : mauvais mot de passe dans `.env`, puis raccourcis shell perdus à la reconnexion SSH | l'opérateur, par l'erreur de la commande | **API arrêtée 23 min** (10:05-10:28, Paris), aucune donnée perdue | runbook corrigé : tester le mot de passe **avant** d'arrêter l'API, commandes écrites en entier ([rapport](../reports/bascule-cloudsql-2026-12-02.md)) |
+| 2026-12-02 | coturn ne démarrait pas sur sa VM : cinq défauts de configuration (droits du secret, `/run/coturn`, healthcheck, Content-Type de l'exporteur, script non exécutable) | l'opérateur au déploiement ; cible `coturn` absente dans Prometheus | non mesurée | PR #203, README de coturn ([chapitre 9 § 8](09-infrastructure-deploiement.md#8-difficultés-rencontrées)) |
+| 26/11 → 02/12 | aucune sauvegarde pendant 6 jours (VM éteinte, minuteur à l'arrêt) | lecture manuelle du volume de sauvegardes | 6 jours sans sauvegarde de la VM | RPO réel dépendant de l'allumage, écrit dans le rapport ; pas d'alerte (§ 2) |
+| 2026-12-02 | configuration de la VM et images désalignées | relecture manuelle | — | règle « même commit pour la configuration et les images », reprise par `deploy.sh` (refus sur drift) |
+| 2026-12-03 | bascule vers le load balancer | sonde horodatée une fois par seconde | **38 s** (8 requêtes sur 78) | durée notée dans l'ADR-0018 et le chapitre 9 |
+
+**Constat** : aucun de ces incidents n'a été détecté par une alerte. Ils l'ont été par la personne qui faisait l'opération, ce qui suffit pour des opérations planifiées mais pas pour une panne la nuit ou pendant que personne ne regarde. C'est la principale limite opérationnelle du projet.
+
+## 4. Analyse des données d'usage et de qualité ; PoC IA
+
+**État au 2026-12-04 : rien n'est mesuré.** Aucun résultat n'est donné ici, car aucun n'existe.
+
+| Axe | Issue | État | Ce qui manque |
+| --- | --- | --- | --- |
+| Qualité de communication et **PoC de détection d'anomalies** (seuil fixe contre EWMA, précision, rappel, F1) | #25 (Mathys) | protocole et script prêts ([`call-quality-netem.md`](../reports/call-quality-netem.md), `scripts/analyze_call_quality.py`, 3 tests) ; **campagne `tc netem` non exécutée** | des appels réels avec la collecte **corrigée** (chapitre 8 § 6 : sans le correctif, un seul échantillon par appel est enregistré), puis le CSV labellisé |
+| **Analyse des données d'usage et d'exploitation** | #28 (Théo) | **non démarrée** | les questions, le jeu de données, le script et le rapport |
+
+**Données disponibles pour #28** : en base, `users` (date de création), `sessions` (création, expiration, révocation), `conversations` et `conversation_members` (type, rôles, dates d'entrée), `messages` (horodatage, conversation, `seq`), `calls` et `call_participants` (média, début, fin, raison de fin), `call_quality_samples` ; côté exploitation, Prometheus (15 jours), les résultats k6 et la console Cloud SQL. **Volume très faible** : 4 utilisateurs, 7 conversations et 7 messages en production le 2026-12-03 ([exercice de restauration](../reports/exercice-restauration-2026-12-03.md)). Toute conclusion portera sur l'usage de l'équipe, pas sur des utilisateurs réels.
+
+**Questions proposées pour #28**, à valider et à figer **avant** de regarder les données, comme le demande l'issue :
+
+1. Quand l'application est-elle utilisée, et pour quoi ? (messages par heure et par jour, part des conversations privées et de groupe)
+2. Les appels aboutissent-ils ? (taux d'acceptation, répartition des raisons de fin, durée, audio contre vidéo)
+3. Quelle part des appels passe par le relais TURN, et leur qualité (RTT, gigue, perte) diffère-t-elle des appels directs ? (dépend du correctif de la collecte)
+4. Les sessions se comportent-elles comme prévu ? (durée de vie, rotations, révocations de famille par détection de réutilisation)
+5. Quelle a été la disponibilité réelle du service, et qu'est-ce qui l'explique ? (`up{job="api"}` sur 15 jours, croisé avec l'arrêt nocturne, les déploiements et les bascules)
+
+## 5. Évaluation opérationnelle
+
+| Question | Réponse au 2026-12-04 | Appui |
+| --- | --- | --- |
+| Sait-on si le service est en panne ? | **oui pour l'API et coturn**, en ouvrant Grafana ; personne n'est prévenu | § 2 |
+| Sait-on si le service est lent ou renvoie des erreurs ? | **non** : pas de métrique de requêtes | #259 |
+| Peut-on retrouver la cause d'une erreur signalée par un utilisateur ? | **oui**, par le `requestId`, tant que le conteneur garde ses journaux | § 1 |
+| Peut-on restaurer la base ? | **oui** : prouvé en CI (500 000 messages, 2,4 s) et par une personne sur une vraie sauvegarde (3 min 49 s, procédure partielle) | runbook ci-dessous |
+| Peut-on revenir à la version précédente ? | **oui** à la main (19 s, mêmes images) ; par la CI, le retour automatique **n'a pas été essayé** | chapitre 9 |
+| Disponibilité mesurée | **non mesurée** ; interruptions connues : 23 min (bascule de la base), 38 s (load balancer), et l'arrêt nocturne volontaire | § 3 |
+
+## Runbooks : index
+
+| Situation | Runbook | Exercé ? |
+| --- | --- | --- |
+| Base perdue ou corrompue | [Sauvegarde et restauration de PostgreSQL](#runbook--sauvegarde-et-restauration-de-postgresql) (ci-dessous) | en CI chaque semaine ; par une personne sur un poste (2026-12-03), pas sur la production |
+| Déployer une version, revenir en arrière | [Déployer et revenir en arrière](#runbook--déployer-et-revenir-en-arrière) | déploiement par la CI deux fois (2026-12-03) ; retour manuel une fois (2026-11-26) |
+| API indisponible (`ApiUnavailable`) | [API indisponible](#runbook--api-indisponible) | non |
+| coturn indisponible (`CoturnUnavailable`), appels relayés en échec | [coturn indisponible](#runbook--coturn-indisponible) | détection seulement (2026-12-02) |
+| Base Cloud SQL injoignable | [Base Cloud SQL injoignable](#runbook--base-cloud-sql-injoignable) | non |
+| Site injoignable derrière le load balancer, retour arrière du load balancer | [`infra/terraform/README.md` § Load balancer](../../infra/terraform/README.md#load-balancer-lbtf) | bascule une fois (2026-12-03) ; retour arrière non essayé |
+| Bascule de la base locale vers Cloud SQL (et retour) | [`infra/README.md` § Basculer la base vers Cloud SQL](../../infra/README.md#basculer-la-base-vers-cloud-sql) | une fois (2026-12-02) |
+| Avant une démonstration ou une séance de mesure | [Avant une démonstration](#runbook--avant-une-démonstration-ou-une-séance-de-mesure) | non |
 
 ## Runbook : sauvegarde et restauration de PostgreSQL
 
@@ -45,6 +146,8 @@ docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q postg
 ```
 
 ### Restaurer (incident : base perdue ou corrompue)
+
+> **Attention, depuis la bascule vers Cloud SQL (2026-12-02)** : les étapes 5 et 8 ci-dessous visent encore le PostgreSQL local du Compose. Voir « Limites des runbooks » en fin de chapitre avant de suivre cette procédure en production.
 
 1. **Prévenir** l'équipe et noter l'heure de début (mesure du RTO réel).
 2. **Arrêter les écritures** : `docker compose stop api`. Le client affiche déjà une erreur explicite quand la base est indisponible (architecture § 10.2).
@@ -89,3 +192,95 @@ Le script crée une base jetable, la peuple, la sauvegarde avec une clé age jet
 - **Pas de restauration à un instant précis** (PITR / archivage WAL) : la granularité est l'intervalle de sauvegarde. Suffisant pour le périmètre du projet ; à reconsidérer si le RPO de 6 h devient inacceptable.
 - **Test sur données synthétiques** : le schéma de `seed.sql` imite le § 4 de l'architecture, en attendant les vraies migrations de `apps/api`.
 - **Alerte Prometheus à ajouter** quand la stack de monitoring existera (âge de la dernière sauvegarde, échecs).
+
+## Conventions communes aux runbooks suivants
+
+- Connexion à la VM web : `gcloud compute ssh chatisen-prod --zone=europe-west1-b --tunnel-through-iap` (la VM n'a plus d'IP publique depuis le 2026-12-03). VM TURN : même commande avec `chatisen-turn`.
+- Sur la VM web, se placer dans le dossier `infra/compose` du clone de déploiement (`sudo docker compose ls` donne son chemin). **Toute** commande Compose de production prend **les trois fichiers**, écrits en entier (les raccourcis shell se perdent à la reconnexion, c'est arrivé le 2026-12-02) :
+  ```bash
+  sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml <commande>
+  ```
+  Sans `compose.cloudsql.yml`, l'API repart sur l'ancien PostgreSQL local, qui ne reçoit plus d'écritures depuis la bascule : les utilisateurs verraient des données du 2 décembre.
+- Le `.env` est en `600` : le lire avec `sudo`, ne jamais l'afficher en entier ni le copier dans un ticket.
+- Noter l'heure de début et de fin de chaque intervention : c'est la mesure du temps de rétablissement.
+
+## Runbook : déployer et revenir en arrière
+
+Décisions : [ADR-0022](../adr/0022-registre-ghcr-et-deploiement-manuel-j1.md) (manuel), [ADR-0025](../adr/0025-deploiement-lance-par-la-ci.md) (par la CI). Détail : [`infra/README.md`](../../infra/README.md#déployer-depuis-github-actions).
+
+**Par la CI (chemin normal)**
+
+1. Allumer la VM web ; attendre que le workflow `Images` du commit soit vert.
+2. Actions, `Deploy`, « Run workflow » sur `main` (champ `sha` vide = dernier commit de `main`), puis approuver l'environnement `prod`.
+3. Le script [`infra/deploy/deploy.sh`](../../infra/deploy/deploy.sh) refuse de déployer s'il trouve un **drift** (fichier suivi modifié sur la VM, ou commit de la VM absent de `main`) : reporter la modification dans une PR ou l'annuler, ne pas forcer. Il prévient si les migrations changent.
+4. Si `health/ready` ne répond pas après la mise à jour, le script **revient seul** à la version précédente (commit et `IMAGE_TAG`). Code de sortie 4 = le retour lui-même a échoué : passer au retour manuel.
+5. Vérifier : `curl -fsS https://dc-ops.isen.fedyna.fr/api/v1/health/ready`, connexion dans un navigateur, cible `api` à 1 dans Prometheus.
+6. Le script ne touche ni à la supervision, ni à coturn, ni au `.env` : s'il signale un changement dans `infra/observability` ou `infra/coturn`, l'appliquer à la main.
+
+**Retour arrière volontaire** : relancer `Deploy` avec le SHA de la version précédente.
+
+**Manuel (secours)** : dans le clone, `sudo -u <propriétaire du clone> git checkout <sha>` ; régler `IMAGE_TAG=sha-<12 premiers caractères du même sha>` dans `.env` (après une copie `sudo cp -p .env .env.bak-<date>`) ; puis `pull` et `up -d` avec les trois fichiers. **Même commit pour la configuration et les images** : changer seulement `IMAGE_TAG` ne ramène pas le `Caddyfile` ni les fichiers Compose.
+
+Exercé : deux déploiements réussis par la CI (2026-12-03) ; un retour manuel en 19 s (2026-11-26, mêmes images). **Jamais exercés** : le retour automatique sur échec et le refus sur drift.
+
+## Runbook : API indisponible
+
+Déclencheur : alerte `ApiUnavailable`, `health/ready` en erreur, ou site qui affiche « Connexion perdue » chez tout le monde.
+
+1. **Grafana**, panneau « API / coturn disponibles » ; puis Prometheus (tunnel SSH, `http://localhost:9090`), `Status → Targets`, cible `api` : lire l'erreur de collecte. Une cible `DOWN` peut venir de l'API, du réseau Docker de supervision, ou de PostgreSQL (la route `/metrics` lit la base).
+2. Sur la VM web :
+   ```bash
+   sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml ps
+   sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml logs --tail=200 api cloudsql-proxy
+   ```
+3. Si `cloudsql-proxy` est en erreur ou si les journaux de l'API montrent `postgres unreachable` : passer au runbook « Base Cloud SQL injoignable ». Ne pas redémarrer ni supprimer de volume pour une simple panne de l'API.
+4. Pour une erreur signalée par un utilisateur, chercher son `requestId` : `... logs api | grep <requestId>`.
+5. Si l'API est bloquée et que ses dépendances sont saines, recréer **l'API seule** :
+   ```bash
+   sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml up -d --no-deps --force-recreate api
+   ```
+6. Vérifier : conteneur `healthy`, `health/ready` à 200 depuis l'extérieur, cible `api` revenue à 1, alerte retombée. Les clients se reconnectent seuls et rattrapent les messages par `seq` ; les compteurs d'appels de `/metrics` repartent de zéro (ils sont en mémoire).
+
+Une version plus ancienne de ce runbook, dans [`infra/README.md`](../../infra/README.md#runbook-court--api-indisponible), omettait `compose.cloudsql.yml` ; elle est corrigée dans la même PR que ce chapitre.
+
+## Runbook : coturn indisponible
+
+Procédure détaillée : [`infra/README.md` § Runbook court : coturn indisponible](../../infra/README.md#runbook-court--coturn-indisponible). L'essentiel :
+
+1. **Cas le plus fréquent : la VM TURN est éteinte** (arrêt à minuit ou à la main). `gcloud compute instances list` ; la démarrer si `TERMINATED`, puis attendre que la cible `coturn` repasse à `UP`.
+2. Sinon, sur la VM TURN : état du conteneur `chatisen-coturn`, journaux, ports en écoute (3478 UDP/TCP, 49152-49252 UDP), puis recréation du service.
+3. Vérifier par un appel entre deux réseaux différents, en relevant le type de candidat `relay` dans `chrome://webrtc-internals` (la collecte du client ne le remonte pas tant que le correctif du chapitre 8 n'est pas fusionné).
+
+Effet pendant la panne : les appels directs (P2P) continuent ; les nouveaux appels qui ont besoin du relais échouent. Messagerie non touchée.
+
+## Runbook : base Cloud SQL injoignable
+
+Non exercé. Déclencheur : `health/ready` renvoie `postgres: down`, journaux `postgres unreachable`, ou `cloudsql-proxy` en erreur.
+
+1. État de l'instance : `gcloud sql instances describe chatisen-pg --format="value(state)"` doit valoir `RUNNABLE`. Si elle est arrêtée (`activation_policy = NEVER`), la démarrer : `gcloud sql instances patch chatisen-pg --activation-policy=ALWAYS`. **Ne jamais l'arrêter** pour économiser : elle porte la production depuis le 2026-12-02.
+2. Proxy : `... logs --tail=100 cloudsql-proxy`. Une erreur d'autorisation indique un problème de rôle (`roles/cloudsql.client` du compte `chatisen-vm`) ou de scope de la VM (Terraform, `iam.tf`).
+3. Instance saine et proxy sain mais connexion refusée : vérifier `CLOUDSQL_INSTANCE` et `CLOUDSQL_PASSWORD` dans `.env` (cause de l'incident du 2026-12-02), sans les afficher : comparer leur longueur.
+4. Après correction : `up -d cloudsql-proxy`, puis le runbook « API indisponible » à partir de l'étape 5.
+5. Données perdues ou corrompues : runbook de restauration ci-dessus, en notant que sa section « Restaurer (incident) » est encore écrite pour la base locale (voir Limites).
+
+**Interdit sans décision de l'équipe** : revenir sur le PostgreSQL local (retour arrière de la bascule) ; les écritures faites dans Cloud SQL depuis le 2 décembre y seraient absentes.
+
+## Runbook : avant une démonstration ou une séance de mesure
+
+À dérouler la veille et une heure avant. Non exercé à ce jour.
+
+1. **Ne rien basculer** les 9 et 10 décembre (load balancer, base, déploiement non nécessaire) : règle de l'équipe.
+2. **Suspendre l'arrêt automatique** de minuit si la séance le dépasse (calendrier d'instance, console), et le noter pour le réactiver après.
+3. Allumer **les deux VM**, la VM TURN comprise ; vérifier `RUNNABLE` pour Cloud SQL.
+4. Vérifier : `health/ready` à 200 ; Grafana accessible ; cibles `api` et `coturn` à `UP` ; aucune alerte active ; `gcloud compute backend-services get-health chatisen-web-backend --region=europe-west1` à `HEALTHY`.
+5. Faire un **appel d'essai entre deux réseaux** (par exemple Wi-Fi et partage de connexion d'un téléphone) et relever le type de candidat ; depuis le réseau de la salle si possible (risque R4 : un réseau qui ne laisse sortir que le 443 bloque le relais TURN, qui n'est pas servi sur 443).
+6. Avoir sous la main : la dernière sauvegarde datée (`ls -1t /backups` dans `postgres-backup`), le SHA en production, et les comptes de démonstration (hors dépôt).
+7. Après la séance : réactiver l'arrêt automatique, éteindre les VM.
+
+## Limites des runbooks et de l'exploitation
+
+- **Un seul runbook a été exercé de bout en bout** (déploiement par la CI). La restauration ne l'a été que partiellement (sur un poste, sans réouverture du service) ; les runbooks d'incident (API, Cloud SQL) jamais.
+- **La section « Restaurer (incident) » du runbook de sauvegarde date d'avant Cloud SQL** : ses étapes 5 et 8 (`docker compose up -d postgres`, `psql` sur le conteneur local) visent l'ancienne base. Depuis la bascule, le conteneur `postgres-backup` sauvegarde Cloud SQL via `cloudsql-proxy` ; la restauration en production devrait viser Cloud SQL par le même proxy, ou s'appuyer sur les sauvegardes automatiques de Cloud SQL (7 conservées, restauration **jamais testée**). À réécrire et à exercer (#46).
+- **Personne n'est alerté** (§ 2) et la supervision s'éteint avec la VM.
+- **Sauvegardes sur le même hôte** que ce qu'elles protègent (#42 ; son abandon, avec cette limite écrite, est proposé le 2026-12-04).
+- Ces runbooks supposent les accès IAM de l'équipe ; ils n'ont pas été suivis par quelqu'un qui ne les a pas écrits, sauf la restauration (Sha).
