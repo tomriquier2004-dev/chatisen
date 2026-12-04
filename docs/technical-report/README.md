@@ -19,7 +19,7 @@ Les 13 sections suivent les 13 étapes du travail d'ingénierie du briefing. Les
 | 9 | [Infrastructure et déploiement](09-infrastructure-deploiement.md) | 🟠 rédigé, à relire | Sha | Tom | `infra/`, ADR-0012, 0016 à 0019, 0022, 0025 |
 | 10 | [Évaluation de sécurité](10-evaluation-securite.md) | 🟠 en cours | Tom, avec Théo | Sha | `docs/reports/tests-securite-infra-2026-12-02.md`, `tests-turn-2026-12-02.md`, ADR-0015, 0020, 0021 |
 | 11 | [Évaluation et optimisation des performances](11-evaluation-optimisation-performances.md) | 🟠 rédigé, à relire | Sha | Théo | `docs/reports/charge-k6-2026-12-02.md`, `infra/loadtest/` |
-| 12 | [Monitoring et évaluation opérationnelle](12-monitoring-evaluation-operationnelle.md) | 🟠 brouillon, à relire ; analyse d'usage (#28) et PoC IA (#25) à faire | Théo | Tom | `infra/observability/`, `docs/reports/exercice-restauration-2026-12-03.md` |
+| 12 | [Monitoring et évaluation opérationnelle](12-monitoring-evaluation-operationnelle.md) | 🟠 brouillon, à relire ; analyse d'usage (#28) et évaluation du PoC de détection (#29) à faire | Théo | Tom | `infra/observability/`, `docs/reports/exercice-restauration-2026-12-03.md`, `docs/reports/call-quality-netem.md`, `scripts/analyze_call_quality.py` |
 | 13 | [Documentation technique et démonstration](13-documentation-demonstration.md) | 🔴 | Tom | Sha | `README.md`, `infra/README.md`, `CONTRIBUTING.md`, scénario de démonstration (à écrire) |
 
 **État réel au 2026-12-04** : les chapitres 3, 5, 6, 8, 9 et 11 sont en brouillon ou à relire ; le chapitre 7 est commun à Théo (messagerie) et Mathys (appels) ; le 10 est en cours ; le 12 doit encore être complété au-delà de ses runbooks ; les chapitres 1, 2, 4 et 13 restent à écrire.
