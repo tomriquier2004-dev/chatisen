@@ -1,6 +1,6 @@
 # Image de sauvegarde PostgreSQL (issue #9, NFR-03, NFR-04, NFR-07).
 # Même version majeure que le serveur : pg_dump doit être >= à la version du serveur.
-FROM postgres:16-bookworm
+FROM postgres:19-bookworm
 
 # « upgrade » applique les correctifs de sécurité Debian publiés depuis la construction de l'image de base
 # (le scan Trivy bloque les failles HIGH qui ont un correctif, issue #177).
