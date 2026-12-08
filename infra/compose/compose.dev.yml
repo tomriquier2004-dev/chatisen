@@ -6,7 +6,7 @@ name: chatisen-dev
 
 services:
   postgres:
-    image: postgres:16-bookworm
+    image: postgres:19-bookworm
     environment:
       POSTGRES_DB: chatisen
       POSTGRES_USER: chatisen
