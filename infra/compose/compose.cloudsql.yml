@@ -8,7 +8,7 @@
 services:
   cloudsql-proxy:
     # Image alpine : elle contient wget pour le healthcheck. Épinglée par digest (publiée le 2026-11-11).
-    image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.0-alpine@sha256:1fd2b7e39c188b925734232d2014479d00fd832fbe337d471d0c01d960b8de81
+    image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.2-alpine@sha256:a832cb96aae5a50560fadc15a2e770007ecfa692f526ca18c60b4f515255b7e3
     restart: unless-stopped
     command:
       - --private-ip
