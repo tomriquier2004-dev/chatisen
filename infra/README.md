@@ -296,6 +296,44 @@ sudo docker compose $C up -d && sudo docker compose $C ps
 
 **Retour arrière** : `sudo docker compose $P up -d`. L'API revient au PostgreSQL local, qui est resté démarré ; les écritures faites entre-temps dans Cloud SQL ne sont pas recopiées. Le conteneur `postgres` local ne sera retiré de `compose.prod.yml` qu'après une période sans retour arrière, par une PR dédiée.
 
+## Copie des sauvegardes vers Cloud Storage
+
+Décision : [ADR-0027](../docs/adr/0027-copie-des-sauvegardes-vers-cloud-storage.md) (issue #42). **État au 2026-12-10 : code prêt et testé avec des serveurs simulés ; le bucket n'est pas créé et rien n'a été envoyé.** Tant que `BACKUP_GCS_BUCKET` est vide, rien ne change (journal `backup_offsite_disabled`).
+
+Activation, dans cet ordre, après la fusion et un feu vert de l'équipe :
+
+1. **Créer le bucket et le droit d'écriture**, depuis `infra/terraform` sur un `main` à jour (`terraform init` comme dans [`terraform/README.md`](terraform/README.md), `TF_VAR_db_password` défini avec n'importe quelle valeur) :
+
+   ```powershell
+   terraform plan "-target=google_storage_bucket.backups" "-target=google_storage_bucket_iam_member.vm_backup_writer" "-out=backup.tfplan"
+   ```
+
+   Attendu : `2 to add, 0 to change, 0 to destroy`. Puis :
+
+   ```powershell
+   terraform apply "backup.tfplan"
+   ```
+
+   Ne pas commiter `backup.tfplan`. Droits nécessaires : `roles/storage.admin` sur le projet.
+2. **Déployer** le commit fusionné (workflow `Deploy`), VM allumée, une fois le workflow `Images` vert : c'est lui qui apporte la nouvelle image et le nouveau Compose.
+3. **Sur la VM** (session SSH par IAP), dans `infra/compose`, ajouter le nom du bucket au `.env` (valeur : `terraform output -raw backup_bucket`), puis recréer le seul service de sauvegarde :
+
+   ```bash
+   echo 'BACKUP_GCS_BUCKET=<nom du bucket>' | sudo tee -a .env >/dev/null
+   sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml up -d --no-deps postgres-backup
+   ```
+
+4. **Vérifier** : le démarrage lance une sauvegarde, et les sauvegardes locales encore gardées partent avec elle.
+
+   ```bash
+   sudo docker compose -f compose.prod.yml -f compose.observability.yml -f compose.cloudsql.yml logs --tail=30 postgres-backup
+   ```
+
+   Attendu : `backup_succeeded` puis des `backup_offsite_succeeded`, aucun `backup_offsite_failed`. Depuis un poste autorisé : `gcloud storage ls -l gs://<nom du bucket>/postgres/`.
+5. **Prouver la restauration depuis le bucket** ([runbook](../docs/technical-report/12-monitoring-evaluation-operationnelle.md#restaurer-depuis-le-bucket-vm-perdue)), consigner le résultat dans `docs/reports/`, puis mettre à jour les documents qui notent encore #42 comme non fait.
+
+**Désactiver** : vider `BACKUP_GCS_BUCKET` dans `.env` et recréer le service. Le bucket et ses objets restent.
+
 ## Accéder aux interfaces de supervision
 
 Grafana est publiée par Caddy sur le nom d'hôte existant, sans nouveau sous-domaine ni ouverture de port GCP :
@@ -330,7 +368,7 @@ Puis ouvrir `http://localhost:3000` et `http://localhost:9090`.
 
 | Dossier | Contenu |
 | --- | --- |
-| `backup/` | Sauvegardes PostgreSQL chiffrées (age) et test de restauration |
+| `backup/` | Sauvegardes PostgreSQL chiffrées (age), copie vers Cloud Storage et tests |
 | `caddy/` | `Caddyfile` (production) et `Caddyfile.ports-test` (test sans application) |
 | `compose/` | `compose.prod.yml` (production), `compose.cloudsql.yml` (API sur Cloud SQL), `compose.observability.yml` (API sur le réseau de supervision), `compose.build.yml` (construction locale ou de secours), `compose.dev.yml` (données de développement) et `compose.ports-test.yml` (test du point d'entrée) |
 | `github/` | Rulesets du dépôt décrits en code |

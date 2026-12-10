@@ -130,6 +130,8 @@ services:
       BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT requis (clé publique age)}
       BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-21600}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+      # Copie hors de l'hôte (issue #42) : vide = désactivée. Nom : `terraform output backup_bucket`.
+      BACKUP_GCS_BUCKET: ${BACKUP_GCS_BUCKET:-}
     volumes:
       # Volume distinct de pg-data : perdre le volume de la base ne fait pas perdre les sauvegardes.
       - pg-backups:/backups
