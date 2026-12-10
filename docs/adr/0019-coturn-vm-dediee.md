@@ -1,6 +1,6 @@
 # ADR-0019 : coturn sur une VM dédiée
 
-- **Statut** : proposé — attente de relecture infra (Sha) et de validation de l'encadrant
+- **Statut** : proposé — relu par Infra (Sha) le 2026-12-10 ; reste la validation de l'encadrant et la preuve d'un appel relayé (#117)
 - **Date** : 2026-11-25
 - **Auteur (domaine)** : Mathys (appels)
 - **Relecteurs demandés** : Sha (infra), Tom (Project Owner)
@@ -27,7 +27,7 @@ La réponse de l'encadrant dans `docs/prof-qa.md` mentionne un free tier Oracle 
 
 ## Mise en œuvre (2026-12-02)
 
-VM `chatisen-turn` (`e2-small`) créée par Terraform (PR #186) avec une IP statique dédiée ; coturn déployé avec `infra/coturn/` (PR #203 pour les correctifs) ; STUN, relais UDP et TCP, refus des identifiants invalides, quotas et pairs privés testés ([rapport](../reports/tests-turn-2026-12-02.md)). Le TLS (5349) n'est pas activé, comme prévu. Écart avec la décision 2 : seul le tcp 9641 n'a pas de règle dédiée (couvert par `default-allow-internal`).
+VM `chatisen-turn` (`e2-small`, passée à `e2-medium` après le gel du 2026-12-03, voir chapitre 9) créée par Terraform (PR #186) avec une IP statique dédiée ; coturn déployé avec `infra/coturn/` (PR #203 pour les correctifs) ; STUN, relais UDP et TCP, refus des identifiants invalides, quotas et pairs privés testés ([rapport](../reports/tests-turn-2026-12-02.md)). Le TLS (5349) n'est pas activé, comme prévu. Écart avec la décision 2 : seul le tcp 9641 n'a pas de règle dédiée (couvert par `default-allow-internal`).
 
 ## Conséquences et limites
 
@@ -43,5 +43,9 @@ VM `chatisen-turn` (`e2-small`) créée par Terraform (PR #186) avec une IP stat
 - [ ] L'encadrant confirme le fournisseur cloud, l'IP dédiée et le budget / free tier.
 - [ ] Déployer coturn sur une VM vierge en suivant `infra/coturn/README.md`.
 - [ ] Vérifier les ports depuis un réseau externe et relever les candidats `relay` dans `getStats()`.
-- [ ] Prouver le rejet d'identifiants expirés et forgés.
+- [x] Prouver le rejet d'identifiants expirés et forgés.
 - [ ] Vérifier la cible Prometheus coturn et tester l'alerte `CoturnUnavailable`.
+
+## Relecture infra (Sha, 2026-12-10)
+
+Topologie, ports et sous-réseau confirmés ; le coût n'a pas été relevé. Constaté sur la VM en service : conteneur `chatisen-coturn` sain, écoute sur 3478 en UDP et TCP, métriques 9641 liées à l'adresse privée de la VM seulement, cible Prometheus `coturn` à `up`, et le journal refuse les pairs en plages privées. Le rejet des identifiants invalides est prouvé par [`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md). **Pas encore prouvés** : un appel relayé (candidat `relay`) entre deux réseaux (#117), l'alerte `CoturnUnavailable`, un déploiement sur VM vierge, et l'accord de l'encadrant sur le fournisseur.
