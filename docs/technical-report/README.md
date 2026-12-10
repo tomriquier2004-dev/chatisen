@@ -9,7 +9,7 @@ Les 13 sections suivent les 13 étapes du travail d'ingénierie du briefing. Les
 | § | Chapitre | État | Rédacteur | Relecteur | Sources déjà dans le dépôt |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [Analyse et spécification des exigences](01-analyse-specification-exigences.md) | 🟠 rédigé le 10 déc., à relire | Tom | Théo | `docs/requirements/requirements.md`, `docs/prof-qa.md`, `docs/DELIVERABLES.md` |
-| 2 | [Contraintes fonctionnelles et non fonctionnelles](02-contraintes-fonctionnelles-non-fonctionnelles.md) | 🔴 | Tom | Mathys | NFR-01 à NFR-07, consignes C1 à C7 de `docs/prof-qa.md`, `docs/risks.md` |
+| 2 | [Contraintes fonctionnelles et non fonctionnelles](02-contraintes-fonctionnelles-non-fonctionnelles.md) | 🟠 rédigé le 10 déc., à relire | Tom | Mathys | NFR-01 à NFR-07, consignes C1 à C7 de `docs/prof-qa.md`, `docs/risks.md` |
 | 3 | [Recherche technique et architecturale](03-recherche-technique-architecturale.md) | 🔴 | Mathys | Tom | ADR-0004, 0009, 0016, 0019 ; `../architecture.md` § 6 et 7 ; `docs/reports/call-quality-netem.md` |
 | 4 | [Comparaison des solutions possibles](04-comparaison-des-solutions.md) | 🟠 rédigé le 10 déc., à relire | Tom | Sha | sections « Options considérées » des ADR ; `docs/reports/bundle-preact-vs-react.md` |
 | 5 | [Conception et documentation de l'architecture](05-conception-architecture.md) | 🟠 brouillon, à relire | Théo | Mathys | `docs/architecture.md`, `docs/diagrams/`, `docs/api/` (OpenAPI et AsyncAPI), ADR-0023 |
