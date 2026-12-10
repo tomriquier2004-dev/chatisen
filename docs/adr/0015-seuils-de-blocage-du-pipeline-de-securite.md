@@ -76,7 +76,9 @@ Lecture :
 
 État au 2026-12-03 : Caddy **2.11.9** (publiée le 2026-11-05) reste la dernière version ; le correctif `golang.org/x/net` 0.62.0 est dans le `go.mod` de la branche principale de Caddy mais dans **aucune version publiée**. L'exception reste donc justifiée : notre `Caddyfile` n'utilise ni `templates` ni `browse`, aucun HTML fourni par un client n'est interprété (argument de non-exploitabilité **non testé** par une requête forgée).
 
-Règle pour la revue du **2026-12-09** : si une version de Caddy embarque `x/net` 0.62.0 ou plus, mettre à jour le condensat de l'image du client (`apps/web/Dockerfile`) et **retirer la ligne** ; sinon prolonger de 7 jours au plus et l'écrire dans le chapitre 10 du rapport.
+Règle pour la revue du **2026-12-09** (faite le 2026-12-10, voir ci-dessous) : si une version de Caddy embarque `x/net` 0.62.0 ou plus, mettre à jour le condensat de l'image du client (`apps/web/Dockerfile`) et **retirer la ligne** ; sinon prolonger de 7 jours au plus et l'écrire dans le chapitre 10 du rapport.
+
+**Revue du 2026-12-10** (un jour après la date prévue) : aucune version corrigée. Les releases et les tags de Caddy ont été relus par l'API GitHub : **2.11.9 (2026-11-05) reste la dernière**. Son `go.mod` référence `golang.org/x/net` v0.60.0 ; la branche principale référence v0.62.0 (dernier commit du 2026-12-02). Les trois images ont été scannées par Trivy dans le workflow `Images` du 2026-12-10 et le scan passe avec cette seule exception (cette revue n'a pas relancé Trivy en local). **Exception prolongée de 7 jours, jusqu'au 2026-12-17**, soit après la soutenance (suivi : #325). Décision prise par la règle ci-dessus, pas par une nouvelle analyse de l'exploitabilité, qui reste non testée par une requête forgée.
 
 **Piste écartée pour l'instant** : construire Caddy avec `xcaddy` et `x/net` 0.62.0, ou à partir de la branche principale. Cela corrigerait la faille, mais ferait de l'équipe le mainteneur d'un binaire sur mesure (nouvelle surface de chaîne d'approvisionnement, mises à jour de sécurité à suivre à la main) : un ADR dédié serait nécessaire, et le gain porte sur une faille de déni de service que la configuration rend inatteignable.
 
@@ -85,6 +87,7 @@ Règle pour la revue du **2026-12-09** : si une version de Caddy embarque `x/net
 - [x] Relecture par un autre domaine.
 - [ ] `images.yml`, l'ADR-0022 et `architecture.md` renvoient à cet ADR (fait dans la PR qui le crée).
 - [x] Épingler l'image Semgrep par condensat (PR #246, mergée le 2026-12-03).
+- [x] Revue de l'exception #181 (faite le 2026-12-10 ; prolongée jusqu'au 2026-12-17, suivi dans #325) : résultat consigné dans #181, dans `.trivyignore` et dans le chapitre 10.
 - [ ] Revue de l'exception #181 le 2026-12-09, résultat consigné dans #181 et dans le chapitre 10.
 
 ## Relecture infra (Sha, 2026-12-10)
