@@ -3,7 +3,7 @@
 - **Statut** : proposé
 - **Date** : 2026-12-10
 - **Auteur (domaine)** : Théo (messagerie), pour le compte de l'infra
-- **Relecteur (autre domaine)** : Sha (infra), à confirmer
+- **Relecteur (autre domaine)** : Sha (infra), relu et approuvé le 2026-12-10 (PR 355) ; reste « proposé » tant que la copie n'est pas activée et la restauration depuis le bucket testée
 - **Exigences concernées** : NFR-03, NFR-04, NFR-07
 - **Issue** : #42 · consigne C5 de [`prof-qa.md`](../prof-qa.md) (stockage dans GCP)
 

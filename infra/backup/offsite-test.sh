@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 work="$(mktemp -d)"
 server=""
 cleanup() {
-  [[ -n "$server" ]] && kill "$server" 2>/dev/null || true
+  if [[ -n "$server" ]]; then kill "$server" 2>/dev/null || true; fi
   find "$work" -mindepth 1 -delete 2>/dev/null || true
   rmdir "$work" 2>/dev/null || true
 }
@@ -96,6 +96,6 @@ done
 echo "== Rien à envoyer, puis objet déjà présent (412) traité comme envoyé"
 [[ -z "$(bash offsite.sh)" ]] || fail "un envoi a été refait"
 rm "$BACKUP_DIR/$second.offsite"
-bash offsite.sh | grep -q backup_offsite_succeeded || fail "412 non traité comme déjà envoyé"
+[[ "$(bash offsite.sh)" == *backup_offsite_succeeded* ]] || fail "412 non traité comme déjà envoyé"
 
 echo "Test offsite.sh : réussi"
