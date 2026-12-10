@@ -298,9 +298,9 @@ sudo docker compose $C up -d && sudo docker compose $C ps
 
 ## Copie des sauvegardes vers Cloud Storage
 
-Décision : [ADR-0027](../docs/adr/0027-copie-des-sauvegardes-vers-cloud-storage.md) (issue #42). **État au 2026-12-10 : code prêt et testé avec des serveurs simulés ; bucket et droit d'écriture créés (étape 1 faite), mais la copie n'est pas activée sur la VM et rien n'a été envoyé.** Tant que `BACKUP_GCS_BUCKET` est vide, rien ne change (journal `backup_offsite_disabled`).
+Décision : [ADR-0027](../docs/adr/0027-copie-des-sauvegardes-vers-cloud-storage.md) (issue #42). **En service depuis le 2026-12-10** (étapes 1 à 4 faites, [rapport](../docs/reports/copie-sauvegardes-gcs-2026-12-10.md)) ; la restauration depuis le bucket (étape 5) **n'est pas testée**. Tant que `BACKUP_GCS_BUCKET` est vide, rien ne change (journal `backup_offsite_disabled`).
 
-Activation, dans cet ordre, après la fusion et un feu vert de l'équipe :
+Procédure d'activation (déjà déroulée, à refaire sur un nouveau projet ou une nouvelle VM) :
 
 1. **Créer le bucket et le droit d'écriture** (fait le 2026-12-10 ; à refaire seulement sur un nouveau projet), depuis `infra/terraform` sur un `main` à jour (`terraform init` comme dans [`terraform/README.md`](terraform/README.md), `TF_VAR_db_password` défini avec n'importe quelle valeur) :
 

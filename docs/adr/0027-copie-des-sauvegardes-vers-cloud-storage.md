@@ -3,7 +3,7 @@
 - **Statut** : proposé
 - **Date** : 2026-12-10
 - **Auteur (domaine)** : Théo (messagerie), pour le compte de l'infra
-- **Relecteur (autre domaine)** : Sha (infra), relu et approuvé le 2026-12-10 (PR 355) ; reste « proposé » tant que la copie n'est pas activée et la restauration depuis le bucket testée
+- **Relecteur (autre domaine)** : Sha (infra), relu et approuvé le 2026-12-10 (PR 355) ; reste « proposé » tant que la restauration depuis le bucket n'est pas testée
 - **Exigences concernées** : NFR-03, NFR-04, NFR-07
 - **Issue** : #42 · consigne C5 de [`prof-qa.md`](../prof-qa.md) (stockage dans GCP)
 
@@ -32,7 +32,7 @@ Option 1, envoi par `curl` ([`infra/backup/offsite.sh`](../../infra/backup/offsi
 
 ## Conséquences
 
-- La perte de la VM ne fait plus perdre les sauvegardes, **une fois la copie activée et vérifiée en production**.
+- La perte de la VM ne fait plus perdre les sauvegardes, (copie en service depuis le 2026-12-10, [rapport](../reports/copie-sauvegardes-gcs-2026-12-10.md)).
 - Restaurer depuis le bucket demande un compte qui peut lire les objets (`roles/storage.objectViewer`) **et** la clé privée age : la VM n'a ni l'un ni l'autre.
 - Lecture : par les liaisons par défaut du bucket, les Lecteurs, Éditeurs et Propriétaires du projet peuvent aussi télécharger les dumps (chiffrés).
 - La suppression réversible (*soft delete*) par défaut de Cloud Storage, 7 jours, s'ajoute à la rétention : un dump supprimé peut rester récupérable jusqu'à environ 44 jours.

@@ -78,7 +78,7 @@ Sources de cette vue : [chapitre 9](09-infrastructure-deploiement.md), [`infra/t
 | --- | --- |
 | Plusieurs instances d'API derrière Redis | **une seule** ; l'adapter Redis est testé sur deux instances (`live-rooms.test.ts`), le choix affinité ou WebSocket seul (ADR-0011) n'est pas tranché |
 | Logs centralisés dans Loki | **pas de Loki** : aucun fichier de `infra/` ne le déploie ; les logs JSON de l'API restent dans `docker compose logs` (chapitre 12) |
-| Copie des sauvegardes dans un bucket | **non faite** (#42, proposée comme limite écrite le 2026-12-04) ; les dumps restent sur la VM, Cloud SQL a ses propres sauvegardes quotidiennes |
+| Copie des sauvegardes dans un bucket | **en service** depuis le 2026-12-10 (#42, [ADR-0027](../adr/0027-copie-des-sauvegardes-vers-cloud-storage.md)) ; restauration depuis le bucket non testée ; Cloud SQL a aussi ses propres sauvegardes quotidiennes |
 | VM TURN allumée | elle est arrêtée chaque nuit et doit être allumée avant toute démonstration ; un appel relayé échoue si elle est éteinte |
 | PostgreSQL du Compose | toujours démarré sur la VM, comme filet de retour arrière ; il ne reçoit plus d'écritures depuis la bascule du 2026-12-02 |
 

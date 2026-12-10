@@ -682,7 +682,7 @@ flowchart TB
     API --> RD
     BKP -- "pg_dump" --> PG
     BKP -- "fichiers .dump.age" --> VBK
-    VBK -. "copie hors hôte (à venir)" .-> OFF["stockage distant"]
+    VBK -- "copie chiffrée (HTTPS)" --> OFF["bucket Cloud Storage"]
     PROM --> API
     PROM --> EXP
     PROM --> COTURN
@@ -693,7 +693,7 @@ flowchart TB
 - **Un seul `docker compose up`** démarre l'environnement complet ; les mêmes images servent en dev et en déploiement (NFR-07).
 - coturn tourne de préférence en `network_mode: host` : le NAT de Docker sur une large plage UDP dégrade les performances et complique la configuration.
 - **Postgres et Redis ne sont jamais exposés publiquement.** `/metrics` n'est accessible que depuis le réseau interne. Seule l'interface Grafana est publiée par Caddy, en HTTPS sous `/grafana/`, avec son authentification native ; Prometheus n'a aucune route publique ([ADR-0024](adr/0024-acces-public-grafana-prometheus.md)). Leurs ports hôte restent liés à `127.0.0.1`, et la datasource Grafana utilise `http://prometheus:9090` sur le réseau Docker privé. Loki reste privé. La vue cible du § 8.3 déplace PostgreSQL vers Cloud SQL pour PostgreSQL ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), proposé), sans IP publique : la base reste joignable seulement depuis le VPC, ce qui garde cette règle.
-- **Sauvegardes** ([`infra/backup/`](../infra/backup/), issue #9) : le service `postgres-backup` fait un `pg_dump` toutes les 6 h, chiffré avec la **clé publique** age de l'équipe (la clé privée n'est jamais sur le serveur), dans le volume `pg-backups`, distinct de `pg-data`. Rétention 7 jours. RPO = 6 h. La restauration est testée automatiquement chaque semaine et à chaque changement de `infra/backup/` ; procédure et RTO mesuré dans le [runbook](technical-report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql). La copie hors de l'hôte, vers un bucket Cloud Storage ([ADR-0027](adr/0027-copie-des-sauvegardes-vers-cloud-storage.md)), est codée mais pas encore en service (#42).
+- **Sauvegardes** ([`infra/backup/`](../infra/backup/), issue #9) : le service `postgres-backup` fait un `pg_dump` toutes les 6 h, chiffré avec la **clé publique** age de l'équipe (la clé privée n'est jamais sur le serveur), dans le volume `pg-backups`, distinct de `pg-data`. Rétention 7 jours. RPO = 6 h. La restauration est testée automatiquement chaque semaine et à chaque changement de `infra/backup/` ; procédure et RTO mesuré dans le [runbook](technical-report/12-monitoring-evaluation-operationnelle.md#runbook--sauvegarde-et-restauration-de-postgresql). La copie hors de l'hôte, vers un bucket Cloud Storage ([ADR-0027](adr/0027-copie-des-sauvegardes-vers-cloud-storage.md)), est en service depuis le 2026-12-10 (#42) ; la restauration depuis le bucket n'est pas testée.
 - **Plusieurs instances d'API** : l'adapter Redis gère la diffusion entre instances. Socket.IO exige des **sticky sessions** si le transport *long-polling* est utilisé ; deux options, à trancher par ADR : affinité dans le reverse proxy, ou transport `websocket` seul (plus simple, perd le repli HTTP).
 - **Hébergement** (état au 2026-12-03) : Google Cloud. VM web derrière un load balancer réseau passthrough, sortie par Cloud NAT ; VM TURN dédiée avec sa propre IP statique ; base sur Cloud SQL ([ADR-0017](adr/0017-base-de-donnees-cloud-sql.md), [ADR-0018](adr/0018-terraform-et-load-balancer-gcp.md), [ADR-0019](adr/0019-coturn-vm-dediee.md), statut « proposé »). La vue J1 (une seule VM, [ADR-0012](adr/0012-deploiement-et-hebergement.md)) est dépassée. Point d'entrée Caddy sur un seul nom d'hôte ([ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md)). Kubernetes (k3s) est suspendu par le planning ; flux, ports et chiffrements en § 8.3.
 
@@ -749,7 +749,7 @@ flowchart LR
             end
         end
     end
-    OFF["Copie hors de l'hôte<br/>manquante (#42)"]
+    OFF["Copie hors de l'hôte<br/>bucket Cloud Storage (#42)"]
     U -- "F00 résolution" --> DNS
     U -- "F01 HTTPS + WSS 443, F02 HTTP 80" --> IP
     U -- "F04 TURN 3478, F05 relais UDP" --> IP
@@ -773,7 +773,7 @@ flowchart LR
 
 #### Vue cible : load balancer, VM TURN, Cloud SQL
 
-En service au 3 décembre 2026 : load balancer web, Cloud NAT, VM TURN et Cloud SQL. Restent cibles : seconde instance d'API (ADR-0011) et copie des sauvegardes dans un bucket (#42).
+En service au 3 décembre 2026 : load balancer web, Cloud NAT, VM TURN et Cloud SQL. La copie des sauvegardes dans un bucket (#42) est en service depuis le 2026-12-10. Reste cible : seconde instance d'API (ADR-0011).
 
 ```mermaid
 flowchart LR
@@ -910,7 +910,7 @@ Ces flux servent tels quels au modèle de menaces STRIDE (#27, chapitre 10 du ra
 | F18 | cible | VM web et VM TURN | Internet (registre, ACME) | 443/tcp sortant | HTTPS | TLS | **Cloud NAT** (schéma cible validé le 2026-11-26) ; hypothèse coturn derrière Cloud NAT à mesurer, repli : IP externe sur la VM TURN, voir « Load balancer retenu » | `curl https://…` depuis la VM | — |
 | F19 | les deux | CI (GitHub Actions) | Registre d'images | 443/tcp | HTTPS (push d'images API et client) | TLS | à trancher : registre non choisi | image taguée par SHA dans le registre | ADR-0012, #12, `ci.yml` (commentaire « push registry ») |
 | F20 | les deux | VM | Registre d'images | 443/tcp | HTTPS (pull) | TLS | à trancher | `docker compose pull` réussi ; images par digest (#43) | #12, #43 |
-| F21 | cible (manquant en J1) | postgres-backup (recommandé) ou export Cloud SQL | bucket Cloud Storage du projet | 443/tcp | HTTPS (API Google) | TLS + fichier chiffré age (si `postgres-backup`) | **manquant** | restauration depuis le bucket | #42, [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) |
+| F21 | en service depuis le 2026-12-10 | postgres-backup (recommandé) ou export Cloud SQL | bucket Cloud Storage du projet | 443/tcp | HTTPS (API Google) | TLS + fichier chiffré age (si `postgres-backup`) | envoi vérifié le 2026-12-10 | restauration depuis le bucket (non testée) | #42, [ADR-0017](adr/0017-base-de-donnees-cloud-sql.md) |
 
 Le client statique ne crée pas de flux réseau : il est construit par la CI (image ou artefact, à trancher dans #12) et servi par Caddy depuis `/srv/web`. Les secrets de production viennent des GitHub Environments et d'un `.env` hors dépôt sur la VM (`chmod 600`, ADR-0012 § 6). En cible, l'[ADR-0021](adr/0021-secrets-identites-iam.md) (proposé) remplace ce qu'il peut par des identités IAM (Cloud SQL, bucket des sauvegardes, CI par Workload Identity Federation) ; restent `JWT_SECRET`, `TURN_SHARED_SECRET` et `MICROSOFT_CLIENT_SECRET`, fournis à la VM par Terraform.
 
@@ -932,7 +932,7 @@ Analyse à partir de la topologie : ces pannes n'ont pas toutes été provoquée
 | --- | --- | --- |
 | Une seule VM web (Caddy, API, Redis, supervision) | site et messagerie indisponibles ; le load balancer n'apporte pas de redondance avec une seule VM | assumé : NFR-02 et NFR-03 sont traitées par la mesure d'une instance |
 | VM TURN unique | les appels qui ont besoin du relais échouent ; le reste fonctionne | redémarrage ; assumé |
-| Cloud SQL zonal, cœur partagé | base indisponible, sans SLA | sauvegardes automatiques quotidiennes de Cloud SQL, 7 conservées (`infra/terraform/sql.tf`, restauration de celles-ci non testée) ; copie des dumps hors de la VM à faire (#42) |
+| Cloud SQL zonal, cœur partagé | base indisponible, sans SLA | sauvegardes automatiques quotidiennes de Cloud SQL, 7 conservées (`infra/terraform/sql.tf`, restauration de celles-ci non testée) ; copie des dumps dans un bucket depuis le 2026-12-10 (#42, restauration depuis elle non testée) |
 | Arrêt automatique des VM à minuit | ni service, ni sauvegardes depuis la VM, ni métriques la nuit | à suspendre pendant les mesures et répétitions |
 | Supervision sur la VM web | tombe avec ce qu'elle surveille | évolution : la sortir de la VM |
 
@@ -942,7 +942,7 @@ Analyse à partir de la topologie : ces pannes n'ont pas toutes été provoquée
 | --- | --- | --- |
 | Une seule VM | tout est indisponible | assumé : NFR-02 et NFR-03 sont traitées par la mesure d'une instance, pas par la redondance (ADR-0012) |
 | Redis seul, sans persistance | sessions temps réel et rate limit perdus, rien de durable (ADR-0006) | redémarrage ; Redis managé en évolution |
-| PostgreSQL sur la VM | perte de la VM = perte des données depuis la dernière copie | copie hors hôte (#42), manquante ; en cible, Cloud SQL (ADR-0017), zonal et sans SLA en cœur partagé : assumé |
+| PostgreSQL sur la VM | perte de la VM = perte des données depuis la dernière copie | copie hors hôte dans un bucket depuis le 2026-12-10 (#42), restauration depuis elle non testée ; en cible, Cloud SQL (ADR-0017), zonal et sans SLA en cœur partagé : assumé |
 | Arrêt automatique à minuit (`arret-nuit-minuit`) | ni service, ni sauvegardes, ni métriques la nuit | à suspendre pendant les mesures et répétitions (ADR-0012) |
 | Supervision sur la même VM | tombe avec ce qu'elle surveille | évolution : la sortir de la VM |
 
