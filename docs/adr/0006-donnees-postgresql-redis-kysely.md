@@ -1,6 +1,6 @@
 # ADR-0006 : Données avec PostgreSQL, Redis et Kysely
 
-- **Statut** : proposé
+- **Statut** : accepté (2026-12-10, relu par Infra)
 - **Date** : 2026-11-23
 - **Auteur (domaine)** : Theo (messagerie)
 - **Relecteur (autre domaine)** : Sha (infra), qui exploite les bases
@@ -41,3 +41,7 @@ Les données de la messagerie sont relationnelles : utilisateurs, sessions, conv
 - Migrer au démarrage est simple tant qu'il n'y a qu'un déploiement à la fois. Pour une migration longue ou destructive, il faudra une étape séparée du pipeline (à voir avec #12).
 - Sans Redis, l'API fonctionne en **instance unique** (compteurs en mémoire, pas d'adapter). Dès deux instances, `REDIS_URL` est obligatoire.
 - Deux services à exploiter et à surveiller au lieu d'un. La sauvegarde ne concerne que PostgreSQL (#31).
+
+## Relecture infra (Sha, 2026-12-10)
+
+Conforme à la production : PostgreSQL 16 sur Cloud SQL ([ADR-0017](0017-base-de-donnees-cloud-sql.md), `POSTGRES_16` constaté), migrations appliquées au démarrage de l'API à chaque déploiement, Redis 7 sans persistance. Deux limites à garder : Redis n'a **pas de mot de passe** (menace T28, chapitre 10 ; un seul réseau Docker, #153) et la sauvegarde ne couvre que PostgreSQL, sur le même hôte (#42).
