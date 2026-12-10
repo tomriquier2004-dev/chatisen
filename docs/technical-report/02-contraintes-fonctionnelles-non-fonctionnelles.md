@@ -174,7 +174,7 @@ Ce ne sont pas des exigences du briefing mais des **règles de comportement** ch
 | **Hébergement** | Google Cloud sur crédit d'essai (inscription Oracle bloquée) | alerte de budget à 25, 50, 75 et 90 % de 135 € ; VM éteintes la nuit ; risque R10 de crédit épuisé |
 | **Dépôt public** | aucun secret, aucune donnée personnelle, aucune adresse IP fixe dans le dépôt | secrets hors dépôt, IP jamais écrite ([ADR-0021](../adr/0021-secrets-identites-iam.md)) |
 | **Réseau de la salle** | UDP et TURN **non connus** (question 8 sans réponse) | plan B écrit ; test depuis la salle si possible (R4) |
-| **Technologies imposées** | seuls Preact avec Vite et TypeScript avec Fastify sont acquis | tout le reste est proposé par ADR (`AGENTS.md`) |
+| **Technologies actées** | seuls Preact avec Vite et TypeScript avec Fastify sont acquis | tout le reste est proposé par ADR (`AGENTS.md`) |
 
 ## 10. Bilan et limites
 
