@@ -121,7 +121,7 @@ Six critères, repris de ce que le projet valorise (`AGENTS.md` : la justificati
 | **WebRTC P2P, STUN et coturn en secours** | ✅ | ⚠️ une VM TURN et sa bande passante | **oui** |
 | SFU ou relais média systématique | ✅ | ❌ coûts et complexité non justifiés pour le 1-1 | non |
 
-**Critère décisif : un compromis qualité, couverture réseau et coût** pour des appels 1-1. 📏 Le relais TURN seul est mesuré (0 perte à 2,4 Mbit/s par client ; 19 % de perte à 9,6 Mbit/s). **Non démontré** : qu'un appel de production a réellement transité par le relais (le type de candidat ICE n'est pas relevé, chapitre 8).
+**Critère décisif : un compromis qualité, couverture réseau et coût** pour des appels 1-1. 📏 Le relais TURN seul est mesuré (0 perte à 2,4 Mbit/s par client ; 19 % de perte à 9,6 Mbit/s). Un appel de production relayé est **démontré le 2026-12-10**, sur un seul couple de réseaux (paire `relay` des deux côtés, PR #329, [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md)).
 
 **Conférences de groupe (FR-12) : mesh ou SFU, non tranché.** `docs/architecture.md` § 7 compare les deux (mesh : aucune infrastructure média mais n × (n − 1) flux, qui explosent au-delà de 3 ou 4 participants ; SFU : passe à l'échelle mais nouveau composant critique) et propose un mesh limité à 3-4 participants avec une limite à mesurer. **L'ADR correspondant n'a jamais été écrit et FR-12 est suspendue** : aucune limite n'a été mesurée. Cette comparaison reste théorique.
 
