@@ -110,7 +110,7 @@ Principe : **« you build it, you run it »**. Le projet est noté sur le DevOps
 
 - Le domaine concerné décide dans son domaine. Un désaccord entre deux domaines est arbitré par le chef de projet ; s'il est partie prenante, les deux autres tranchent à la majorité.
 - Toute décision d'architecture passe par un **ADR** ([ADR-0001](../adr/0001-record-architecture-decisions.md)) écrit par un domaine et **relu par un autre** (champ « Relecteur » du modèle).
-- Seuls Preact avec Vite et TypeScript avec Fastify étaient imposés ; tout le reste est une proposition tant qu'un ADR ne l'a pas adoptée.
+- Seuls Preact avec Vite et TypeScript avec Fastify étaient actés dès la phase 0 ; tout le reste est une proposition tant qu'un ADR ne l'a pas adoptée.
 
 ### Comment le travail est contrôlé
 

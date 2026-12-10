@@ -3,7 +3,7 @@
 - **Statut** : proposé
 - **Date** : 2026-11-25
 - **Auteur (domaine)** : Theo (messagerie)
-- **Relecteur (autre domaine)** : Sha (infra), à confirmer
+- **Relecteur (autre domaine)** : Sha (infra), relu le 2026-12-10 (réserves ci-dessous)
 - **Exigences concernées** : NFR-02, NFR-03, NFR-04, NFR-07 ; FR-07, FR-08
 - **Amende** : [ADR-0006](0006-donnees-postgresql-redis-kysely.md) (emplacement de PostgreSQL en déploiement), [ADR-0012](0012-deploiement-et-hebergement.md) (PostgreSQL sur l'hôte unique)
 
@@ -79,12 +79,18 @@ Tarifs en USD lus le 25 novembre 2026 sur la page [Cloud SQL pricing](https://cl
 
 ## À vérifier avant de passer à « accepté »
 
-- [ ] Relecture par un autre domaine (Sha, infra).
+- [x] Relecture par un autre domaine (Sha, infra).
 - [ ] Tarifs `europe-west1` relevés dans le calculateur et coût réel relevé dans le rapport de facturation.
-- [ ] Instance créée avec IP privée seule ; port 5432 injoignable depuis Internet (preuve dans `docs/reports/`).
-- [ ] TLS exigé : `select ssl from pg_stat_ssl where pid = pg_backend_pid();` renvoie `true` depuis l'API.
-- [ ] Migrations au démarrage de l'API réussies sur l'instance.
-- [ ] Limite de connexions relevée et taille du pool réglée en conséquence.
+- [x] Instance créée avec IP privée seule ; port 5432 injoignable depuis Internet (preuve dans `docs/reports/`).
+- [x] TLS exigé : `select ssl from pg_stat_ssl where pid = pg_backend_pid();` renvoie `true` depuis l'API.
+- [x] Migrations au démarrage de l'API réussies sur l'instance.
+- [x] Limite de connexions relevée et taille du pool réglée en conséquence.
 - [ ] Latence mesurée et comparée au PostgreSQL du Compose.
 - [ ] Restauration testée depuis une sauvegarde automatique et depuis la copie du bucket (#42).
 - [ ] Arrêt et redémarrage de l'instance hors des heures d'usage testés, comportement de `/health/ready` vérifié.
+
+## Relecture infra (Sha, 2026-12-10)
+
+Constaté sur l'instance `chatisen-pg` : PostgreSQL 16, `db-f1-micro`, zonale, **sans IP publique** (`ipv4Enabled: false`, réseau privé du VPC), SSL exigé (`requireSsl: true`), 7 sauvegardes automatiques conservées, 25 connexions maximum. La production tourne dessus depuis le 2026-12-02. La preuve de TLS est la configuration de l'instance, pas la requête `pg_stat_ssl`, qui n'a pas été exécutée.
+
+**Réserves (le statut reste « proposé »)** : la copie hors de l'hôte dans un bucket n'existe pas (#42) ; la restauration depuis une sauvegarde automatique de Cloud SQL n'a pas été testée ; le coût réel n'a pas été relevé dans le rapport de facturation ; la latence n'a pas été comparée au PostgreSQL du Compose ; l'arrêt et le redémarrage de l'instance n'ont pas été testés. **Écart avec le texte** : l'instance est en politique d'activation `ALWAYS`, donc facturée la nuit, alors que la VM s'arrête à minuit.
