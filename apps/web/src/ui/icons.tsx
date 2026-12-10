@@ -148,3 +148,9 @@ export const PlusIcon = ({ size = 18 }: { size?: number }) => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+
+export const HomeIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2z" />
+  </Icon>
+);
