@@ -1,5 +1,7 @@
 # 6. Sélection et justification des technologies
 
+> Statut : version rendue le 2026-12-10 (rédaction : Mathys). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée.
+
 Les choix ci-dessous répondent au périmètre fonctionnel tout en limitant le nombre de services à exploiter. Les alternatives complètes et décisions détaillées sont conservées dans les ADR.
 
 | Besoin | Technologie et justification | Limite et référence |

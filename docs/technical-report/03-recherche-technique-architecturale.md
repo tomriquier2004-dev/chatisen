@@ -1,5 +1,7 @@
 # 3. Recherche technique et architecturale
 
+> Statut : version rendue le 2026-12-10 (rédaction : Mathys). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée.
+
 Ce chapitre compare les options techniques face aux besoins de temps réel, d'appels audio/vidéo, de montée en charge et de disponibilité. La description des composants et de leurs interfaces reste au [chapitre 5](05-conception-architecture.md).
 
 ## 3.1. Temps réel et concurrence

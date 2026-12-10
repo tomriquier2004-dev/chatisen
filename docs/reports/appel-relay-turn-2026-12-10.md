@@ -31,6 +31,10 @@ Constats sur l'appel vidéo de 9 h 35 (relevé texte complet de `webrtc-internal
 - **Le TURN en TCP est aussi alloué** : un candidat `relay` de protocole TCP a été obtenu, mais sa paire n'a pas été retenue (`waiting`).
 - **Adresses reçues de l'autre participant** : le navigateur de Théo a reçu les candidats `host` (adresses privées, dont celle d'une carte réseau virtuelle) et `srflx` (adresse publique) de Mathys. Cela confirme par la mesure la menace T25 du [chapitre 10](../technical-report/10-evaluation-securite.md) : l'autre participant d'un appel voit les adresses de l'appelant.
 
+## Complément du 2026-12-10, 14 h 58 : adresse de relais corrigée
+
+Après la fusion de la PR #328, un nouvel appel relevé par Théo dans `webrtc-internals` (14 h 58, heure de Paris) a une paire sélectionnée `relay` des deux côtés, dont les deux adresses sont l'IP publique de la VM TURN (non recopiée ici) : `203.0.113.10` n'apparaît plus. La configuration corrigée est donc active sur la VM TURN. Limites : un seul appel ; l'opération faite sur la VM (mise à jour du fichier, recréation du conteneur) n'est pas tracée dans le dépôt. La limite ci-dessous sur l'adresse de relais décrit l'état du matin.
+
 ## Limites et points à connaître
 
 - **Adresse de relais annoncée par coturn incorrecte.** Les candidats `relay` portent l'adresse `203.0.113.10`, une adresse de documentation (RFC 5737), et non l'IP publique de la VM TURN. Cause : `infra/coturn/turnserver.conf` contient encore la ligne d'exemple `external-ip=203.0.113.10/172.30.0.10`, qui s'ajoute à `--external-ip` passée par Compose. Conséquence probable, non mesurée : un pair qui ne passe pas lui-même par ce coturn ne peut pas joindre l'adresse de relais annoncée, donc les appels ne réussissent en relais que lorsque **les deux** navigateurs relaient par ce même serveur (cas observé ici). Les chemins directs sans réponse s'expliquent sans doute par le filtrage du réseau mobile, mais le défaut de configuration empêchait aussi les paires mixtes `relay`/`srflx`. Correctif proposé à part (#327), à relire par l'infra.
