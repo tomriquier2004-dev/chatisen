@@ -479,7 +479,12 @@ Le contrat est le **catalogue** `CLIENT_EVENTS` / `SERVER_EVENTS` de [`packages/
 | C → S | `message:send` | `{ conversationId, clientMsgId, body }` → `Message` | Envoi, idempotent par `clientMsgId` (FR-05, FR-07) |
 | S → C | `message:new` | `Message` | Diffusion aux membres (FR-05) |
 | C → S | `conversation:sync` | `{ conversationId, afterSeq }` → `Message[]` (200 au plus) | Rattrapage après coupure (FR-17) |
-| C → S | `message:read` | `{ conversationId, seq }` → `{ lastReadSeq }` | Accusé de lecture |
+| C → S | `message:read` | `{ conversationId, seq }` → `{ lastReadSeq }` | Accusé de lecture (FR-06) |
+| S → C | `message:read-by` | `{ conversationId, userId, lastReadSeq }` | Un membre a lu jusqu'à `lastReadSeq` : accusé « Vu », diffusé à la room `conv:*` (FR-06) |
+| C → S | `typing:set` | `{ conversationId, typing }` → `{ relayed }` | Début ou fin de frappe, relayé aux autres membres ; appartenance revérifiée, 30 signaux par 10 s et par utilisateur (FR-05) |
+| S → C | `typing:update` | `{ conversationId, userId, typing }` | Un autre membre écrit ou a cessé ; sans nouvelle sous 6 s, le client efface l'indicateur (FR-05) |
+| C → S | `presence:query` | `{ userIds }` (200 au plus) → `{ online }` | Qui est en ligne parmi ces utilisateurs, limité à ceux qui partagent une conversation avec le demandeur (FR-02) |
+| S → C | `presence:update` | `{ userId, online }` | Un contact se connecte (première socket) ou se déconnecte (dernière), toutes instances confondues ; diffusé aux rooms `conv:*` de l'utilisateur (FR-02) |
 | S → C | `conversation:member-added` | `{ conversationId, userId, role, by }` | Un membre a été ajouté ; reçu aussi par le membre ajouté (FR-16, § 5.3) |
 | S → C | `conversation:member-removed` | `{ conversationId, userId, by, reason }` | Un membre a été retiré ou a quitté ; reçu aussi par le membre retiré (FR-03, FR-16, § 5.3) |
 | S → C | `conversation:member-updated` | `{ conversationId, userId, role, by }` | Le rôle d'un membre a changé (FR-16) |
@@ -493,7 +498,7 @@ Le contrat est le **catalogue** `CLIENT_EVENTS` / `SERVER_EVENTS` de [`packages/
 | C ↔ S | `rtc:ice-candidate` | `{ callId, to, candidate }` → `{ relayed }` ; reçu `{ callId, from, candidate }` | Candidats ICE |
 | S → C | `call:ended` | `{ callId, reason }` | Fin d'appel |
 
-**Non implémentés** (décrits dans une version antérieure de ce tableau, absents du code et du catalogue) : `presence:update` `{ userId, status }` (présence) et `typing:start` / `typing:stop` `{ conversationId }` (indicateur de saisie). Les ajouter demande de les déclarer dans `ClientToServerEvents` / `ServerToClientEvents` et dans le catalogue, ce que la compilation impose.
+**Présence, frappe et « Vu »** sont implémentés depuis la PR #254 (catalogue, gestionnaires dans [`apps/api/src/realtime/index.ts`](../apps/api/src/realtime/index.ts), tests dans `realtime.test.ts`) et en production depuis la version 0.12.0. Ils remplacent `typing:start` / `typing:stop` et `presence:update { userId, status }` d'une version antérieure de ce tableau. La présence n'est pas stockée : le serveur compte les sockets de la room `user:<userId>` avec `fetchSockets()`, qui passe par l'adapter Redis, donc toutes instances confondues. Limite connue (menace T23, point B du chapitre 10 du rapport) : tout membre d'une conversation commune voit la présence, la frappe et le « Vu », sans option pour les masquer.
 
 Rooms Socket.IO : `user:<userId>` (toutes les connexions d'un utilisateur, pour les notifications et la sonnerie) et `conv:<conversationId>` (diffusion des messages). Le serveur fait rejoindre les rooms `conv:*` **lui-même**, d'après la base, au handshake : le client ne choisit jamais les rooms qu'il écoute (FR-03). Quand l'appartenance change pendant qu'un membre est connecté, le serveur met ses rooms à jour en direct (§ 5.3).
 
@@ -512,7 +517,7 @@ Le handshake ne suffit pas : un membre retiré d'un groupe resterait dans la roo
 
 **Ajout d'un membre** — même schéma, sens inverse : commit, puis `io.in("user:<userId>").socketsJoin("conv:<conversationId>")` (relayé par Redis), puis `conversation:member-added` à `user:<userId>` et à `conv:<conversationId>`. Le client ajouté affiche la conversation et charge l'historique par REST (`GET /conversations/:id/messages`) ; **aucune reconnexion n'est nécessaire**.
 
-**Autorisation à chaque événement entrant** (défense en profondeur). Être dans une room ne donne aucun droit. Chaque événement client → serveur qui porte un `conversationId` (`message:send`, `conversation:sync`, `message:read`, `typing:*`, `call:invite`) revérifie l'appartenance en base au moment de l'émission, et renvoie `CONVERSATION_FORBIDDEN` dans l'ack sinon. Un membre retiré ne peut donc ni écrire, ni rattraper l'historique par `conversation:sync`, même si une socket était restée dans la room par erreur. Si un cache d'appartenance est ajouté pour la performance, il est invalidé dans la même étape 2 que les rooms.
+**Autorisation à chaque événement entrant** (défense en profondeur). Être dans une room ne donne aucun droit. Chaque événement client → serveur qui porte un `conversationId` (`message:send`, `conversation:sync`, `message:read`, `typing:set`, `call:invite`) revérifie l'appartenance en base au moment de l'émission, et renvoie `CONVERSATION_FORBIDDEN` dans l'ack sinon. Un membre retiré ne peut donc ni écrire, ni rattraper l'historique par `conversation:sync`, même si une socket était restée dans la room par erreur. Si un cache d'appartenance est ajouté pour la performance, il est invalidé dans la même étape 2 que les rooms.
 
 **Courses et cas limites.**
 
@@ -1101,9 +1106,9 @@ L'application est un **monolithe modulaire** : un seul déploiement (le conteneu
 | Module | Responsabilité | Tables | Interface REST (OpenAPI) | Temps réel (Socket.IO) |
 | --- | --- | --- | --- | --- |
 | `auth` | inscription, connexion, sessions (JWT court, refresh rotatif), connexion Microsoft | `users`, `sessions`, `user_identities` | [`auth.json`](api/openapi/auth.json) | déconnexion forcée des sockets (événement `SessionEvents`) |
-| `users` | profil, recherche d'utilisateurs | `users` (lecture) | [`users.json`](api/openapi/users.json) | aucun (la présence `presence:update` de la § 5.2 n'est pas implémentée) |
+| `users` | profil, recherche d'utilisateurs | `users` (lecture) | [`users.json`](api/openapi/users.json) | aucun (la présence, `presence:query` et `presence:update`, est gérée par la passerelle `realtime/`) |
 | `conversations` | conversations privées et de groupe, membres, rôles, non-lus | `conversations`, `conversation_members` | [`conversations.json`](api/openapi/conversations.json) | `conversation:member-*`, rooms `conv:*` |
-| `messages` | historique paginé, envoi, ordre, idempotence, accusés de lecture | `messages` | [`messages.json`](api/openapi/messages.json) | `message:send`, `message:new`, `conversation:sync`, `message:read` |
+| `messages` | historique paginé, envoi, ordre, idempotence, accusés de lecture | `messages` | [`messages.json`](api/openapi/messages.json) | `message:send`, `message:new`, `conversation:sync`, `message:read`, `message:read-by` |
 | `calls` | cycle de vie des appels 1-1, signalisation WebRTC, mesures de qualité | `calls`, `call_participants`, `call_quality_samples` | [`calls.json`](api/openapi/calls.json) | `call:*`, `rtc:*` (dans `realtime/calls.ts`) |
 | `turn` | identifiants TURN éphémères | aucune | [`turn.json`](api/openapi/turn.json) | aucun |
 | _transverse_ | passerelle Socket.IO (`realtime/`), authentification des requêtes, limitation de débit, accès aux données (`db/`), erreurs au format unique, métriques | — | [`plateforme.json`](api/openapi/plateforme.json) (sondes de santé) | `realtime/` |
@@ -1131,7 +1136,7 @@ Colonne « État » : **port** = interface TypeScript explicite dans le code ; *
 
 **Ports cibles** (à créer après le cours, un par frontière) : `ConversationAccess` (appartenance et type de conversation, fourni par `conversations` à `messages` et `calls`), `UserDirectory` (profils et recherche, fourni par `users`), `MessagePublisher` (diffusion temps réel d'un message), un dépôt par module (`UserRepository`, `ConversationRepository`, `MessageRepository`, `CallRepository`) et `Clock`. Ces ports remplaceraient les écarts et les fonctions utilisées directement ci-dessus.
 
-Contrats d'événements, communs aux modules : [§ 5.2](#52-événements-socketio), alignée sur le code depuis l'issue des contrats d'API (catalogue vérifié à la compilation, AsyncAPI générée). `presence:update` et `typing:start` / `typing:stop` ne sont **pas implémentés**.
+Contrats d'événements, communs aux modules : [§ 5.2](#52-événements-socketio), alignée sur le code depuis l'issue des contrats d'API (catalogue vérifié à la compilation, AsyncAPI générée). La présence (`presence:query`, `presence:update`) et la frappe (`typing:set`, `typing:update`) sont implémentées dans la passerelle `realtime/` (#254), sans module à elles.
 
 ### 13.3 Décomposition hexagonale par module
 
