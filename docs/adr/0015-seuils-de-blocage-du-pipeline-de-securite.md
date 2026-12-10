@@ -3,7 +3,7 @@
 - **Statut** : proposé
 - **Date** : 2026-12-03
 - **Auteur (domaine)** : Tom (Flex, sécurité du pipeline)
-- **Relecteur (autre domaine)** : Sha (infra), à confirmer
+- **Relecteur (autre domaine)** : Sha (infra), relu le 2026-12-10
 - **Exigences concernées** : NFR-04, NFR-07
 - **Issue** : #236 ; applique la politique à l'exception #181 (Caddy)
 - **Remplace** : la mention « proposition de Tom en attendant l'ADR-0015 » de l'[ADR-0022](0022-registre-ghcr-et-deploiement-manuel-j1.md) § 3
@@ -84,7 +84,12 @@ Règle pour la revue du **2026-12-09** (faite le 2026-12-10, voir ci-dessous) : 
 
 ## À vérifier avant de passer à « accepté »
 
-- [ ] Relecture par un autre domaine.
+- [x] Relecture par un autre domaine.
 - [ ] `images.yml`, l'ADR-0022 et `architecture.md` renvoient à cet ADR (fait dans la PR qui le crée).
 - [x] Épingler l'image Semgrep par condensat (PR #246, mergée le 2026-12-03).
 - [x] Revue de l'exception #181 (faite le 2026-12-10 ; prolongée jusqu'au 2026-12-17, suivi dans #325) : résultat consigné dans #181, dans `.trivyignore` et dans le chapitre 10.
+- [ ] Revue de l'exception #181 le 2026-12-09, résultat consigné dans #181 et dans le chapitre 10.
+
+## Relecture infra (Sha, 2026-12-10)
+
+Les seuils décrits correspondent au workflow `images.yml` (sévérités `CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: 1`, `.trivyignore`) et la mesure du 2026-12-03 est cohérente avec la décision. **Reste avant « accepté »** : la revue de l'exception #181 prévue le 2026-12-09 n'est pas consignée ; Caddy 2.11.9 est toujours la dernière version au 2026-12-10, l'exception doit donc être prolongée de 7 jours au plus et écrite au chapitre 10 (à faire par Tom).

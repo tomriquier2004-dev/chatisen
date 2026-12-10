@@ -115,6 +115,16 @@ Chaque relecteur donne son avis dans le tableau « Relecture de l'équipe » ; l
 | Appels | à faire | |
 | Infra | 04/12 |Pas de menace manquante côté infra en dehors de T28 (Redis sans mot de passe sur le réseau Docker), à garder comme limite avec le réseau Docker unique (#153). Avis : A accepté ; B : ne plus afficher la presence avec des personnes avec qui on n'a jamais echangé, accepté comme limite si ce n'est pas changé d'ici la présentation ; C accepté après test ; D accepté ; E à tester puis corriger ; F non fait.|
 
+### Limite assumée : connexion Microsoft et comptes ISEN (consigne C4)
+
+L'encadrant a demandé que l'authentification passe par un compte Microsoft de l'école (consigne C4, [`prof-qa.md`](../prof-qa.md)). La connexion Microsoft Entra ID est **implémentée** (OIDC avec PKCE, [ADR-0020](../adr/0020-connexion-microsoft-entra-id.md), menace T3 démontrée par `microsoft.test.ts`), mais **les comptes ISEN ne sont pas utilisables** : leur locataire exige le consentement d'un administrateur de l'école, que l'équipe n'a pas demandé (décision du 2026-12-04, jugée non bloquante pour le périmètre).
+
+Conséquences :
+
+- La consigne C4 n'est **pas satisfaite telle qu'elle a été formulée** ; c'est un écart assumé, pas un oubli.
+- La démonstration utilise un compte Microsoft hors école, ou le mot de passe local (Argon2id), qui reste le chemin principal ; la connexion Microsoft avec un compte ISEN n'a **jamais été essayée de bout en bout**.
+- Le risque de sécurité est inchangé : aucun mot de passe Microsoft ne passe par ChatISEN, et les mots de passe locaux sont couverts par T1.
+
 ### Limites de ce brouillon
 
 STRIDE par composant a été préféré à STRIDE par flux de données : plus court, mais il peut manquer une menace propre à un flux (par exemple la signalisation d'appel entre deux navigateurs). Une lecture **par flux** (12 flux, [`docs/reports/relecture-stride-aide.md`](../reports/relecture-stride-aide.md)) a comblé en partie cet écart : elle a ajouté T24 à T28 et rattaché un manque d'audit à T10. **Ces ajouts viennent de la lecture du code, pas d'essais** : ils sont marqués ⚠️ tant qu'aucun test ne les confirme. Les risques résiduels sont qualitatifs : ni probabilité ni impact chiffrés. La validation par relectures individuelles, sans atelier réuni, laisse moins de place à la discussion croisée entre domaines. Rien ici ne remplace un test offensif.
