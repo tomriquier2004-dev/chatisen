@@ -24,10 +24,9 @@ Le projet est noté sur le **DevOps** : infrastructure, CI/CD, exploitation. Ces
 ### Infra — lead plateforme
 - Environnements (dev / staging / prod), hébergement, registry, gestion des secrets, infrastructure as code.
 - Modèles de pipeline réutilisables par les autres (lint, tests, build, scan, déploiement) ; Compose, puis k3s (réplicas, déploiements progressifs) si retenu par ADR.
-- Stack Prometheus / Grafana / Loki, règles d'alerte de la plateforme.
+- Stack Prometheus / Grafana (Loki non déployé), règles d'alerte de la plateforme.
 - Tests de charge (k6), mesure des ressources et optimisation.
 - Rôle de coach : il aide les autres à écrire *leurs* jobs, dashboards et alertes plutôt que de tout faire à leur place.
-- - Rôle de coach : il aide les autres à écrire *leurs* jobs, dashboards et alertes plutôt que de tout faire à leur place.
 - **Binôme de secours CI/déploiement** : Tom (@tomriquier2004-dev) est désigné binôme formel pour débloquer la CI et exécuter un déploiement en l'absence d'Infra (avec Theo (@theocb13) en relais secondaire), afin d'éliminer tout point unique de défaillance dès le début du projet.
 
 ### Dev Messagerie — tranche « messagerie », de bout en bout
