@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.13.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.12.0...v0.13.0) (2026-12-10)
+
+
+### Fonctionnalités
+
+* **data:** analyse usage and operations data from production ([#306](https://github.com/tomriquier2004-dev/chatisen/issues/306)) ([12e75b4](https://github.com/tomriquier2004-dev/chatisen/commit/12e75b4006fc4c28683231ff687ab5539b6f4b2e))
+* **web:** land on a home page after sign-in instead of a conversation ([#341](https://github.com/tomriquier2004-dev/chatisen/issues/341)) ([58bdfd8](https://github.com/tomriquier2004-dev/chatisen/commit/58bdfd861a53d8eb1a7a2f6062fdb9115b0bc331))
+
+
+### Corrections
+
+* **api:** resume call timers after an API restart so calls are not left stuck ([#291](https://github.com/tomriquier2004-dev/chatisen/issues/291)) ([f03c91b](https://github.com/tomriquier2004-dev/chatisen/commit/f03c91b98cc81160687666d750742c4554fbecd0))
+* **infra:** stop coturn from announcing the example relay address ([#328](https://github.com/tomriquier2004-dev/chatisen/issues/328)) ([50d90ad](https://github.com/tomriquier2004-dev/chatisen/commit/50d90ad2bf2475a4afdc3a1ad7fd11fa4e6503f4))
+* **web:** call setInterval on globalThis so call quality sampling starts ([#272](https://github.com/tomriquier2004-dev/chatisen/issues/272)) ([a7c5dc3](https://github.com/tomriquier2004-dev/chatisen/commit/a7c5dc3e34fc1168b54b200a61dcd696f55fc353))
+
+
+### Documentation
+
+* **adr:** record the infra review of ADR-0006, 0015, 0017, 0019 and 0024 ([#324](https://github.com/tomriquier2004-dev/chatisen/issues/324)) ([410951d](https://github.com/tomriquier2004-dev/chatisen/commit/410951d20570af87c667562a3b612fd4e1da5ef5)), closes [#323](https://github.com/tomriquier2004-dev/chatisen/issues/323)
+* **infra:** finish report chapters 9 and 11 ([#285](https://github.com/tomriquier2004-dev/chatisen/issues/285)) ([9c85981](https://github.com/tomriquier2004-dev/chatisen/commit/9c859818d924ce0d75d2f3a2bb95680d3b6dddd4))
+* **infra:** record the infra review of the STRIDE model ([#293](https://github.com/tomriquier2004-dev/chatisen/issues/293)) ([089e605](https://github.com/tomriquier2004-dev/chatisen/commit/089e605ed97fa76e094b9780a5e4cce47447b7ad))
+* **infra:** update report chapter 9 with the TURN relay proof, the Trivy extension and the ADR reviews ([#331](https://github.com/tomriquier2004-dev/chatisen/issues/331)) ([0f3fa4e](https://github.com/tomriquier2004-dev/chatisen/commit/0f3fa4e7fad0b9ed1e08afae91d255c770ecea60)), closes [#330](https://github.com/tomriquier2004-dev/chatisen/issues/330)
+* **messagerie:** record the messaging review of the STRIDE model ([#312](https://github.com/tomriquier2004-dev/chatisen/issues/312)) ([7017121](https://github.com/tomriquier2004-dev/chatisen/commit/7017121695ec3de811917ace06b654bb5039f5fe))
+* **projet:** align the deliverables status with the merges of 10 December ([#314](https://github.com/tomriquier2004-dev/chatisen/issues/314)) ([48fa780](https://github.com/tomriquier2004-dev/chatisen/commit/48fa780c9288f36a7852f99ebc4e8de2f2d60083)), closes [#313](https://github.com/tomriquier2004-dev/chatisen/issues/313)
+* **projet:** bring the deliverables status and the realtime events up to date ([#336](https://github.com/tomriquier2004-dev/chatisen/issues/336)) ([5dd8d5b](https://github.com/tomriquier2004-dev/chatisen/commit/5dd8d5b763c749b2adcf0b208e46d6fa1c3a994a))
+* **projet:** refresh the deliverables status on 10 December ([#309](https://github.com/tomriquier2004-dev/chatisen/issues/309)) ([fd30904](https://github.com/tomriquier2004-dev/chatisen/commit/fd30904820ae5931edb4445404a11ef18972d8d3))
+* **projet:** replace the STRIDE workshop with an asynchronous review ([#281](https://github.com/tomriquier2004-dev/chatisen/issues/281)) ([4e983b3](https://github.com/tomriquier2004-dev/chatisen/commit/4e983b34fc012268fcc7ffdcaeea965805b44b5f))
+* **projet:** update the README state, structure and stack statement ([#339](https://github.com/tomriquier2004-dev/chatisen/issues/339)) ([5b51c72](https://github.com/tomriquier2004-dev/chatisen/commit/5b51c72d36fdfe746f81cc8f4f0435956847debb))
+* **report:** add a synthesis to chapter 10 and fill the Flex review row ([#295](https://github.com/tomriquier2004-dev/chatisen/issues/295)) ([953e1b2](https://github.com/tomriquier2004-dev/chatisen/commit/953e1b2c9cfa105e198f353f491634c948d8b7fe))
+* **report:** add an asynchronous review aid for the STRIDE model in chapter 10 ([#278](https://github.com/tomriquier2004-dev/chatisen/issues/278)) ([4aaec97](https://github.com/tomriquier2004-dev/chatisen/commit/4aaec974167aae3d1938eda64d6dda8dd839b254))
+* **report:** align chapter 1 with chapter 8 on calls, microphone and quality collection ([#318](https://github.com/tomriquier2004-dev/chatisen/issues/318)) ([b7eb1c7](https://github.com/tomriquier2004-dev/chatisen/commit/b7eb1c75f4bc466f41f6e69de3f0d8dbdd6d7d5e))
+* **report:** draft chapter 7 on implementation and integration ([#276](https://github.com/tomriquier2004-dev/chatisen/issues/276)) ([d16ea63](https://github.com/tomriquier2004-dev/chatisen/commit/d16ea63d987edcad9e7874f63b02440bf6c1f687))
+* **report:** integrate Mathys report sections ([#297](https://github.com/tomriquier2004-dev/chatisen/issues/297)) ([18c8643](https://github.com/tomriquier2004-dev/chatisen/commit/18c86438937b833388343ac8e417926f005d1394))
+* **report:** integrate the candidate threats N1 to N6 into chapter 10 ([#289](https://github.com/tomriquier2004-dev/chatisen/issues/289)) ([7ce512a](https://github.com/tomriquier2004-dev/chatisen/commit/7ce512ab10a11e3c0ac65ceee68c8941523a2e38))
+* **report:** make chapters 5, 7, 8 and 12 ready for the oral defence ([#287](https://github.com/tomriquier2004-dev/chatisen/issues/287)) ([9093342](https://github.com/tomriquier2004-dev/chatisen/commit/90933421009bd5e8dcb26a5679ad8a7c53b94387)), closes [#286](https://github.com/tomriquier2004-dev/chatisen/issues/286)
+* **report:** restore the Flex review row and correct T1 and stale points in chapter 10 ([#333](https://github.com/tomriquier2004-dev/chatisen/issues/333)) ([0c84eac](https://github.com/tomriquier2004-dev/chatisen/commit/0c84eac080ca9b8602e585756ebe3fd4651664b5))
+* **reports:** record a real call relayed by TURN between two networks ([#329](https://github.com/tomriquier2004-dev/chatisen/issues/329)) ([44a2565](https://github.com/tomriquier2004-dev/chatisen/commit/44a25658897d51da0aee16dea2092fb7164a51be))
+* **report:** state the Microsoft sign-in limit for ISEN accounts in chapter 10 ([#321](https://github.com/tomriquier2004-dev/chatisen/issues/321)) ([40f036c](https://github.com/tomriquier2004-dev/chatisen/commit/40f036cdd1076ec0c5d65b2e036054b84860d71e)), closes [#320](https://github.com/tomriquier2004-dev/chatisen/issues/320)
+* **report:** write chapter 1 on requirements analysis and specification ([#310](https://github.com/tomriquier2004-dev/chatisen/issues/310)) ([9a2e8ed](https://github.com/tomriquier2004-dev/chatisen/commit/9a2e8ed147a3023dab59181b15214b15ea37ddf8))
+* **report:** write chapter 13 on documentation and the final demonstration ([#337](https://github.com/tomriquier2004-dev/chatisen/issues/337)) ([0d2f9b8](https://github.com/tomriquier2004-dev/chatisen/commit/0d2f9b81fc39477f3f421265136cd6fced95c837))
+* **report:** write chapter 2 on functional and non-functional constraints ([#316](https://github.com/tomriquier2004-dev/chatisen/issues/316)) ([894a8d8](https://github.com/tomriquier2004-dev/chatisen/commit/894a8d844fb56d0d477fdb622d24a8d007bfa41a))
+* **report:** write chapter 4 comparing the candidate solutions ([#322](https://github.com/tomriquier2004-dev/chatisen/issues/322)) ([82b00e8](https://github.com/tomriquier2004-dev/chatisen/commit/82b00e83ed9f084016be47c0f344eaa85986ed44))
+* **security:** compléter la relecture du domaine Appels ([#342](https://github.com/tomriquier2004-dev/chatisen/issues/342)) ([97d4e47](https://github.com/tomriquier2004-dev/chatisen/commit/97d4e479e42f20853785c11077c6de896f469f4d))
+
 ## [0.12.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.11.0...v0.12.0) (2026-12-04)
 
 
