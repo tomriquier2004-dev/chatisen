@@ -27,6 +27,6 @@ La méthode à seuils fixes a détecté toutes les dégradations simulées. L'EW
 
 ## 4. Conclusion et limites
 
-Cette démonstration confirme le fonctionnement technique des deux méthodes sur des données synthétiques.
+Sur ce jeu de données synthétiques, les deux méthodes produisent les métriques attendues et permettent de comparer leur comportement sur les scénarios simulés. Ces résultats ne constituent pas une validation de leur efficacité sur des appels réels.
 
-Ces résultats ne permettent toutefois pas de conclure sur leur efficacité en conditions réelles. Une campagne de tests sur des appels WebRTC réels, avec des conditions réseau contrôlées, serait nécessaire pour valider les performances du dispositif.
+Une campagne de tests sur des appels WebRTC réels, avec des conditions réseau contrôlées, serait nécessaire pour valider les performances du dispositif.
