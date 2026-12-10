@@ -1,22 +1,12 @@
 # 7. Implémentation et intégration
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), version unique du chapitre : **Mathys la complète** pour la partie appels (§ 5 et § 7) à partir de sa contribution (PR #279) plutôt que d'en écrire une seconde, puis Tom relit. Le texte décrit le code de `main` au 2026-12-04, PR #272 comprise ; chaque affirmation renvoie à un fichier ou à un test. Ce qui n'est pas mesuré est écrit comme tel.
-
-## En bref
-
-- **Monorepo à trois paquets** : `packages/shared` (contrats), `apps/api` (Fastify + Socket.IO), `apps/web` (Preact). Le client et le serveur ne partagent que les contrats.
-- **Messages** : ordre attribué par la base (`seq`) dans une transaction, doublons impossibles grâce au `clientMsgId` (§ 3).
-- **Reprise** : après une coupure, le client se reconnecte avec un jeton neuf et réclame les messages manqués à partir du dernier `seq` reçu (§ 4).
-- **Présence et frappe** : signaux éphémères, rien en base, limités aux personnes qui partagent une conversation (§ 6).
-- Appels (§ 5) et intégration de bout en bout (§ 7) : partie de Mathys, en cours de relecture.
+Ce chapitre décrit la réalisation dans le dépôt : organisation, conventions, messagerie, appels et intégration. La vue d'ensemble des composants et des flux est présentée au [chapitre 5](05-conception-architecture.md) ; les tests et leurs résultats sont détaillés au [chapitre 8](08-tests-automatises-validation.md).
 
 ## Ce que ce chapitre établit
 
-- L'organisation du code et les conventions qui la tiennent (dépôt, contrats, CI).
-- Les points techniques notables : reprise de connexion, signalisation des appels, présence et indicateur de frappe.
-- La manière dont les morceaux s'intègrent (contrats partagés, spécifications générées, tests à deux navigateurs) et les limites connues.
-
-L'architecture (composants, flux, modèle de données) est au [chapitre 5](05-conception-architecture.md) et dans [`docs/architecture.md`](../architecture.md) ; ce chapitre ne la répète pas et se concentre sur **comment** elle est réalisée dans le code.
+- L'organisation du monorepo et les conventions qui maintiennent les contrats et les erreurs cohérents entre client et serveur.
+- La réalisation de la reprise des messages et de la signalisation des appels, jusqu'aux états et messages affichés dans l'interface.
+- Les comportements couverts par les tests et les limites qui restent à vérifier en production ou sous réseau dégradé.
 
 ## 1. Organisation du code
 
@@ -38,7 +28,7 @@ Le dépôt est un **monorepo pnpm** (`pnpm-workspace.yaml`) à trois paquets :
 - **Spécifications générées, pas écrites.** `pnpm --filter @chatisen/api openapi` et `… asyncapi` produisent `docs/api/openapi/` et `docs/api/asyncapi/`. La CI (`ci.yml`) les régénère et échoue si `git diff -- docs/api` n'est pas vide : la documentation d'API ne peut pas diverger des routes sans faire échouer la PR.
 - **Format d'erreur unique.** REST et Socket.IO renvoient `{ code, message, requestId }` avec un `code` pris dans une liste fermée (`packages/shared/src/errors.ts`) ; une erreur inattendue est journalisée avec son `requestId` et renvoyée comme `INTERNAL_ERROR`, sans détail interne (`handler()` dans `apps/api/src/realtime/index.ts`).
 - **Accusé obligatoire.** Tout événement client → serveur attend un accusé (`emitWithAck`) au format `{ ok: true, data } | { ok: false, error }` ; un événement sans fonction d'accusé est ignoré. Côté client, chaque émission a un délai (10 s par défaut dans `lib/socket.ts`), au-delà duquel l'erreur devient `NETWORK_ERROR`.
-- **Autorisation à chaque événement.** L'appartenance à la conversation est relue en base à chaque `message:send`, `conversation:sync`, `message:read`, `typing:set` et à chaque relais de signalisation, pas seulement au handshake (`requireMember`).
+- **Autorisation à chaque événement.** Le serveur vérifie à nouveau l'appartenance à la conversation pour chaque action qui la concerne, y compris en temps réel ; l'autorisation ne repose pas uniquement sur le handshake (`requireMember`).
 - **Langue et workflow.** Code, identifiants, commits et titres de PR en anglais ; commentaires, documentation et messages d'interface en français ([`AGENTS.md`](../../AGENTS.md)). Branches `feat|fix|docs|chore/<domaine>-<sujet>`, PR au format Conventional Commits avec `Closes #n` et une exigence `FR/NFR/SEC`, vérifiées par le job « PR hygiene » ; une approbation d'un autre domaine ; merge en squash ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)).
 - **Qualité automatique.** ESLint (typescript-eslint) et `tsc --noEmit` sur tout le dépôt, Vitest pour les tests unitaires et d'intégration, Playwright pour les parcours à deux navigateurs (`apps/web/e2e/`), Semgrep en SAST bloquant. Le détail des suites est au [chapitre 8](08-tests-automatises-validation.md).
 
@@ -77,27 +67,59 @@ La reprise est entièrement côté client, dans la classe `Realtime` (`apps/web/
 
 **Ce qui est vérifié.** Tests unitaires `lib/socket.test.ts` (rattrapage après reconnexion, refresh sur refus) et parcours Playwright de `apps/web/e2e/messagerie.e2e.ts` : après une coupure réseau, les messages manqués arrivent dans l'ordre et sans doublon, et la liste des conversations est rechargée ([`docs/reports/e2e-messagerie.md`](../reports/e2e-messagerie.md)). **Ce qui ne l'est pas** : aucun test ne mesure la durée de reprise ni le comportement sous coupure longue ou répétée sur un vrai réseau mobile.
 
-## 5. Signalisation des appels (à relire et compléter par Mathys)
+## 5. Signalisation des appels
 
 Le serveur ne transporte jamais le média ([ADR-0009](../adr/0009-webrtc-p2p-coturn.md)) : il gère l'**état de l'appel** en base et **relaie** l'offre, la réponse et les candidats ICE entre les deux participants. Le code est dans `apps/api/src/realtime/calls.ts` (serveur) et `apps/web/src/features/calls/` (client).
 
-**Côté serveur (`CallSignaling`).**
+**Côté serveur (`CallSignaling`).** Une invitation (`call:invite`) n'est acceptée que dans une conversation privée à deux membres. Sa création est transactionnelle et verrouille les deux participants dans un ordre fixe, ce qui empêche deux invitations croisées de créer des appels concurrents. L'acceptation (`call:accept`) vérifie à nouveau l'état de l'appel et l'appartenance du participant.
 
-- `call:invite` n'est possible que dans une conversation **privée à exactement deux membres**. La création de l'appel se fait en transaction, sous deux verrous consultatifs PostgreSQL (`pg_advisory_xact_lock`) pris dans un ordre fixe sur les deux participants : deux invitations croisées ne peuvent pas créer deux appels actifs. Un appelant déjà en appel reçoit `CALL_BUSY` ; un appelé déjà en appel produit un appel terminé immédiatement avec la raison `busy`.
-- `call:accept` verrouille la ligne de l'appel (`FOR UPDATE`) et refuse un appel terminé, un appelant qui s'accepterait lui-même ou un non-membre.
-- `rtc:offer`, `rtc:answer`, `rtc:ice-candidate` et `call:media-state` ne sont relayés que si l'appel est actif, qu'il a **exactement deux participants présents** et que la cible est l'autre participant (`authorizedRelayTarget`). Un client ne peut donc pas envoyer de SDP à un tiers.
-- Une sonnerie sans réponse se termine après 30 s (`callRingTimeoutSeconds`) ; un participant dont toutes les sockets ont disparu laisse un **délai de grâce de 10 s** (`callDisconnectGraceSeconds`) avant que ses appels soient terminés avec la raison `disconnected`, ce qui absorbe une reconnexion courte.
-- Chaque type d'événement a sa propre limite de débit par utilisateur (5 invitations par minute, 120 descriptions et 180 candidats ICE par minute).
-- Le retrait d'un membre termine l'appel en cours dans la conversation (raison `removed`).
+Les messages de négociation (`rtc:offer`, `rtc:answer`, `rtc:ice-candidate`) et l'état des pistes (`call:media-state`) ne sont relayés qu'entre les deux participants d'un appel actif. Les appels sans réponse expirent après 30 s ; une déconnexion déclenche un délai de grâce de 10 s avant la fin de l'appel. Les invitations, descriptions et candidats ICE ont des limites de débit distinctes. Le retrait d'un membre termine également l'appel en cours.
 
 **Côté client (`CallClient`, `callState.ts`).** Une machine d'état explicite (`idle`, `outgoing`, `incoming`, `connecting`, `connected`, `ended`) pilote l'interface (`CallOverlay.tsx`). Avant chaque appel, le client demande des **identifiants TURN éphémères** à `GET /turn/credentials` (HMAC du secret partagé coturn, calculé côté serveur, `modules/turn/routes.ts`) puis les médias locaux. Les candidats ICE reçus avant la description distante sont mis en attente et appliqués ensuite. Couper le micro ou la caméra active ou désactive la piste existante, sans renégociation SDP ; l'état de la caméra est signalé à l'autre côté par `call:media-state`. Un passage de la connexion à `failed` termine l'appel avec `negotiationFailed`, compté dans les métriques d'appel.
 
-**Ce qui est vérifié.** Tests unitaires et d'intégration `modules/calls/calls.test.ts`, `features/calls/callClient.test.ts`, `callState.test.ts` ; parcours Playwright à deux navigateurs `apps/web/e2e/appels.e2e.ts` (appel vocal accepté puis raccroché, appel vidéo avec image distante et caméra coupée, refus, absence de réponse, pas d'appel en groupe). Le relais coturn est testé à part ([`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) : allocation, refus des identifiants faux ou expirés, pairs privés refusés, quota, perte de 19 % à 9,6 Mbit/s par client). Ces essais valident le service TURN, **pas qu'un appel du navigateur passe par lui** : le type de candidat `relay` n'avait pas été relevé pendant un vrai appel. Ce relevé a été fait le 2026-12-10 par Théo et Mathys (deux réseaux différents, `chrome://webrtc-internals`, paire `relay` des deux côtés) : voir [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md) et l'issue #117.
+### Machine d'états et erreurs visibles
 
-**Limites connues (à confirmer par Mathys).**
+La machine d'états sépare l'invitation de la connexion média : recevoir ou accepter un appel ne signifie pas que WebRTC est déjà connecté. L'interface n'affiche l'appel comme connecté qu'après l'événement connectionState === connected.
+
+~~~mermaid
+stateDiagram-v2
+    [*] --> idle
+    idle --> outgoing: call:invite
+    idle --> incoming: call:incoming
+    outgoing --> connecting: call:accepted
+    incoming --> connecting: accept
+    connecting --> connected: WebRTC connected
+    outgoing --> ended: annulation / refus / timeout
+    incoming --> ended: refus / timeout
+    connecting --> ended: erreur SDP / ICE / réseau
+    connected --> ended: raccrochage / déconnexion
+    ended --> idle: fermer
+~~~
+
+Les erreurs techniques sont converties en états terminaux puis en messages compréhensibles par endedMessage() dans CallOverlay.tsx :
+
+| Origine | État ou raison | Message affiché |
+| --- | --- | --- |
+| Permission micro/caméra refusée | permission-denied | Accès au micro ou à la caméra refusé. |
+| Aucun périphérique média disponible | device-not-found | Aucun micro ou caméra disponible. |
+| Échec de négociation SDP/ICE ou connexion média | ice-failed | Impossible d'établir la connexion média. |
+| Délai d'accusé Socket.IO dépassé | network | Connexion au serveur perdue. |
+| Refus par le correspondant | rejected | Appel refusé. |
+| Pas de réponse avant la fin de la sonnerie | timeout | Sans réponse. |
+| Correspondant déjà en appel | busy | Votre correspondant est déjà en appel. |
+| Correspondant déconnecté | disconnected | Connexion perdue. |
+| Utilisateur retiré de la conversation | removed | Vous avez été retiré de la conversation. |
+| Échec signalé par le serveur | failed | Échec de l'appel. |
+| Raison de fin non spécifique (valeur par défaut de l'interface) | default | Appel terminé. |
+
+Une erreur inconnue affiche un message générique ; les détails techniques et identifiants internes ne sont pas exposés dans l'interface.
+
+**Ce qui est vérifié.** Tests unitaires et d'intégration `modules/calls/calls.test.ts`, `features/calls/callClient.test.ts`, `callState.test.ts` ; parcours Playwright à deux navigateurs `apps/web/e2e/appels.e2e.ts` (appel vocal accepté puis raccroché, appel vidéo avec image distante et caméra coupée, refus, absence de réponse, pas d'appel en groupe). Le relais coturn est testé à part ([`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) : allocation, refus des identifiants faux ou expirés, pairs privés refusés, quota, perte de 19 % à 9,6 Mbit/s par client). Ces essais valident le service TURN, **pas qu'un appel du navigateur passe par lui** : le type de candidat `relay` n'a pas été relevé pendant un vrai appel. Ce relevé (deux réseaux différents, `chrome://webrtc-internals`) est prévu par Théo et Mathys et sera consigné dans l'issue #117.
+
+**Limites constatées dans le code.**
 
 - **Pas de redémarrage ICE.** Le code ne fait pas de `restartIce()` : un changement de réseau pendant l'appel (Wi-Fi vers 4G) qui fait passer la connexion à `failed` termine l'appel au lieu de le rétablir.
-- **Minuteries en mémoire, reprises au démarrage.** Les minuteries de sonnerie et de grâce sont gardées dans l'instance qui a reçu l'événement : une API qui redémarre pendant une sonnerie ou un appel (déploiement, panne) les perd. Avant la correction de l'issue #290, l'appel restait alors actif en base (`ended_at` vide) et ses participants recevaient `CALL_BUSY` à chaque nouvelle invitation. Depuis, `CallSignaling.recoverAfterRestart()` reprend ces minuteries au démarrage : la sonnerie reprend avec le temps restant, et chaque participant d'un appel actif est traité comme s'il venait de se déconnecter, donc l'appel est terminé (`disconnected`) s'il ne s'est pas reconnecté au bout du délai de grâce. **On ne termine pas tous les appels** : le média est pair-à-pair, un appel en cours survit à un redémarrage si ses participants se reconnectent. Prouvé par trois tests d'intégration sur une vraie base (`realtime.test.ts`, « reprise des appels après un redémarrage »), dont deux échouent sans le correctif. **Limite** : un appel périmé dont les deux participants sont connectés n'est pas détecté (le serveur ne sait pas s'il est réellement en cours) ; la correction n'a pas été essayée en production.
+- **Minuteries en mémoire, reprises au démarrage.** Les minuteries de sonnerie et de grâce sont conservées en mémoire dans l'instance qui a reçu l'événement. **Avant la correction de l'issue #290**, leur perte au redémarrage laissait l'appel actif en base (`ended_at` vide) et les participants recevaient `CALL_BUSY` à chaque nouvelle invitation. Depuis, `CallSignaling.recoverAfterRestart()` reprend ces minuteries au démarrage : la sonnerie reprend avec le temps restant, et chaque participant d'un appel actif est traité comme s'il venait de se déconnecter, donc l'appel est terminé (`disconnected`) s'il ne s'est pas reconnecté au bout du délai de grâce. **On ne termine pas tous les appels** : le média est pair-à-pair, un appel en cours survit à un redémarrage si ses participants se reconnectent. Prouvé par trois tests d'intégration sur une vraie base (`realtime.test.ts`, « reprise des appels après un redémarrage »), dont deux échouent sans le correctif. **Limite** : un appel périmé dont les deux participants sont connectés n'est pas détecté (le serveur ne sait pas s'il est réellement en cours) ; la correction n'a pas été essayée en production.
 - **Pas de TURN sur TLS.** coturn tourne avec `no-tls` et seul le port 3478 est ouvert (`infra/coturn/turnserver.conf`, `infra/coturn/README.md`) : un réseau qui ne laisse passer que TCP 443 empêche le relais. Le média reste chiffré par DTLS-SRTP.
 - **Appels 1-1 uniquement.** Pas d'appel de groupe ni de conférence (hors périmètre, [ADR-0009](../adr/0009-webrtc-p2p-coturn.md)).
 
@@ -115,27 +137,17 @@ Les deux sont des **signaux éphémères** : rien n'est stocké en base ni dans 
 
 - **Multi-instance.** Les rooms sont relayées entre instances par l'adapter Redis. La suite `apps/api/src/realtime/live-rooms.test.ts` démarre **deux instances** de l'API sur le même Redis et vérifie qu'un membre ajouté ou retiré sur l'une rejoint ou quitte la room sur l'autre (issue #57). En production, une seule instance tourne ([chapitre 9](09-infrastructure-deploiement.md)).
 - **Redis indisponible.** Le limiteur de débit bascule sur un limiteur en mémoire et la sonde `/health/ready` répond en moins d'une seconde grâce à un délai sur le `PING` Redis (issue #88).
-- **Collecte de la qualité d'appel.** Quand la connexion passe à `connected`, le client échantillonne `getStats()` toutes les 5 s (RTT, gigue, perte, débit sortant, type de candidat local) et envoie des lots de 6 échantillons (60 au plus par requête, le reste au raccrochage) à `POST /calls/:id/quality`, qui vérifie que l'utilisateur participe à l'appel avant d'écrire dans `call_quality_samples` (`features/calls/quality.ts`). Un défaut d'intégration a été trouvé le 2026-12-04 : `setInterval` était appelé détaché de `window`, ce qui lève « Illegal invocation » dans Chromium ; la collecte périodique ne démarrait pas et seul l'échantillon du raccrochage était envoyé. Le correctif, appel sur `globalThis` avec un test de non-régression, est fusionné (PR #272, issue #271) ; **il n'est pas encore vérifié en production** au moment de l'écriture. Les tests unitaires utilisaient une fausse minuterie et ne pouvaient pas voir ce défaut, et aucun test Playwright ne vérifie encore que des échantillons arrivent en base pendant l'appel.
+- **Collecte de la qualité d'appel.** Quand la connexion passe à `connected`, le client échantillonne `getStats()` toutes les 5 s (RTT, gigue, perte, débit sortant, type de candidat local) et envoie des lots de 6 échantillons (60 au plus par requête, le reste au raccrochage) à `POST /calls/:id/quality`, qui vérifie que l'utilisateur participe à l'appel avant d'écrire dans `call_quality_samples` (`features/calls/quality.ts`). Un défaut d'intégration a été trouvé le 2026-12-04 : `setInterval` était appelé détaché de `window`, ce qui lève « Illegal invocation » dans Chromium ; la collecte périodique ne démarrait pas et seul l'échantillon du raccrochage était envoyé. Le correctif (appel via `globalThis` et test de non-régression) a été fusionné dans `main` par la PR #272 le 4 décembre 2026 à 11:15 UTC et déployé à 11:16 UTC. **L'écriture périodique d'échantillons en base pendant un appel réel reste à vérifier.** Les tests unitaires utilisaient une fausse minuterie et ne pouvaient pas détecter ce défaut ; aucun test Playwright ne vérifie encore l'arrivée des échantillons avant le raccrochage.
 
 ## 8. Manques et travail restant
 
 | Sujet | État au 2026-12-04 | Où |
 | --- | --- | --- |
-| Mesures de qualité d'appel sous dégradation réseau (`tc netem`) et PoC de détection d'anomalies | **non faites** : protocole écrit, aucune donnée | [`call-quality-netem.md`](../reports/call-quality-netem.md), issues #25 et #29 |
+| Mesures de qualité WebRTC en appel réel et sous réseau dégradé | collecte implémentée ; validation en appel et campagne réseau non réalisées | [`call-quality-netem.md`](../reports/call-quality-netem.md), issue #25 ; analyse du PoC au chapitre 12 § 4 |
 | Architecture hexagonale à l'intérieur des modules | non commencée ; écarts aux règles entre modules listés | ADR-0023, [`architecture.md` § 13.2](../architecture.md#132-interfaces-entre-modules) |
 | Règle ESLint interdisant les imports entre intérieurs de modules | proposée, non écrite | ADR-0023, « Conséquences » |
 | Preuve d'un appel relayé par TURN (candidat `relay`) | à faire ; la PR #272 est déployée depuis le 2026-12-04 (11:16 UTC) | § 5, issue #117 |
 | Test Playwright des échantillons de qualité pendant un appel | absent | § 7 |
-| Nettoyage au démarrage des appels restés actifs | absent, défaut non vérifié par un essai | § 5 |
+| Reprise des appels après redémarrage de l'API | implémentée et couverte par trois tests d'intégration ; non vérifiée en production | § 5, issue #290 |
 | Redémarrage ICE pendant un appel | absent | § 5 |
 | Mesure de la durée de reprise après coupure | absente | § 4 |
-
-## À faire par Mathys avant la relecture
-
-Ce chapitre est la seule version du chapitre 7 : le texte définitif de la partie appels va ici, pas dans `brouillons/` (commentaire de Sha sur la PR #279). Pour ne pas répéter ce qui est déjà écrit :
-
-- **Reprendre de la PR #279** (§ 7.2 et 7.4 de la contribution) ce qui manque ici : le schéma d'états d'appel (le seul schéma utile au chapitre, d'après la relecture de Sha) et les erreurs de médias converties en états affichables. La table des événements, la table des ports coturn et la séquence des identifiants TURN sont déjà couvertes (§ 5, chapitre 9) et peuvent être laissées de côté.
-- **Relire les § 5 et § 7**, en particulier les limites, qui viennent d'une lecture du code et non d'essais.
-- **Justifier** les choix d'implémentation que le code ne dit pas (pas de renégociation pour la caméra, délais de 30 s et 10 s), avec leur source, ou les écrire comme non justifiés.
-- **Après le test d'appel** avec Théo : remplacer au § 5 « le type de candidat `relay` n'a pas été relevé » par le résultat consigné dans #117.
-- **Mesures #25** : si la campagne `tc netem` est faite avant le 8 décembre, mettre les résultats au chapitre 11 ou 12 et la ligne du § 8 à jour ; sinon laisser « non faites ».
