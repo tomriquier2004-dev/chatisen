@@ -9,13 +9,6 @@
 - Les **contrats** (REST et événements temps réel) sont écrits une fois dans `packages/shared` ; OpenAPI et AsyncAPI en sont **générées**, et la CI bloque toute dérive.
 - Limites assumées : une seule instance d'API en production, architecture hexagonale non faite, choix argumentés mais **pas mesurés**.
 
-## À dire à l'oral
-
-1. « Un message = **une transaction** : on vérifie l'appartenance, on attribue un numéro d'ordre (`seq`) et on écrit. C'est la raison principale du monolithe. »
-2. « Le serveur ne voit jamais le média. Il relaie la signalisation, et **seulement entre les deux participants** de l'appel. »
-3. « Le contrat est écrit une fois et vérifié à la compilation et en CI : la documentation d'API **ne peut pas** diverger du code. »
-4. « Ce qui manque, on le dit : une seule instance en production, hexagonale non faite, six écarts aux règles entre modules. »
-
 ## Ce que ce chapitre établit
 
 - La vue d'ensemble, les composants et les flux de données, dans l'état **réellement déployé** au 2026-12-04 et dans la cible.

@@ -11,13 +11,6 @@
 - **Aucun incident réel n'a été détecté par une alerte** : c'est la principale limite opérationnelle.
 - **Analyse des données d'usage (#28)** sur la production, en lecture seule et pseudonymisée : usage limité aux séances de l'équipe, 22 % d'échecs de négociation d'appel, et deux angles morts (journaux perdus à chaque déploiement, Prometheus aveugle quand la VM est arrêtée).
 
-## À dire à l'oral
-
-1. « On alerte sur la **consommation du budget d'erreur**, pas sur un pic : deux fenêtres, une longue pour la tendance, une courte pour savoir si c'est encore en cours. »
-2. « Une erreur signalée par un utilisateur se retrouve dans les journaux grâce à son **`requestId`**, le même que celui affiché dans la réponse. »
-3. « Nos incidents réels (23 min d'arrêt à la bascule de la base, 38 s au load balancer) ont été vus par l'opérateur, **pas par une alerte** : on le dit. »
-4. « Restauration prouvée : 2,4 s pour 500 000 messages en CI, 3 min 49 s par une personne sur une vraie sauvegarde. »
-
 ## Ce que ce chapitre établit
 
 - Ce qui est observé en production (métriques, tableaux de bord, journaux, sondes, alertes), avec les preuves qu'il fonctionne.

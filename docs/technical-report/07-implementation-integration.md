@@ -10,13 +10,6 @@
 - **Présence et frappe** : signaux éphémères, rien en base, limités aux personnes qui partagent une conversation (§ 6).
 - Appels (§ 5) et intégration de bout en bout (§ 7) : partie de Mathys, en cours de relecture.
 
-## À dire à l'oral (partie messagerie)
-
-1. « Le client génère un identifiant par message ; si le réseau coupe et qu'il renvoie, la base refuse le doublon. **Zéro doublon, zéro trou.** »
-2. « Le serveur relit l'appartenance **à chaque événement**, pas seulement à la connexion. »
-3. « Après une coupure, on rattrape par numéro de séquence : c'est testé à deux navigateurs dans la CI. »
-4. « Limite connue : les envois concurrents dans une même conversation sont sérialisés, et la durée de reprise n'est pas mesurée. »
-
 ## Ce que ce chapitre établit
 
 - L'organisation du code et les conventions qui la tiennent (dépôt, contrats, CI).
