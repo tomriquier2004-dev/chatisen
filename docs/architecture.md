@@ -1083,7 +1083,7 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | Monolithe modulaire, puis architecture hexagonale par module | proposé, rédigé |
 | [ADR-0024](adr/0024-acces-public-grafana-prometheus.md) | Accès public à Grafana, Prometheus privé | accepté |
 | [ADR-0025](adr/0025-deploiement-lance-par-la-ci.md) | Déploiement lancé par la CI avec approbation (OIDC, IAP) | accepté |
-| [ADR-0026](adr/0026-slo-et-alertes-mwmbr.md) | SLO et alertes sur le taux de consommation du budget d'erreur | proposé, rédigé |
+| [ADR-0026](adr/0026-slo-et-alertes-mwmbr.md) | SLI, SLO, budget d'erreur et alertes à taux de consommation multi-fenêtres (MWMBR) | proposé, rédigé |
 | [ADR-0027](adr/0027-copie-des-sauvegardes-vers-cloud-storage.md) | Copie des sauvegardes vers un bucket Cloud Storage | proposé, rédigé (copie en service, restauration non testée) |
 
 ---
