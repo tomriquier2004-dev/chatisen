@@ -1,6 +1,6 @@
 # 10. Évaluation de sécurité
 
-> Statut : version rendue le 2026-12-10 (rédaction : Tom, avec Théo). Le modèle de menaces a été relu séparément par les quatre domaines (« Relecture de l'équipe » ; la date de la relecture Appels reste à compléter) ; **les tests d'autorisation systématiques et le scan dynamique ne sont pas faits** (issue #27, ouverte).
+> Statut : version rendue le 2026-12-10 (rédaction : Tom, avec Théo). Le modèle de menaces a été relu séparément par les quatre domaines (« Relecture de l'équipe ») ; **les tests d'autorisation systématiques et le scan dynamique ne sont pas faits** (issue #27, ouverte).
 
 ## Ce que ce chapitre doit établir
 
@@ -11,7 +11,7 @@
 
 ## Modèle de menaces (STRIDE)
 
-> **Brouillon du 2026-12-03 (issue #237), à valider par une relecture des quatre membres** : il a été établi à partir de `docs/architecture.md` § 9, des tests du dépôt et des rapports de `docs/reports/`, **pas** par l'équipe réunie. Les exigences `SEC-xx` ci-dessous sont des **propositions** ; tant que les quatre membres ne l'ont pas relu, elles ne sont pas adoptées. La relecture se fait sans atelier réuni, chacun de son côté, et est consignée sous « Relecture de l'équipe ».
+> **Brouillon du 2026-12-03 (issue #237), à valider par une relecture des quatre membres** : il a été établi à partir de `docs/architecture.md` § 9, des tests du dépôt et des rapports de `docs/reports/`, **pas** par l'équipe réunie. Les exigences `SEC-xx` ci-dessous sont des **propositions** ; elles ne sont adoptées qu'après relecture des quatre membres. La relecture se fait sans atelier réuni, chacun de son côté, et est consignée sous « Relecture de l'équipe » : les quatre lignes sont remplies au 2026-12-10, mais **aucune décision d'adoption collective des `SEC-xx` n'est consignée**, elles restent donc des propositions.
 
 ### Synthèse
 
@@ -27,7 +27,7 @@
 
 **Ce qui reste ouvert.** Trois menaces lues dans le code mais jamais testées (T24, T26, T28) et une corrigée mais pas essayée en production (T27) ; le scan dynamique (OWASP ZAP) n'a jamais été lancé et vise la production ; les tests d'autorisation verticale ne sont pas systématiques ; aucune alerte n'est notifiée à quelqu'un (SEC-11) ; la sauvegarde reste sur la même machine (T9) ; l'exception Trivy sur Caddy, revue le 10/12, est prolongée jusqu'au 17/12 (#181, #325).
 
-**Décisions proposées** (points A à G, ci-dessous). Les avis de Flex et d'Infra concordent : A, C, D et G acceptés comme limites écrites, E corrigé (#291, fusionnée et déployée, essayé en test seulement), F « non fait », B accepté comme limite si la présence n'est pas restreinte avant la présentation. Appels n'a pas encore donné son avis ; celui de Messagerie (10/12) est dans le tableau « Relecture de l'équipe ».
+**Décisions proposées** (points A à G, ci-dessous). Les avis de Flex et d'Infra concordent : A, C, D et G acceptés comme limites écrites, E corrigé (#291, fusionnée et déployée, essayé en test seulement), F « non fait », B accepté comme limite si la présence n'est pas restreinte avant la présentation. Les avis de Messagerie et d'Appels (10/12) sont dans le tableau « Relecture de l'équipe ».
 
 **Limites de cette analyse.** Risques qualitatifs (ni probabilité ni impact chiffrés) ; relecture individuelle, sans discussion croisée ; une partie des preuves vient de la lecture du code et non d'un essai. Rien ici ne remplace un test offensif.
 
