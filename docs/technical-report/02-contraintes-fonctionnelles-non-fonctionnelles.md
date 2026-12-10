@@ -70,7 +70,7 @@ La consigne **C7** de l'encadrant range la scalabilité parmi les fonctionnalit�
 
 - **Une seule VM web** : si elle tombe, tout est indisponible ; le load balancer n'ajoute pas de redondance. C'est **assumé** par écrit (`docs/architecture.md` § 10).
 - **Les deux VM sont éteintes chaque nuit à minuit** (coût) : aucune mesure ni sauvegarde pendant ces heures, et le SLO porte sur les requêtes servies, pas sur le temps d'ouverture. La VM TURN éteinte fait échouer les appels avec relais.
-- **Sauvegarde sur la même machine** : la copie hors de l'hôte n'est pas faite (#42). L'exercice de restauration n'a ni arrêté l'API ni restauré dans Cloud SQL, et son durée n'inclut pas le diagnostic.
+- **Copie des sauvegardes non restaurée** : depuis le 2026-12-10 les dumps chiffrés sont copiés dans un bucket Cloud Storage (#42), mais la restauration depuis ce bucket n'est pas testée. L'exercice de restauration n'a ni arrêté l'API ni restauré dans Cloud SQL, et son durée n'inclut pas le diagnostic.
 - **Aucun incident réel n'a été détecté par une alerte** ([chapitre 12](12-monitoring-evaluation-operationnelle.md)).
 
 ## 5. NFR-04 : sécurité et vie privée

@@ -43,5 +43,5 @@ Les mesures à jour de chaque exécution sont dans le résumé du workflow.
 - **Données synthétiques** : schéma simplifié d'après l'architecture § 4, messages courts, pas d'index secondaires réels. À rejouer sur les vraies migrations de `apps/api`.
 - **Environnement** : runner GitHub (2 vCPU, SSD), pas la VM d'hébergement, encore non choisie. Les durées sont indicatives.
 - **Une seule mesure** : pas de moyenne sur plusieurs exécutions ; la durée croît avec le volume, à re-mesurer avec `RESTORE_TEST_ROWS` plus grand si la base grossit.
-- **Stockage** : le test vérifie la restauration depuis le volume `pg-backups`, pas depuis une copie hors de l'hôte, qui n'existe pas encore.
+- **Stockage** : le test vérifie la restauration depuis le volume `pg-backups`, pas depuis la copie du bucket Cloud Storage (en service depuis le 2026-12-10, [rapport](copie-sauvegardes-gcs-2026-12-10.md), restauration non testée).
 - **Clé privée** : générée pour le test ; la procédure de garde de la vraie clé est décrite dans le runbook mais n'est pas testée automatiquement.
