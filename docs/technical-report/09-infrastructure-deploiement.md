@@ -1,6 +1,6 @@
 # 9. Travail d'infrastructure et de déploiement
 
-> Statut : 🟠 complet au 2026-12-04, à relire par Tom. Les points non faits sont au § 9.
+> Statut : 🟠 complet, mis à jour le 2026-12-10 (relais TURN, exception Trivy, ADR), à relire par Tom. Les points non faits sont au § 9.
 
 ## Ce que ce chapitre établit
 
@@ -66,7 +66,7 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 
 **Règles de travail** : jamais de push direct sur `main` ; une approbation d'un autre domaine est requise ; les actions GitHub sont **épinglées par SHA** ; Dependabot attend 7 jours avant de proposer une version. Le périmètre du ruleset est décrit en code dans [`infra/github/`](../../infra/github/) ; son application dépend du propriétaire du dépôt.
 
-**Le scan Trivy bloquant** (CRITICAL et HIGH avec correctif, `--ignore-unfixed`) a beaucoup travaillé. Il a fait échouer les images à plusieurs reprises : paquets de npm embarqués inutilement dans l'image de l'API (retirés), binaire `gosu` de l'image de sauvegarde (retiré), failles Debian et Alpine publiées après la construction de l'image de base (corrigées par `apt-get upgrade` et `apk upgrade`, PR #178), `engine.io` et `ws` (mises à jour). Une seule exception existe, **datée et justifiée** : une faille de `golang.org/x/net` dans le binaire de Caddy 2.11.9, dont le correctif n'est dans aucune version publiée ; elle a été prolongée jusqu'au 2026-12-09 ([`.trivyignore`](../../.trivyignore), issue #181). Choix délibéré : **corriger plutôt qu'ajouter des exceptions**.
+**Le scan Trivy bloquant** (CRITICAL et HIGH avec correctif, `--ignore-unfixed`) a beaucoup travaillé. Il a fait échouer les images à plusieurs reprises : paquets de npm embarqués inutilement dans l'image de l'API (retirés), binaire `gosu` de l'image de sauvegarde (retiré), failles Debian et Alpine publiées après la construction de l'image de base (corrigées par `apt-get upgrade` et `apk upgrade`, PR #178), `engine.io` et `ws` (mises à jour). Une seule exception existe, **datée et justifiée** : une faille de `golang.org/x/net` dans le binaire de Caddy 2.11.9, dont le correctif n'est dans aucune version publiée ; elle a été prolongée jusqu'au 2026-12-17 après la revue du 2026-12-10, aucune version corrigée de Caddy n'étant publiée ([`.trivyignore`](../../.trivyignore), issues #181 et #325). Choix délibéré : **corriger plutôt qu'ajouter des exceptions**.
 
 ## 5. Registre et images
 
@@ -114,7 +114,9 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 - **Secrets** : aucune procédure de rotation écrite ni essayée (#12) ; changer `JWT_SECRET` déconnecterait tout le monde (ADR-0021).
 - **Reproductibilité** : le provisionnement n'a pas été rejoué depuis zéro (les ressources existantes ont été importées) ; le réglage `userland-proxy` de la VM TURN, le `.env` et la stack de supervision restent manuels ; pas de modèle de pipeline réutilisable (#12).
 - **Isolation réseau** : un seul réseau Docker, Caddy peut donc joindre PostgreSQL et Redis (#153).
-- **ADR** : seul l'ADR-0025 est « accepté » ; les autres ADR d'infrastructure (0012, 0015 à 0019, 0021, 0022, 0024, 0026) sont « proposé », en attente de relecture.
+- **ADR** : deux ADR d'infrastructure sont « acceptés » (0024 et 0025) ; les autres (0012, 0015 à 0019, 0021, 0022, 0026) sont « proposé ». Les ADR-0015, 0017 et 0019 ont été relus par l'infra le 2026-12-10 avec des réserves écrites dans chacun (revue de l'exception Trivy, sauvegarde hors hôte, restauration, coût, accord de l'encadrant).
+- **Relais TURN** : un appel réel relayé entre deux réseaux a été observé le 2026-12-10 (paire `relay` des deux côtés, sans forcer le relais ; issue #117, PR #329). La même mesure a révélé que coturn annonçait l'adresse d'exemple `203.0.113.10` comme adresse de relais, à cause d'une ligne restée dans `turnserver.conf` : corrigée dans le dépôt (PR #328), **pas encore appliquée sur la VM TURN** tant que le conteneur n'est pas recréé.
+- **Instance Cloud SQL toujours allumée** : sa politique d'activation est `ALWAYS`, elle est donc facturée la nuit, contrairement aux deux VM (ADR-0017).
 
 ## Preuves
 
