@@ -1,0 +1,102 @@
+{
+  "q1": {
+    "messages_per_day_paris": {
+      "2026-11-26": {"humain": 6},
+      "2026-12-02": {"humain": 1},
+      "2026-12-03": {"humain": 7},
+      "2026-12-04": {"humain": 4}
+    },
+    "users_by_kind": {"humain": 5},
+    "users_total": 5,
+    "users_test_pct": 0.0,
+    "messages_by_group": {"humain": 18},
+    "messages_test_pct": 0.0,
+    "logins_by_group": {"humain": 10},
+    "conversations_by_group": {"humain": 9},
+    "calls_by_group": {"humain": 23},
+    "cleaning": {}
+  },
+  "q2": {
+    "messages": 18,
+    "active_senders": 5,
+    "conversations_with_messages": 6,
+    "by_conversation_type": {"private": 17, "group": 1},
+    "per_day_paris": {"2026-11-26": 6, "2026-12-02": 1, "2026-12-03": 7, "2026-12-04": 4},
+    "per_hour_paris": {"0": 0, "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0, "9": 0, "10": 0, "11": 4, "12": 0, "13": 3, "14": 4, "15": 0, "16": 7, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0},
+    "per_weekday": {"lun": 0, "mar": 0, "mer": 1, "jeu": 13, "ven": 4, "sam": 0, "dim": 0},
+    "busiest_hours_paris": [[16, 7], [11, 4], [14, 4]],
+    "top20pct_conversations_share_pct": 61.1,
+    "messages_per_sender": {"n": 5, "p50": 4.0, "p95": 6.0, "p99": 6.0, "max": 6.0},
+    "body_chars": {"n": 18, "p50": 6.0, "p95": 27.0, "p99": 27.0, "max": 27.0}
+  },
+  "q3": {
+    "human_accounts": 5,
+    "auth_methods": {"microsoft": 2, "mot_de_passe": 3},
+    "accounts_never_active": 0,
+    "accounts_active_2_days_or_more": 4,
+    "return_rate_pct": 80.0,
+    "active_days_per_account": {"n": 5, "p50": 3.0, "p95": 4.0, "p99": 4.0, "max": 4.0},
+    "logins_total": 10,
+    "logins_per_account": {"n": 5, "p50": 2.0, "p95": 4.0, "p99": 4.0, "max": 4.0},
+    "refreshes_per_login": {"n": 10, "p50": 2.0, "p95": 8.0, "p99": 8.0, "max": 8.0},
+    "logins_fully_revoked_pct": 50.0,
+    "memberships": 18,
+    "memberships_fully_read_pct": 83.3,
+    "unread_per_membership": {"n": 18, "p50": 0.0, "p95": 1.0, "p99": 1.0, "max": 1.0}
+  },
+  "q4": {
+    "humain": {
+      "calls": 23,
+      "by_media": {"audio": 10, "video": 13},
+      "by_end_reason": {"failed": 5, "hangup": 16, "rejected": 1, "busy": 1},
+      "answered_pct": 78.3,
+      "answered_duration_s": {"n": 18, "p50": 24.111773, "p95": 54.01205, "p99": 54.01205, "max": 54.01205},
+      "quality_samples": 13,
+      "calls_with_samples": 13,
+      "final_candidate_type": {"host": 10, "relay": 3},
+      "quality": {
+        "rtt_ms": {"n": 13, "p50": 6.0, "p95": 122.0, "p99": 122.0, "max": 122.0},
+        "jitter_ms": {"n": 13, "p50": 2.0, "p95": 11.0, "p99": 11.0, "max": 11.0},
+        "packet_loss_pct": {"n": 13, "p50": 0.0, "p95": 4.3754973, "p99": 4.3754973, "max": 4.3754973},
+        "bitrate_kbps": {"n": 13, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}
+      }
+    },
+    "test": {
+      "calls": 0,
+      "by_media": {},
+      "by_end_reason": {},
+      "answered_pct": null,
+      "answered_duration_s": {"n": 0, "p50": null, "p95": null, "p99": null, "max": null},
+      "quality_samples": 0,
+      "calls_with_samples": 0,
+      "final_candidate_type": {},
+      "quality": {
+        "rtt_ms": {"n": 0, "p50": null, "p95": null, "p99": null, "max": null},
+        "jitter_ms": {"n": 0, "p50": null, "p95": null, "p99": null, "max": null},
+        "packet_loss_pct": {"n": 0, "p50": null, "p95": null, "p99": null, "max": null},
+        "bitrate_kbps": {"n": 0, "p50": null, "p95": null, "p99": null, "max": null}
+      }
+    }
+  },
+  "q5": {
+    "log_window_utc": ["2026-12-04T11:25:20.412000+00:00", "2026-12-04T12:03:54.261000+00:00"],
+    "requests": 309,
+    "by_status_class": {"2xx": 309},
+    "status_429": 0,
+    "status_5xx_pct": 0.0,
+    "requests_in_load_tests_pct": 0.0,
+    "latency_ms_outside_load_tests": {"n": 309, "p50": 7.27, "p95": 68.81, "p99": 82.44, "max": 108.71},
+    "latency_ms_by_route": {
+      "GET /api/v1/health/ready": {"n": 155, "p50": 4.2, "p95": 33.07, "p99": 51.65, "max": 64.98},
+      "GET /metrics": {"n": 154, "p50": 18.06, "p95": 77.8, "p99": 84.32, "max": 108.71}
+    },
+    "peak_hours_utc": [
+      {"hour": "2026-12-04T11:00Z", "requests": 277, "load_test": null},
+      {"hour": "2026-12-04T12:00Z", "requests": 32, "load_test": null}
+    ],
+    "per_hour_utc": {"2026-12-04T11:00Z": 277, "2026-12-04T12:00Z": 32},
+    "warnings_by_message": {},
+    "prometheus_api_availability": {"hours_with_data": 46, "hours_in_span": 191, "mean_up_pct": 98.98, "hours_below_99pct": 4}
+  },
+  "extracted_at": "2026-12-04T12:04:01Z"
+}

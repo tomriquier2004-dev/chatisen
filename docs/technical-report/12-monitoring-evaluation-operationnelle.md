@@ -1,6 +1,6 @@
 # 12. Monitoring et évaluation opérationnelle
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Tom. Synthèse rédigée ; **l'analyse des données d'usage (#28) et l'évaluation du PoC IA (#25) ne sont pas faites** (§ 4) ; les runbooks sont en fin de chapitre. État décrit : production du 2026-12-04 après le déploiement de 11:16 UTC (version 0.12.0).
+> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Tom. Synthèse rédigée ; **analyse des données d'usage (#28) faite le 2026-12-04 sur la production** (§ 4) ; **l'évaluation du PoC IA (#25) n'est pas faite** ; les runbooks sont en fin de chapitre. État décrit : production du 2026-12-04 après le déploiement de 11:16 UTC (version 0.12.0).
 
 ## En bref
 
@@ -9,13 +9,7 @@
 - Une alerte testée en production (coturn arrêté → `firing` en 2 min 12), mais **personne n'est prévenu** : pas d'Alertmanager.
 - Runbooks écrits pour les pannes probables ; exercés : déploiement, retour arrière, restauration (partielle).
 - **Aucun incident réel n'a été détecté par une alerte** : c'est la principale limite opérationnelle.
-
-## À dire à l'oral
-
-1. « On alerte sur la **consommation du budget d'erreur**, pas sur un pic : deux fenêtres, une longue pour la tendance, une courte pour savoir si c'est encore en cours. »
-2. « Une erreur signalée par un utilisateur se retrouve dans les journaux grâce à son **`requestId`**, le même que celui affiché dans la réponse. »
-3. « Nos incidents réels (23 min d'arrêt à la bascule de la base, 38 s au load balancer) ont été vus par l'opérateur, **pas par une alerte** : on le dit. »
-4. « Restauration prouvée : 2,4 s pour 500 000 messages en CI, 3 min 49 s par une personne sur une vraie sauvegarde. »
+- **Analyse des données d'usage (#28)** sur la production, en lecture seule et pseudonymisée : usage limité aux séances de l'équipe, 22 % d'échecs de négociation d'appel, et deux angles morts (journaux perdus à chaque déploiement, Prometheus aveugle quand la VM est arrêtée).
 
 ## Ce que ce chapitre établit
 
@@ -123,22 +117,24 @@ Les incidents réellement rencontrés disent comment la détection s'est faite *
 
 ## 4. Analyse des données d'usage et de qualité ; PoC IA
 
-**État au 2026-12-04 : rien n'est mesuré.** Aucun résultat n'est donné ici, car aucun n'existe.
+| Axe | Issue | État |
+| --- | --- | --- |
+| Qualité de communication et **PoC de détection d'anomalies** (seuil fixe contre EWMA, précision, rappel, F1) | #25 (Mathys) | protocole et script prêts ([`call-quality-netem.md`](../reports/call-quality-netem.md), `scripts/analyze_call_quality.py`, 3 tests) ; **campagne `tc netem` non exécutée** ; elle attend une collecte de qualité vérifiée (voir Q4 ci-dessous) |
+| **Analyse des données d'usage et d'exploitation** | #28 (Théo) | **faite le 2026-12-04** sur la production : [rapport](../reports/analyse-usage-2026-12-04.md), `scripts/usage/extract.sh`, `scripts/analyze_usage.py`, 9 tests |
 
-| Axe | Issue | État | Ce qui manque |
-| --- | --- | --- | --- |
-| Qualité de communication et **PoC de détection d'anomalies** (seuil fixe contre EWMA, précision, rappel, F1) | #25 (Mathys) | protocole et script prêts ([`call-quality-netem.md`](../reports/call-quality-netem.md), `scripts/analyze_call_quality.py`, 3 tests) ; **campagne `tc netem` non exécutée** | des appels réels avec la collecte **corrigée** (chapitre 8 § 6 : correctif déployé le 2026-12-04, à vérifier par un appel), puis le CSV labellisé |
-| **Analyse des données d'usage et d'exploitation** | #28 (Théo) | **non démarrée** | les questions, le jeu de données, le script et le rapport |
+**Méthode (#28).** Cinq questions et leurs hypothèses ont été committées **avant** la première extraction. L'extraction tourne sur la VM, en **transaction en lecture seule** sur Cloud SQL, et ne sort que des données **pseudonymisées** (identifiants hachés avec un sel jetable, longueur des messages au lieu du texte, ni nom, ni e-mail, ni IP) ; seuls les agrégats sont publiés. Les comptes de test (k6, Playwright) sont séparés par leur préfixe, les heures d'usage sont en heure de Paris.
 
-**Données disponibles pour #28** : en base, `users` (date de création), `sessions` (création, expiration, révocation), `conversations` et `conversation_members` (type, rôles, dates d'entrée), `messages` (horodatage, conversation, `seq`), `calls` et `call_participants` (média, début, fin, raison de fin), `call_quality_samples` ; côté exploitation, Prometheus (15 jours), les résultats k6 et la console Cloud SQL. **Volume très faible** : 4 utilisateurs, 7 conversations et 7 messages en production le 2026-12-03 ([exercice de restauration](../reports/exercice-restauration-2026-12-03.md)). Toute conclusion portera sur l'usage de l'équipe, pas sur des utilisateurs réels.
+**Résultats (#28)**, sur un volume très faible (5 comptes, 18 messages, 23 appels) : ils décrivent l'usage de l'équipe, pas celui d'utilisateurs réels.
 
-**Questions proposées pour #28**, à valider et à figer **avant** de regarder les données, comme le demande l'issue :
+| | Question | Résultat |
+| --- | --- | --- |
+| Q1 | Part des données de test en production ? | **0 %** (hypothèse : > 90 %) : les tests de charge suppriment leurs données après chaque tir |
+| Q2 | Quand et où écrit-on ? | uniquement en séance, **11 h-17 h**, **94 %** en privé, 61 % des messages sur 2 conversations |
+| Q3 | Les comptes reviennent-ils ? | **4 sur 5** actifs au moins deux jours ; 2 comptes sur 5 par Microsoft ; 50 % des connexions finissent révoquées |
+| Q4 | Les appels aboutissent-ils, avec quelle qualité ? | 23 appels, **78 %** aboutis (médiane 24 s), **22 % d'échecs de négociation**, aucun depuis le 2/12 14:49 UTC ; RTT médian 4 ms en direct, 64 ms par TURN (3 appels) ; **un seul échantillon de qualité par appel**, ce qui confirme en production le défaut #271 (chapitre 8 § 6), et un débit toujours nul, inexpliqué |
+| Q5 | Erreurs, latence, disponibilité ? | **sans réponse fiable** : les journaux de l'API ne couvraient que 38 min (perdus à chaque déploiement), et Prometheus, sur la même VM, n'a de données que pour **46 h sur 191** ; pendant ces heures, API disponible à **98,98 %**, et Prometheus retrouve de lui-même la coupure de la bascule Cloud SQL (24 min mesurées, 23 min relevées) |
 
-1. Quand l'application est-elle utilisée, et pour quoi ? (messages par heure et par jour, part des conversations privées et de groupe)
-2. Les appels aboutissent-ils ? (taux d'acceptation, répartition des raisons de fin, durée, audio contre vidéo)
-3. Quelle part des appels passe par le relais TURN, et leur qualité (RTT, gigue, perte) diffère-t-elle des appels directs ? (dépend du correctif de la collecte)
-4. Les sessions se comportent-elles comme prévu ? (durée de vie, rotations, révocations de famille par détection de réutilisation)
-5. Quelle a été la disponibilité réelle du service, et qu'est-ce qui l'explique ? (`up{job="api"}` sur 15 jours, croisé avec l'arrêt nocturne, les déploiements et les bascules)
+**Ce que l'analyse apporte à l'exploitation** : deux angles morts réels (journaux perdus à chaque déploiement, supervision arrêtée avec la VM) et un indicateur d'appel à suivre (taux d'échec de négociation). Les propositions sont dans le rapport ; aucune n'est appliquée.
 
 ## 5. Évaluation opérationnelle
 
@@ -146,10 +142,10 @@ Les incidents réellement rencontrés disent comment la détection s'est faite *
 | --- | --- | --- |
 | Sait-on si le service est en panne ? | **oui pour l'API et coturn**, en ouvrant Grafana ; personne n'est prévenu | § 2 |
 | Sait-on si le service est lent ou renvoie des erreurs ? | **pas encore** : les métriques existent en production depuis le 2026-12-04 (PR #261), mais aucun tableau de bord ni SLO chargé ne les exploite encore | § 1, § 2 |
-| Peut-on retrouver la cause d'une erreur signalée par un utilisateur ? | **oui**, par le `requestId`, tant que le conteneur garde ses journaux | § 1 |
+| Peut-on retrouver la cause d'une erreur signalée par un utilisateur ? | **oui**, par le `requestId`, **mais seulement depuis le dernier déploiement** : les journaux disparaissent avec le conteneur (le 2026-12-04, 38 min d'historique ; § 4, Q5) | § 1, § 4 |
 | Peut-on restaurer la base ? | **oui** : prouvé en CI (500 000 messages, 2,4 s) et par une personne sur une vraie sauvegarde (3 min 49 s, procédure partielle) | runbook ci-dessous |
 | Peut-on revenir à la version précédente ? | **oui** : par le workflow `Deploy` (17 s, 2026-12-04), à la main (19 s), et retour automatique sur échec **simulé** (38 s) | chapitre 9, ADR-0025 |
-| Disponibilité mesurée | **non mesurée** ; interruptions connues : 23 min (bascule de la base), 38 s (load balancer), et l'arrêt nocturne volontaire | § 3 |
+| Disponibilité mesurée | **98,98 % pendant les heures où la VM tournait** (46 h sur 191 entre le 26/11 et le 4/12, Prometheus étant sur la même VM) ; inconnue en dehors ; interruptions connues : 23 min (bascule de la base), 38 s (load balancer), et l'arrêt nocturne volontaire | § 3, § 4 |
 
 ## Runbooks : index
 
