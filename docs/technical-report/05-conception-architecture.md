@@ -165,7 +165,7 @@ sequenceDiagram
 - Elle relaie l'offre, la réponse et les candidats ICE **uniquement entre les deux participants**.
 - Le client mesure la qualité (`getStats`) toutes les 5 s et l'envoie par lots.
 - **Preuve** : `realtime.test.ts` (« relaie SDP/ICE uniquement entre participants ») et scénarios e2e d'appel.
-- **Non démontré** : le passage effectif par le relais TURN en production (candidat `relay` non relevé, [chapitre 10](10-evaluation-securite.md)).
+- **Démontré le 2026-12-10** : un appel audio et un appel vidéo en production entre un partage 4G et un autre réseau passent par le relais TURN, sans forçage (paire `relay` ↔ `relay`, [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md)). Limite : coturn annonce une adresse de relais d'exemple, ce qui ne laisse réussir que les appels relayés des deux côtés (même rapport).
 
 ## 7. Limites et documents à corriger
 

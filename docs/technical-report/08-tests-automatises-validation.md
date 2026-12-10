@@ -73,7 +73,7 @@ Exécution du workflow `CI` sur `main` (`4aaec97`, 2026-12-04, [run 47325294422]
 | FR-06 Conversations privées et de groupe | une seule conversation privée par paire, création de groupe, liste limitée aux membres | `conversations.test.ts`, `schema.test.ts` | ✅ |
 | FR-07 Messages liés à l'expéditeur | identité prise du jeton, pas du client | `realtime.test.ts`, `calls.test.ts` | ✅ |
 | FR-08 Historique | pagination par `seq`, refus des non-membres | `realtime.test.ts` | ✅ |
-| FR-09, FR-10 Appels voix et vidéo 1-1 | signalisation relayée **uniquement entre participants**, refus, sonnerie expirée, délai de grâce ; dans le navigateur : appel vocal accepté puis raccroché, **image distante reçue** en vidéo | `realtime.test.ts`, `calls.test.ts`, `turn.test.ts`, e2e « appels » (3) | ✅ en local et en CI ; relais TURN non prouvé (§ 7) |
+| FR-09, FR-10 Appels voix et vidéo 1-1 | signalisation relayée **uniquement entre participants**, refus, sonnerie expirée, délai de grâce ; dans le navigateur : appel vocal accepté puis raccroché, **image distante reçue** en vidéo | `realtime.test.ts`, `calls.test.ts`, `turn.test.ts`, e2e « appels » (3) | ✅ en local et en CI ; relais TURN prouvé en production (§ 7) |
 | FR-11 Micro et caméra | caméra coupée visible des deux côtés | e2e « appel vidéo » | ✅ caméra ; micro non vérifié côté pair |
 | FR-13 Qualité de communication | extraction RTT, gigue, perte, débit, type de candidat ; route d'envoi : participant seulement, lot borné, fréquence ; démarrage réel de la minuterie (test de non-régression de #271) | `quality.test.ts`, `calls.test.ts` | ✅ en test ; ⚠️ collecte en production non vérifiée (§ 6) |
 | FR-16 Gestion des groupes | ajout, retrait, départ, héritage de la propriété, rôles, événement émis **après** le commit | `conversations.test.ts` (20 tests), `live-rooms.test.ts` | ✅ |
@@ -119,7 +119,9 @@ Un test qui n'a jamais rien trouvé ne prouve pas grand-chose. Chaque défaut co
 
 Les tests automatiques tournent sur une pile locale. Vérifié **à la main** en production après les déploiements du 2026-12-03 ([`tests-securite-infra-2026-12-02.md`](../reports/tests-securite-infra-2026-12-02.md), encadré « Constat en production ») : connexion par mot de passe et Microsoft, messages, appels audio et vidéo dans les deux sens avec micro et caméra coupés, frappe, présence et « Vu », Grafana, `health/ready` à 200, corps de plus de 64 Ko refusé (413).
 
-Limites : une personne ou un binôme, non répété, navigateurs et réseaux non relevés ; **le type de candidat ICE n'a pas été relevé**, donc le passage par le relais TURN en production n'est pas démontré.
+Limites : une personne ou un binôme, non répété, navigateurs et réseaux non relevés.
+
+**Relais TURN (2026-12-10)** : Théo et Mathys ont passé un appel audio et un appel vidéo entre deux réseaux différents (dont un partage 4G). La paire sélectionnée dans `chrome://webrtc-internals` est `relay` des deux côtés, sans `iceTransportPolicy` forcé, et les chemins directs n'ont reçu aucune réponse ([`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md)). Limites : un seul couple de réseaux, et coturn annonce une adresse de relais d'exemple (`external-ip` de `turnserver.conf`), défaut à corriger.
 
 ## 8. Limites
 

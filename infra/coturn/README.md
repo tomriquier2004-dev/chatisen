@@ -90,4 +90,4 @@ Ne pas ouvrir TCP 5349 ou TCP/UDP 443 pour ce déploiement. Le média reste chif
 3. Générer un identifiant TURN REST au format `expiration:userId` et son HMAC-SHA1 Base64 avec le secret partagé ; vérifier que l'identifiant expiré et un mot de passe forgé échouent à l'allocation.
 4. Consigner la date, les deux réseaux, l'adresse du serveur, les versions, le type de candidat et les limites dans `docs/reports/`.
 
-**État actuel : non déployé et non testé depuis un réseau externe.** Les étapes ci-dessus restent à réaliser sur la VM dédiée après validation du fournisseur et du coût.
+**État au 2026-12-10** : déployé sur la VM `chatisen-turn` ; service testé le 2026-12-02 ([`tests-turn-2026-12-02.md`](../../docs/reports/tests-turn-2026-12-02.md), étape 3) ; appel réel relayé entre deux réseaux observé le 2026-12-10, sans forçage ([`appel-relay-turn-2026-12-10.md`](../../docs/reports/appel-relay-turn-2026-12-10.md), étapes 1, 2 et 4).
