@@ -20,7 +20,7 @@ Chaque affirmation renvoie à un fichier du dépôt ou à un rapport de `docs/re
 | Contribuer | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | workflow Git, Conventional Commits, releases, traçabilité, définition de « fini » | ✅ cohérent avec les contrôles de la CI |
 | Règles pour les agents d'IA | [`AGENTS.md`](../../AGENTS.md) | source unique des règles de travail | ✅ |
 | Comprendre l'architecture | [`docs/architecture.md`](../architecture.md), [`docs/diagrams/`](../diagrams/), [chapitre 5](05-conception-architecture.md) | composants, flux, traçabilité des exigences | ✅ ; quelques passages décrivent la vue « cible » plutôt que l'état réel |
-| Connaître les décisions | [`docs/adr/`](../adr/) | 23 ADR et le modèle ; 4 acceptés, 19 proposés | ⚠️ [chapitre 4](04-comparaison-des-solutions.md) § 4 |
+| Connaître les décisions | [`docs/adr/`](../adr/) | 23 ADR et le modèle ; 6 acceptés, 17 proposés | ⚠️ [chapitre 4](04-comparaison-des-solutions.md) § 4 |
 | Utiliser les interfaces | [`docs/api/openapi/`](../api/openapi), [`docs/api/asyncapi/asyncapi.json`](../api/asyncapi/asyncapi.json) | contrats REST (par module) et événements Socket.IO, générés par les scripts `openapi` et `asyncapi` de `apps/api` | ✅ générés depuis les schémas TypeBox, donc alignés sur le code par construction |
 | Exploiter | [`infra/README.md`](../../infra/README.md) (420 lignes), [runbooks du chapitre 12](12-monitoring-evaluation-operationnelle.md) | accès, ports, déploiement, bascule Cloud SQL, supervision, 7 runbooks | ⚠️ commandes écrites en PowerShell ; une partie reflète l'état du premier jalon (§ 7) |
 | Vérifier une affirmation | [`docs/reports/`](../reports/) |       19 rapports et comptes rendus de mesure ou d'essai, avec méthode et limites | ✅ |

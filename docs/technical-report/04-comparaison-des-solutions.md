@@ -216,7 +216,7 @@ Six critères, repris de ce que le projet valorise (`AGENTS.md` : la justificati
 ## 4. Ce que ce chapitre ne fait pas
 
 1. **Presque rien n'est mesuré.** Les seules comparaisons chiffrées sont : Preact contre React (poids), les seuils Trivy (nombre de failles), le pool PostgreSQL à 10 contre 18, `docker-proxy`, et le rejeu des alertes par `promtool`. **Aucun benchmark** ne compare Express et Fastify, Socket.IO et WebSocket natif, Kysely et Prisma, PostgreSQL et MongoDB, Compose et k3s. Ces choix reposent sur le jugement écrit dans les ADR.
-2. **Les ADR sont presque tous « proposés ».** Sur 23 ADR, 4 sont acceptés (0001, 0002, 0003, 0025). Une comparaison qui n'a pas été relue et acceptée n'engage pas l'équipe.
+2. **Les ADR sont presque tous « proposés ».** Sur 23 ADR, 6 sont acceptés (0001, 0002, 0003, 0006, 0024, 0025) et 17 sont proposés. Une comparaison qui n'a pas été relue et acceptée n'engage pas l'équipe.
 3. **Alternatives non évaluées.** Pulumi (marqué « non évalué » dans l'ADR-0018), k3s (jamais installé), SFU (jamais déployé), MEDIUM dans Trivy. Dire « option écartée » ne veut pas dire « option testée et perdante ».
 4. **Les comparaisons sont celles des auteurs des ADR**, et un ADR est relu par un autre domaine, pas contredit par un essai. Aucune décision n'a été prise par vote ni par une grille commune de notation.
 5. **Les critères ont été énoncés après coup** : l'ADR de chaque décision a ses propres critères ; la grille C1 à C6 de ce chapitre est une relecture, pas la grille utilisée à l'époque.
