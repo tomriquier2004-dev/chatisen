@@ -1,6 +1,6 @@
 # 12. Monitoring et évaluation opérationnelle
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Tom. Synthèse rédigée ; **analyse des données d'usage (#28) faite le 2026-12-04 sur la production** (§ 4) ; **l'évaluation du PoC IA (#25) n'est pas faite** ; les runbooks sont en fin de chapitre. État décrit : production du 2026-12-04 après le déploiement de 11:16 UTC (version 0.12.0).
+> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Tom. Synthèse rédigée ; **analyse des données d'usage (#28) faite le 2026-12-04 sur la production** (§ 4) ; **l'évaluation du PoC de détection (#25 et #29) n'est pas faite** ; les runbooks sont en fin de chapitre. État décrit : production du 2026-12-04 après le déploiement de 11:16 UTC (version 0.12.0).
 
 ## En bref
 
@@ -119,7 +119,7 @@ Les incidents réellement rencontrés disent comment la détection s'est faite *
 
 | Axe | Issue | État |
 | --- | --- | --- |
-| Qualité de communication et **PoC de détection d'anomalies** (seuil fixe contre EWMA, précision, rappel, F1) | #25 (Mathys) | protocole et script prêts ([`call-quality-netem.md`](../reports/call-quality-netem.md), `scripts/analyze_call_quality.py`, 3 tests) ; **campagne `tc netem` non exécutée** ; elle attend une collecte de qualité vérifiée (voir Q4 ci-dessous) |
+| Qualité de communication et **PoC de détection d'anomalies** (seuil fixe contre EWMA, précision, rappel, F1) | #25 et #29 (Mathys) | collecteur, script et tests implémentés ; **évaluation réelle non faite** : appel de collecte non vérifié, campagne `tc netem` non exécutée et aucun jeu de données labellisé ([rapport PoC](../reports/call-quality-netem.md)) |
 | **Analyse des données d'usage et d'exploitation** | #28 (Théo) | **faite le 2026-12-04** sur la production : [rapport](../reports/analyse-usage-2026-12-04.md), `scripts/usage/extract.sh`, `scripts/analyze_usage.py`, 9 tests |
 
 **Méthode (#28).** Cinq questions et leurs hypothèses ont été committées **avant** la première extraction. L'extraction tourne sur la VM, en **transaction en lecture seule** sur Cloud SQL, et ne sort que des données **pseudonymisées** (identifiants hachés avec un sel jetable, longueur des messages au lieu du texte, ni nom, ni e-mail, ni IP) ; seuls les agrégats sont publiés. Les comptes de test (k6, Playwright) sont séparés par leur préfixe, les heures d'usage sont en heure de Paris.
