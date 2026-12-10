@@ -36,18 +36,18 @@ Colonne « Décision » : ce que l'équipe a retenu (§ 3). Colonne « État » 
 | FR-06 | Conversations privées et de groupe | Core | retenu | **Fait.** Une seule conversation privée par paire (contrainte en base) | `0001_initial_schema.ts` ; tests des conversations |
 | FR-07 | Message lié à son expéditeur et à sa conversation | Core | retenu | **Fait.** Numéro d'ordre `seq` attribué par le serveur par conversation ([ADR-0008](../adr/0008-ordre-idempotence-messages.md)) | contrainte `UNIQUE (conversation_id, seq)` ; tests |
 | FR-08 | Historique accessible | Core | retenu | **Fait.** Lecture paginée et resynchronisation par `seq` (`conversation:sync`) | E2E scénarios 3 et 5 |
-| FR-09 | Appels voix 1-1 | Core | retenu | **Fait côté code** : signalisation, client WebRTC, relais TURN. **Appel relayé par TURN entre deux navigateurs : non prouvé de bout en bout** (§ 7) | tests d'intégration de la signalisation ; [`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) |
+| FR-09 | Appels voix 1-1 | Core | retenu | **Fait.** Signalisation, client WebRTC, appel vocal et vidéo entre deux navigateurs (image distante reçue) en local et en CI. **Passage par le relais TURN en production : non démontré** (§ 7) | tests d'intégration de la signalisation, 3 scénarios E2E « appels » ([chapitre 8](08-tests-automatises-validation.md) § 4) ; [`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) |
 | FR-10 | Appels vidéo 1-1 | Core | retenu | Idem FR-09 | idem |
-| FR-11 | Contrôle du micro et de la caméra | Core | retenu | **Fait.** Couper et rétablir le micro (local) et la caméra (l'état est transmis à l'autre participant par `call:media-state`) | `apps/web/src/features/calls/` et ses tests |
+| FR-11 | Contrôle du micro et de la caméra | Core | retenu | **Fait.** Couper et rétablir le micro (local) et la caméra (l'état est transmis à l'autre participant par `call:media-state`) | `apps/web/src/features/calls/` et ses tests ; E2E « appel vidéo » (caméra coupée visible des deux côtés). **Micro : non vérifié côté pair** |
 | FR-12 | Conférences de groupe | Adv | **suspendu** | **Non implémenté.** Les appels sont 1-1 | — |
-| FR-13 | Retour sur la qualité de la communication | Adv | **retenu** | **Partiel.** Collecte `getStats()` côté client et stockage des échantillons (`call_quality_samples`) ; l'analyse est un PoC. Le rapport de campagne `tc netem` ne contient pas encore de résultat mesuré (§ 7) | `apps/web/src/features/calls/quality.ts`, [`call-quality-netem.md`](../reports/call-quality-netem.md) |
+| FR-13 | Retour sur la qualité de la communication | Adv | **retenu** | **Partiel.** Collecte `getStats()` côté client et stockage des échantillons (`call_quality_samples`) ; l'analyse est un PoC. Testé ; **collecte non vérifiée en production**, et la campagne `tc netem` n'a pas été exécutée (§ 7) | `apps/web/src/features/calls/quality.ts`, [`call-quality-netem.md`](../reports/call-quality-netem.md) |
 | FR-14 | Partage de fichiers | Adv | **suspendu** | **Non implémenté** (aucun envoi de fichier dans l'API ni dans le client) | — |
 | FR-15 | Partage d'écran | Adv | **suspendu** | **Non implémenté** (aucun appel à `getDisplayMedia`) | — |
 | FR-16 | Gestion des groupes (membres, rôles) | Core | retenu | **Fait.** Ajout, retrait et changement de rôle, avec événements en direct | E2E scénario 4 ; tests des conversations |
 | FR-17 | Reprise après coupure réseau | Adv | **retenu (minimum)** | **Fait.** Reconnexion du socket, resynchronisation par `seq`, renvoi sans doublon grâce à `client_msg_id` | E2E scénarios 3 et 5, `--repeat-each=3` : 12 sur 12 |
 | FR-18 | Erreurs signifiantes, intégrité des données | Core | retenu | **Fait.** Format d'erreur unique (`code`, message), contraintes d'unicité en base, idempotence des envois | `apps/api/src/errors.ts` et ses tests ; `0001_initial_schema.ts` |
 
-**Bilan** : les 13 exigences `Core` sont retenues et le code les couvre ; l'incertitude porte sur FR-09 et FR-10, dont l'appel relayé de bout en bout n'est pas prouvé. Des 5 extensions, 2 sont retenues (FR-13 partielle, FR-17 faite au minimum) et 3 sont suspendues et **absentes du code** (FR-12, FR-14, FR-15). L'état ci-dessus a été relevé dans le dépôt le 10 décembre ; il ne remplace pas `docs/DELIVERABLES.md`, qui reste la référence des preuves.
+**Bilan** : les 13 exigences `Core` sont retenues et le code les couvre ; l'incertitude porte sur FR-09 et FR-10 (passage par le relais TURN en production non démontré), sur le micro de FR-11 (non vérifié côté pair) et sur FR-13 (collecte non vérifiée en production). Des 5 extensions, 2 sont retenues (FR-13 partielle, FR-17 faite au minimum) et 3 sont suspendues et **absentes du code** (FR-12, FR-14, FR-15). L'état ci-dessus a été relevé dans le dépôt le 10 décembre ; il ne remplace pas `docs/DELIVERABLES.md`, qui reste la référence des preuves.
 
 ## 3. Périmètre retenu, et pourquoi
 
@@ -127,13 +127,13 @@ Le [registre des risques](../risks.md) en nomme plusieurs : goulot sur la messag
 
 À énoncer tels quels à l'oral.
 
-1. **Appel relayé par TURN de bout en bout : non prouvé.** La signalisation est testée et le serveur TURN a été testé seul ; un appel entre deux navigateurs forcé à passer par le relais n'a pas été joué. Il est prévu avec Mathys et Théo (#117). Tant qu'il n'a pas eu lieu, FR-09 et FR-10 sont « faits côté code », pas « prouvés ».
-2. **FR-13 : aucun résultat de mesure de qualité.** Le rapport [`call-quality-netem.md`](../reports/call-quality-netem.md) décrit un protocole, sans chiffre ; aucun résultat ne doit être déduit de ce document.
+1. **Passage par le relais TURN en production : non démontré.** Un appel entre deux navigateurs passe en local et en CI, et le serveur TURN a été testé seul (0 perte à 2,4 Mbit/s) ; mais le type de candidat ICE retenu pendant un appel de production n'a pas été relevé, donc rien ne prouve qu'un appel a réellement transité par le relais. Un test d'appel relayé est prévu (#117). Les données d'usage du [chapitre 12](12-monitoring-evaluation-operationnelle.md) relèvent en outre 22 % d'échecs de négociation d'appel en production (séances de l'équipe).
+2. **FR-13 : aucun résultat de mesure de qualité.** Le rapport [`call-quality-netem.md`](../reports/call-quality-netem.md) décrit un protocole, sans chiffre : la campagne `tc netem` n'a pas été exécutée. La collecte est testée, pas vérifiée en production ([chapitre 8](08-tests-automatises-validation.md) § 4).
 3. **Connexion Microsoft : inutilisable en pratique.** Les comptes ISEN exigent un consentement d'administrateur qui n'a pas été obtenu ; le mot de passe local reste le seul chemin qui fonctionne. L'[ADR-0020](../adr/0020-connexion-microsoft-entra-id.md) est encore « proposé ».
 4. **Pas de validation par des utilisateurs réels.** Les exigences viennent du briefing ; il n'y a eu ni personas, ni entretiens, ni test d'utilisabilité. Les exigences sont donc **techniques**, pas issues d'un besoin utilisateur mesuré.
 5. **Section « Hors périmètre / à confirmer » de `requirements.md` vide.** Le périmètre figé est écrit dans `planning.md`, qui se présente comme « proposition à valider par l'équipe » ; le gel du 4 décembre a été appliqué dans les faits, mais le document de référence des exigences n'a pas été mis à jour. À corriger.
 6. **Grille de notation et durée de la démonstration non définies** (questions 2 et 8) : le périmètre n'a pas pu être ajusté à un barème.
-7. **L'état des exigences a été relevé par lecture du dépôt**, pas par un test d'acceptation exécuté pour chaque `FR-xx`. Il n'existe pas de matrice de tests d'acceptation exigence par exigence : la preuve est répartie entre les tests d'API, d'intégration et de bout en bout.
+7. **L'état des exigences a été relevé par lecture du dépôt**, pas en rejouant un test d'acceptation pour chaque `FR-xx`. La correspondance exigence par exigence avec les tests existe, **écrite à la main**, au [§ 4 du chapitre 8](08-tests-automatises-validation.md) ; elle n'est ni générée ni vérifiée par un outil.
 
 ## 8. Traçabilité
 
@@ -145,4 +145,4 @@ FR-xx / NFR-xx / SEC-xx  →  issue (jalon = livrable)  →  PR (« Closes #n »
 
 Les dix jalons GitHub correspondent aux dix livrables ; le corps de PR doit citer au moins une exigence (contrôle « PR hygiene », obligatoire). Les ADR listent les exigences qu'ils servent dans leur en-tête (par exemple l'ADR-0007 : FR-01, FR-04, FR-17, NFR-04), et les rapports de mesure rappellent en général l'issue, les exigences et le livrable concernés dans leur première ligne.
 
-Ce qui manque : un tableau exigence par exigence vers les tests, généré ou vérifié automatiquement. Le tableau du § 2 en tient lieu à la date du 10 décembre, à la main.
+Ce qui manque : une correspondance **générée ou vérifiée automatiquement**. Le tableau exigence par exigence vers les tests est tenu à la main (§ 4 du chapitre 8) ; le tableau du § 2 de ce chapitre en reprend l'état à la date du 10 décembre.
