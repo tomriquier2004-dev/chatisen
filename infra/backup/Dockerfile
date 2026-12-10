@@ -1,4 +1,6 @@
 # Image de sauvegarde PostgreSQL (issue #9, NFR-03, NFR-04, NFR-07).
+# curl : copie hors de l'hôte vers Cloud Storage par l'API JSON (issue #42, ADR-0027), sans le SDK gcloud
+# (plusieurs centaines de Mo et un Python embarqué de plus à scanner).
 # Même version majeure que le serveur : pg_dump doit être >= à la version du serveur.
 FROM postgres:16-bookworm
 
@@ -6,10 +8,10 @@ FROM postgres:16-bookworm
 # (le scan Trivy bloque les failles HIGH qui ont un correctif, issue #177).
 RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
-  && apt-get install -y --no-install-recommends age \
+  && apt-get install -y --no-install-recommends age ca-certificates curl \
   && rm -rf /var/lib/apt/lists/*
 
-COPY --chmod=0755 backup.sh restore.sh loop.sh healthcheck.sh /usr/local/bin/
+COPY --chmod=0755 backup.sh offsite.sh restore.sh loop.sh healthcheck.sh /usr/local/bin/
 
 # Le volume de sauvegarde hérite de ce propriétaire à sa création.
 RUN mkdir -p /backups && chown postgres:postgres /backups
