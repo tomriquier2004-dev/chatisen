@@ -27,6 +27,7 @@ Décision : [ADR-0018](../../docs/adr/0018-terraform-et-load-balancer-gcp.md) (s
 | Créer et modifier les règles de pare-feu | `roles/compute.securityAdmin` |
 | Lire le compte de service de la VM (import) | `roles/iam.serviceAccountViewer` |
 | Créer Cloud SQL et son accès privé (`sql.tf`) | `roles/cloudsql.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` |
+| Créer le bucket des sauvegardes et son droit d'écriture (`storage.tf`) | `roles/storage.admin` |
 | Donner un rôle au compte de la VM (`iam.tf`) | `roles/resourcemanager.projectIamAdmin` |
 | Créer le load balancer et Cloud NAT (`lb.tf`) | `roles/compute.loadBalancerAdmin`, `roles/compute.networkAdmin` (routeur et NAT), `roles/compute.securityAdmin` (règle des sondes) |
 | Se connecter par le tunnel IAP | `roles/iap.tunnelResourceAccessor`, `roles/compute.osLogin`, et `roles/iam.serviceAccountUser` sur le compte `chatisen-vm` |
@@ -79,6 +80,10 @@ Ils sont accordés par un administrateur IAM du projet (console : IAM et adminis
   sudo docker stop sql-proxy
   ```
   `<IP_PRIVEE>` : `terraform output sql_private_ip`. `sslmode=disable` ne concerne que le trajet local vers le proxy ; le proxy chiffre la liaison vers Cloud SQL.
+
+## Bucket des sauvegardes (`storage.tf`)
+
+Bucket `<ID_PROJET>-chatisen-backups` et rôle `roles/storage.objectCreator` du compte `chatisen-vm` sur ce seul bucket ([ADR-0027](../../docs/adr/0027-copie-des-sauvegardes-vers-cloud-storage.md), issue #42). Appliqué le 2026-12-10 (apply ciblé, 2 ressources créées) ; la copie n'est pas encore activée sur la VM. Procédure : [`infra/README.md`](../README.md#copie-des-sauvegardes-vers-cloud-storage).
 
 ## Load balancer (`lb.tf`)
 

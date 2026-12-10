@@ -2,7 +2,8 @@
 # Sauvegarde chiffrée de PostgreSQL : pg_dump (format custom) chiffré par age
 # avec la clé PUBLIQUE de l'équipe. La clé privée n'est jamais sur le serveur.
 # Variables : PGHOST, PGPORT, PGUSER, PGPASSWORD (ou PGPASSWORD_FILE), PGDATABASE,
-#             BACKUP_AGE_RECIPIENT, BACKUP_DIR (/backups), BACKUP_RETENTION_DAYS (7).
+#             BACKUP_AGE_RECIPIENT, BACKUP_DIR (/backups), BACKUP_RETENTION_DAYS (7),
+#             BACKUP_GCS_BUCKET (facultatif : copie hors de l'hôte par offsite.sh, issue #42).
 set -euo pipefail
 
 if [[ -n "${PGPASSWORD_FILE:-}" ]]; then
@@ -40,3 +41,12 @@ find "$BACKUP_DIR" -maxdepth 1 -type f -name "${PGDATABASE}-*.dump.age*" \
 
 printf '{"event":"backup_succeeded","file":"%s","bytes":%s,"duration_ms":%s}\n' \
   "$name" "$size" "$((end_ms - start_ms))"
+
+# Copie hors de l'hôte (issue #42, ADR-0027). Après la rétention locale, pour ne pas envoyer ce qui va être supprimé.
+# Son échec ne touche pas la sauvegarde locale, qui reste réussie : il se voit dans les journaux
+# (backup_offsite_failed) et dans l'état du conteneur (healthcheck.sh).
+if [[ -n "${BACKUP_GCS_BUCKET:-}" ]]; then
+  "$(dirname "$0")/offsite.sh" || true
+else
+  echo '{"event":"backup_offsite_disabled","reason":"BACKUP_GCS_BUCKET not set"}'
+fi

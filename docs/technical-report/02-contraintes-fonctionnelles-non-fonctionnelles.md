@@ -102,7 +102,7 @@ La réponse complète est le [chapitre 10](10-evaluation-securite.md) (modèle S
 | Couverture par exigence fonctionnelle | chaque `FR-xx` développée a un test | tableau du § 4 du chapitre 8 | 15 exigences développées sur 18, chacune avec au moins un test (micro non vérifié côté pair pour FR-11 ; collecte de qualité non vérifiée en production pour FR-13) ; FR-12, FR-14 et FR-15 non développées | ✅ |
 | Couverture de code (lignes) | aucun seuil | — | **aucun outil de couverture n'est configuré** | ❌ non mesuré |
 | Frontières d'architecture | `apps/web` et `apps/api` ne dépendent que de `packages/shared` | structure du monorepo et compilation | un changement de contrat casse la compilation des deux côtés (voulu) | ✅ par construction, **non vérifié par un outil** |
-| Décisions tracées | une décision structurante = un ADR relu par un autre domaine | `docs/adr/` | 23 ADR plus le modèle : **6 acceptés** (0001, 0002, 0003, 0006, 0024, 0025), **17 proposés** | ⚠️ |
+| Décisions tracées | une décision structurante = un ADR relu par un autre domaine | `docs/adr/` | 24 ADR plus le modèle : **6 acceptés** (0001, 0002, 0003, 0006, 0024, 0025), **18 proposés** | ⚠️ |
 
 **Limites.** Un seul navigateur testé (Chromium). Le découpage en monolithe modulaire à architecture hexagonale (consigne C7, [ADR-0023](../adr/0023-monolithe-modulaire-et-architecture-hexagonale.md)) est **proposé**, et la règle de dépendance entre modules n'est pas contrôlée automatiquement.
 

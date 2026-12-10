@@ -45,3 +45,15 @@ variable "db_password_version" {
   type        = number
   default     = 1
 }
+
+variable "backup_bucket_retention_days" {
+  description = "Âge (jours) au-delà duquel une sauvegarde du bucket passe en version archivée (ADR-0027)."
+  type        = number
+  default     = 30
+}
+
+variable "backup_noncurrent_retention_days" {
+  description = "Jours de conservation d'une version archivée (sauvegarde expirée, écrasée ou supprimée) avant sa suppression."
+  type        = number
+  default     = 7
+}

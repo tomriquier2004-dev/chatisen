@@ -227,6 +227,35 @@ docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q postg
 
 Durée mesurée et limites : [exercice du 2026-12-03](../reports/exercice-restauration-2026-12-03.md).
 
+### Restaurer depuis le bucket (VM perdue)
+
+> Applicable une fois la copie activée ([ADR-0027](../adr/0027-copie-des-sauvegardes-vers-cloud-storage.md), [`infra/README.md`](../../infra/README.md#copie-des-sauvegardes-vers-cloud-storage)). **Jamais exercé avec le vrai bucket**, créé le 2026-12-10 mais encore vide : seules les commandes Docker de restauration ont été essayées, sur un dump de test local.
+
+Il faut un compte qui peut lire les objets (`roles/storage.objectViewer` sur le bucket, ou un rôle Lecteur, Éditeur ou Propriétaire du projet) (le compte de la VM ne peut pas lire) et la **clé privée age**, sur un poste de l'équipe, jamais sur la VM. Commandes en bash (Linux, macOS ou WSL), depuis la racine du dépôt, dans un dossier de travail vide pour les données.
+
+1. Choisir et télécharger la sauvegarde et sa somme :
+   ```bash
+   gcloud storage ls -l gs://<BUCKET>/postgres/
+   mkdir -p /tmp/rt && gcloud storage cp "gs://<BUCKET>/postgres/chatisen-AAAAMMJJTHHMMSSZ.dump.age*" /tmp/rt/
+   chmod 755 /tmp/rt && chmod 644 /tmp/rt/*
+   ```
+   Un fichier expiré ou écrasé reste visible 7 jours avec `gcloud storage ls -a`.
+2. Préparer une base jetable :
+   ```bash
+   docker build -t chatisen/postgres-backup:local infra/backup
+   docker network create rt
+   docker run -d --name rt-db --network rt -e POSTGRES_USER=chatisen -e POSTGRES_PASSWORD=jetable -e POSTGRES_DB=chatisen postgres:16-bookworm
+   until docker exec rt-db pg_isready -h 127.0.0.1 -U chatisen; do sleep 1; done
+   ```
+3. Restaurer (la somme SHA-256 est vérifiée avant le déchiffrement ; la clé doit être lisible par l'utilisateur du conteneur : en faire une copie temporaire en `0444` dans un dossier à vous seul, supprimée à l'étape 5) :
+   ```bash
+   docker run --rm --network rt -v /tmp/rt:/restore:ro -v <chemin de la copie de la clé>:/run/secrets/age-identity:ro \
+     -e PGHOST=rt-db -e PGUSER=chatisen -e PGPASSWORD=jetable -e PGDATABASE=chatisen -e RESTORE_CONFIRM=chatisen \
+     --entrypoint restore.sh chatisen/postgres-backup:local /restore/chatisen-AAAAMMJJTHHMMSSZ.dump.age /run/secrets/age-identity
+   ```
+4. Vérifier : `docker exec rt-db psql -U chatisen -c 'SELECT count(*) FROM messages'`. Pour remettre le service en route, charger ensuite le même fichier dans une base Cloud SQL neuve par le Cloud SQL Auth Proxy (mêmes variables `PG*` pointant sur le proxy) : **non écrit en détail ni exercé**.
+5. Nettoyer : `docker rm -f rt-db && docker network rm rt`, supprimer `/tmp/rt` et la copie de la clé. Le dump contient des données d'utilisateurs.
+
 ### Tester la restauration sans toucher la production
 
 ```bash
@@ -238,7 +267,7 @@ Le script crée une base jetable, la peuple, la sauvegarde avec une clé age jet
 
 ### Limites actuelles
 
-- **Pas encore de copie hors de l'hôte.** Le volume `pg-backups` est distinct de celui de la base, mais sur la même machine : la perte du disque ou de la VM fait tout perdre. L'hébergement est Google Cloud ([ADR-0012](../adr/0012-deploiement-et-hebergement.md)) ; la copie distante vers un bucket Cloud Storage (consigne C5 de [`prof-qa.md`](../prof-qa.md)) reste à mettre en place (#42).
+- **Copie hors de l'hôte pas encore en service.** Le volume `pg-backups` est distinct de celui de la base, mais sur la même machine : la perte du disque ou de la VM fait tout perdre. La copie vers un bucket Cloud Storage (consigne C5 de [`prof-qa.md`](../prof-qa.md), [ADR-0027](../adr/0027-copie-des-sauvegardes-vers-cloud-storage.md)) est écrite et testée avec des serveurs simulés ; le bucket est créé ; il reste à activer la copie sur la VM et exercer la restauration depuis le bucket (#42).
 - **Pas de restauration à un instant précis** (PITR / archivage WAL) : la granularité est l'intervalle de sauvegarde. Suffisant pour le périmètre du projet ; à reconsidérer si le RPO de 6 h devient inacceptable.
 - **Test en CI sur données synthétiques** : le schéma de `seed.sql` imite le § 4 de l'architecture ; une vraie sauvegarde de production n'a été restaurée qu'une fois, sur un poste (2026-12-03).
 - **Pas d'alerte Prometheus sur les sauvegardes** (âge de la dernière, échecs) : seul le healthcheck Docker les surveille (§ 2).
