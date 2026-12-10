@@ -1,6 +1,6 @@
 # 5. Conception et documentation de l'architecture
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Mathys. Le document de référence reste [`docs/architecture.md`](../architecture.md) : ce chapitre en donne la synthèse, les choix structurants et leurs limites, et renvoie vers lui plutôt que de le recopier. État décrit : production du 2026-12-04 (version 0.12.0, déployée par la CI à 11:16 UTC).
+> Statut : version rendue le 2026-12-10 (rédaction : Théo). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. Le document de référence reste [`docs/architecture.md`](../architecture.md) : ce chapitre en donne la synthèse, les choix structurants et leurs limites, et renvoie vers lui plutôt que de le recopier. État décrit : production du 2026-12-04 (version 0.12.0, déployée par la CI à 11:16 UTC) ; le code de la version 0.13.0 (page d'accueil, § 2) est en production depuis le 2026-12-10.
 
 ## En bref
 
@@ -81,6 +81,8 @@ Sources de cette vue : [chapitre 9](09-infrastructure-deploiement.md), [`infra/t
 | Copie des sauvegardes dans un bucket | **non faite** (#42, proposée comme limite écrite le 2026-12-04) ; les dumps restent sur la VM, Cloud SQL a ses propres sauvegardes quotidiennes |
 | VM TURN allumée | elle est arrêtée chaque nuit et doit être allumée avant toute démonstration ; un appel relayé échoue si elle est éteinte |
 | PostgreSQL du Compose | toujours démarré sur la VM, comme filet de retour arrière ; il ne reçoit plus d'écritures depuis la bascule du 2026-12-02 |
+
+**Client web.** SPA Preact (`apps/web`). Depuis le 2026-12-10 (PR #341, version 0.13.0), l'espace connecté s'ouvre sur une **page d'accueil** (non-lus, conversations récentes, contacts en ligne, accès aux appels) au lieu d'ouvrir directement une conversation. Elle n'ajoute ni API ni dépendance : tout vient de la liste des conversations et de la présence déjà chargées (`features/home/summary.ts`, 8 tests unitaires, scénario `e2e/accueil.e2e.ts`). Il n'y a pas de routeur : l'accueil n'a pas d'URL propre.
 
 Le diagramme de déploiement détaillé, avec les frontières de confiance et le tableau des flux F00 à F23 (port, protocole, chiffrement, preuve), est dans [`architecture.md` § 8.3](../architecture.md#83-flux-réseau-frontières-de-confiance-vues-j1-et-cible). Il sert aussi d'entrée au modèle STRIDE du [chapitre 10](10-evaluation-securite.md).
 
@@ -165,7 +167,7 @@ sequenceDiagram
 - Elle relaie l'offre, la réponse et les candidats ICE **uniquement entre les deux participants**.
 - Le client mesure la qualité (`getStats`) toutes les 5 s et l'envoie par lots.
 - **Preuve** : `realtime.test.ts` (« relaie SDP/ICE uniquement entre participants ») et scénarios e2e d'appel.
-- **Démontré le 2026-12-10** : un appel audio et un appel vidéo en production entre un partage 4G et un autre réseau passent par le relais TURN, sans forçage (paire `relay` ↔ `relay`, [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md)). Limite : coturn annonce une adresse de relais d'exemple, ce qui ne laisse réussir que les appels relayés des deux côtés (même rapport).
+- **Démontré le 2026-12-10** : un appel audio et un appel vidéo en production entre un partage 4G et un autre réseau passent par le relais TURN, sans forçage (paire `relay` ↔ `relay`, [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md)). Ces appels ont révélé que coturn annonçait une adresse de relais d'exemple (même rapport) ; corrigé par la PR #328 : un appel du 2026-12-10 à 14 h 58 (heure de Paris) montre une paire `relay` des deux côtés qui porte l'IP publique de la VM TURN, et plus `203.0.113.10` : la configuration corrigée est active sur la VM TURN (relevé `webrtc-internals` de Théo, [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md) ; l'opération sur la VM elle-même n'est pas tracée dans le dépôt).
 
 ## 7. Limites et documents à corriger
 

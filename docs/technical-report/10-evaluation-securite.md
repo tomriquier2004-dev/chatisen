@@ -1,6 +1,6 @@
 # 10. Évaluation de sécurité
 
-> Statut : 🟠 en cours : modèle de menaces en **brouillon à valider par une relecture à quatre** (issue #237) ; tests d'autorisation et scan dynamique encore à faire (issue #27)
+> Statut : version rendue le 2026-12-10 (rédaction : Tom, avec Théo). Le modèle de menaces a été relu séparément par les quatre domaines (« Relecture de l'équipe » ; la date de la relecture Appels reste à compléter) ; **les tests d'autorisation systématiques et le scan dynamique ne sont pas faits** (issue #27, ouverte).
 
 ## Ce que ce chapitre doit établir
 
@@ -8,10 +8,6 @@
 - Protections implémentées, **démontrées fonctionnelles**
 - Faiblesses identifiées **et testées**, résultats documentés
 - **Limites énoncées**
-
-## Contenu
-
-_À rédiger._
 
 ## Modèle de menaces (STRIDE)
 

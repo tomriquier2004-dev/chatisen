@@ -1,6 +1,6 @@
 # 12. Monitoring et évaluation opérationnelle
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Tom. Synthèse rédigée ; **analyse des données d'usage (#28) faite le 2026-12-04 sur la production** (§ 4) ; **l'évaluation du PoC de détection (#25 et #29) n'est pas faite** ; les runbooks sont en fin de chapitre. État décrit : production du 2026-12-04 après le déploiement de 11:16 UTC (version 0.12.0).
+> Statut : version rendue le 2026-12-10 (rédaction : Théo). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. **Analyse des données d'usage (#28) faite le 2026-12-04 sur la production** (§ 4) ; **le PoC de détection d'anomalies (#25 et #29) n'est pas évalué**, limite assumée du volet « Data and AI » (§ 4) ; les runbooks sont en fin de chapitre. État décrit : production du 2026-12-04 après le déploiement de 11:16 UTC (version 0.12.0). Depuis, **la production tourne avec le code de la version 0.13.0** (release publiée le 2026-12-10) : déploiement par la CI le 2026-12-10 à 10:55 UTC du commit `58bdfd8` ; les commits suivants jusqu'à la release ne touchent que la documentation et le numéro de version.
 
 ## En bref
 
@@ -121,6 +121,8 @@ Les incidents réellement rencontrés disent comment la détection s'est faite *
 | --- | --- | --- |
 | Qualité de communication et **PoC de détection d'anomalies** (seuil fixe contre EWMA, précision, rappel, F1) | #25 et #29 (Mathys) | collecteur, script et tests implémentés ; **évaluation réelle non faite** : appel de collecte non vérifié, campagne `tc netem` non exécutée et aucun jeu de données labellisé ([rapport PoC](../reports/call-quality-netem.md)) |
 | **Analyse des données d'usage et d'exploitation** | #28 (Théo) | **faite le 2026-12-04** sur la production : [rapport](../reports/analyse-usage-2026-12-04.md), `scripts/usage/extract.sh`, `scripts/analyze_usage.py`, 9 tests |
+
+**Limite : le PoC de détection d'anomalies n'est pas évalué.** Le détecteur (seuil fixe contre EWMA) et son script existent, mais n'ont jamais tourné sur des données de qualité réelles : pas de campagne `tc netem`, pas de jeu de données labellisé, donc **ni précision, ni rappel, ni F1 mesurés**. Les critères d'acceptation de #29 (issue fermée) et de #25 (ouverte) ne sont pas remplis. Le volet « Data and AI » repose donc sur l'analyse d'usage (#28) ci-dessous ; le PoC est une méthode prête à être évaluée, **pas un résultat**.
 
 **Méthode (#28).** Cinq questions et leurs hypothèses ont été committées **avant** la première extraction. L'extraction tourne sur la VM, en **transaction en lecture seule** sur Cloud SQL, et ne sort que des données **pseudonymisées** (identifiants hachés avec un sel jetable, longueur des messages au lieu du texte, ni nom, ni e-mail, ni IP) ; seuls les agrégats sont publiés. Les comptes de test (k6, Playwright) sont séparés par leur préfixe, les heures d'usage sont en heure de Paris.
 

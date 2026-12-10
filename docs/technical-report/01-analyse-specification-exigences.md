@@ -1,6 +1,6 @@
 # 1. Analyse et spécification des exigences
 
-> Statut : 🟠 rédigé le 2026-12-10, à relire par Théo. Les points non vérifiés sont au § 7.
+> Statut : version rendue le 2026-12-10 (rédaction : Tom). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. Les points non vérifiés sont au § 7.
 
 ## Ce que ce chapitre établit
 

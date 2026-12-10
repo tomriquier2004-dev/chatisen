@@ -1,6 +1,6 @@
 # 9. Travail d'infrastructure et de déploiement
 
-> Statut : 🟠 complet, mis à jour le 2026-12-10 (relais TURN, exception Trivy, ADR), à relire par Tom. Les points non faits sont au § 9.
+> Statut : version rendue le 2026-12-10 (rédaction : Sha). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. Dernière mise à jour du contenu : relais TURN, exception Trivy, ADR. Les points non faits sont au § 9.
 
 ## Ce que ce chapitre établit
 
@@ -115,7 +115,7 @@ Workflows dans [`.github/workflows/`](../../.github/workflows/) :
 - **Reproductibilité** : le provisionnement n'a pas été rejoué depuis zéro (les ressources existantes ont été importées) ; le réglage `userland-proxy` de la VM TURN, le `.env` et la stack de supervision restent manuels ; pas de modèle de pipeline réutilisable (#12).
 - **Isolation réseau** : un seul réseau Docker, Caddy peut donc joindre PostgreSQL et Redis (#153).
 - **ADR** : deux ADR d'infrastructure sont « acceptés » (0024 et 0025) ; les autres (0012, 0015 à 0019, 0021, 0022, 0026) sont « proposé ». Les ADR-0015, 0017 et 0019 ont été relus par l'infra le 2026-12-10 avec des réserves écrites dans chacun (revue de l'exception Trivy, sauvegarde hors hôte, restauration, coût, accord de l'encadrant).
-- **Relais TURN** : un appel réel relayé entre deux réseaux a été observé le 2026-12-10 (paire `relay` des deux côtés, sans forcer le relais ; issue #117, PR #329). La même mesure a révélé que coturn annonçait l'adresse d'exemple `203.0.113.10` comme adresse de relais, à cause d'une ligne restée dans `turnserver.conf` : corrigée dans le dépôt (PR #328), **pas encore appliquée sur la VM TURN** tant que le conteneur n'est pas recréé.
+- **Relais TURN** : un appel réel relayé entre deux réseaux a été observé le 2026-12-10 (paire `relay` des deux côtés, sans forcer le relais ; issue #117, PR #329). La même mesure a révélé que coturn annonçait l'adresse d'exemple `203.0.113.10` comme adresse de relais, à cause d'une ligne restée dans `turnserver.conf` : corrigée dans le dépôt (PR #328, fusionnée le 2026-12-10). Ensuite, un appel du 2026-12-10 à 14 h 58 (heure de Paris) montre une paire `relay` des deux côtés qui porte l'IP publique de la VM TURN, et plus `203.0.113.10` : la configuration corrigée est active sur la VM TURN (relevé `webrtc-internals` de Théo, [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md) ; l'opération sur la VM elle-même n'est pas tracée dans le dépôt).
 - **Instance Cloud SQL toujours allumée** : sa politique d'activation est `ALWAYS`, elle est donc facturée la nuit, contrairement aux deux VM (ADR-0017).
 
 ## Preuves

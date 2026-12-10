@@ -1,6 +1,6 @@
 # 4. Comparaison des solutions possibles
 
-> Statut : 🟠 rédigé le 2026-12-10, à relire par Sha. Les comparaisons viennent de la lecture des ADR ; peu sont mesurées (§ 4).
+> Statut : version rendue le 2026-12-10 (rédaction : Tom). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. Les comparaisons viennent de la lecture des ADR ; peu sont mesurées (§ 4).
 
 ## Ce que ce chapitre établit
 

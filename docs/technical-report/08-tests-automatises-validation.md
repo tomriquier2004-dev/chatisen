@@ -1,6 +1,6 @@
 # 8. Tests automatisés et validation
 
-> Statut : 🟠 brouillon du 2026-12-04 (Théo), à relire par Mathys. Les chiffres viennent de la CI du 2026-12-04 sur `main` (`4aaec97`) et des rapports de `docs/reports/` ; chacun est daté.
+> Statut : version rendue le 2026-12-10 (rédaction : Théo). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. Les chiffres viennent de la CI du 2026-12-04 sur `main` (`4aaec97`) et des rapports de `docs/reports/` ; chacun est daté.
 
 ## En bref
 

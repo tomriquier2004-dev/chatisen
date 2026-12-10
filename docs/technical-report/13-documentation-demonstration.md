@@ -1,6 +1,6 @@
 # 13. Documentation technique et démonstration finale
 
-> Statut : 🟠 rédigé le 2026-12-10, à relire par Sha. **Le scénario de démonstration n'a pas été répété et aucune vidéo de secours n'existe** (§ 6) : il est écrit pour être joué, pas encore éprouvé.
+> Statut : version rendue le 2026-12-10 (rédaction : Tom). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. **Le scénario de démonstration n'a pas été répété et aucune vidéo de secours n'existe** (§ 6) : il est écrit pour être joué, pas encore éprouvé.
 
 ## Ce que ce chapitre établit
 
@@ -120,7 +120,7 @@ La répartition des rôles est une **proposition**, à valider par l'équipe.
 | Pipeline | historique réel des PR, des scans et des déploiements | les refus OIDC (autre branche, autre dépôt) n'ont pas été essayés |
 | Mesures | rapports de `docs/reports/` avec limites | les SLO sont proposés, **non mesurés** sur 30 jours |
 
-**Point d'attention connu sur les appels.** Le rapport du 10 décembre relève que les candidats `relay` portaient une adresse de documentation (`203.0.113.10`) à cause d'une ligne d'exemple dans la configuration de coturn. Le correctif est fusionné (#328), mais **son activation demande un redéploiement de la VM TURN** : à confirmer avant la démonstration (vérifier l'adresse des candidats `relay` dans `webrtc-internals`). Par ailleurs, l'analyse d'usage ([chapitre 12](12-monitoring-evaluation-operationnelle.md)) relevait 22 % d'échecs de négociation d'appel sur les 23 appels passés avant le 2 décembre, aucun depuis.
+**Point d'attention connu sur les appels.** Le rapport du 10 décembre relève que les candidats `relay` portaient une adresse de documentation (`203.0.113.10`) à cause d'une ligne d'exemple dans la configuration de coturn. Le correctif est fusionné (#328) et un appel du 2026-12-10 à 14 h 58 (heure de Paris) montre une paire `relay` des deux côtés qui porte l'IP publique de la VM TURN, et plus `203.0.113.10` : la configuration corrigée est active sur la VM TURN (relevé `webrtc-internals` de Théo, [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md) ; l'opération sur la VM elle-même n'est pas tracée dans le dépôt). Avant la démonstration, revérifier l'adresse des candidats `relay` dans `webrtc-internals` reste utile. Par ailleurs, l'analyse d'usage ([chapitre 12](12-monitoring-evaluation-operationnelle.md)) relevait 22 % d'échecs de négociation d'appel sur les 23 appels passés avant le 2 décembre, aucun depuis.
 
 ## 6. Plan B
 
@@ -160,5 +160,5 @@ Aucune répétition n'est consignée à la date du 10 décembre (`docs/DELIVERAB
 1. **Non répétée, non chronométrée**, sans vidéo de secours.
 2. **Durée et réseau de la salle inconnus** : le scénario est conçu pour s'adapter, pas pour avoir été validé dans les conditions réelles.
 3. **Production partagée** : la démonstration tourne sur les VM de l'équipe, éteintes la nuit, avec une seule instance de chaque composant ; une panne pendant la démonstration n'a pas de redondance.
-4. **L'état du correctif coturn (#328) en production n'est pas confirmé** dans ce chapitre.
+4. **Le correctif coturn (#328) est constaté actif par un seul appel** (2026-12-10, 14 h 58) ; l'opération sur la VM TURN n'est pas tracée dans le dépôt.
 5. **Personne ne sera prévenu d'une alerte** pendant la démonstration : l'équipe doit regarder Grafana elle-même.
