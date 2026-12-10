@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.1](https://github.com/tomriquier2004-dev/chatisen/compare/v0.13.0...v0.13.1) (2026-12-10)
+
+
+### Documentation
+
+* **projet:** refresh the deliverables status after the final merges of 10 December ([#351](https://github.com/tomriquier2004-dev/chatisen/issues/351)) ([55c38f5](https://github.com/tomriquier2004-dev/chatisen/commit/55c38f5df6c200357b85b0c031b4f32984a23b1f)), closes [#350](https://github.com/tomriquier2004-dev/chatisen/issues/350)
+* **report:** align chapter statuses and stale facts for the final report ([#344](https://github.com/tomriquier2004-dev/chatisen/issues/344)) ([abac341](https://github.com/tomriquier2004-dev/chatisen/commit/abac341b2f66b1cc6bf993c75704d21c0a4cc333))
+* **report:** state the TURN relay proof in chapters 1 and 4 ([#349](https://github.com/tomriquier2004-dev/chatisen/issues/349)) ([f2d09bc](https://github.com/tomriquier2004-dev/chatisen/commit/f2d09bc5240f501ff8433d93a40e9c0ac4624d7c))
+
 ## [0.13.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.12.0...v0.13.0) (2026-12-10)
 
 
