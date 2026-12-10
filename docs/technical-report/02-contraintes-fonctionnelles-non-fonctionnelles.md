@@ -1,6 +1,6 @@
 # 2. Contraintes fonctionnelles et non fonctionnelles
 
-> Statut : 🟠 rédigé le 2026-12-10, à relire par Mathys. Les seuils proposés ici ne sont pas encore validés par l'équipe (§ 8).
+> Statut : version rendue le 2026-12-10 (rédaction : Tom). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. Les seuils proposés ici ne sont pas validés par l'équipe (§ 8).
 
 ## Ce que ce chapitre établit
 

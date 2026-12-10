@@ -1,6 +1,6 @@
 # 11. Évaluation et optimisation des performances
 
-> Statut : 🟠 complet au 2026-12-04, à relire par Théo. **Le goulot en lecture est côté serveur mais n'est pas identifié** ; l'hypothèse du pool PostgreSQL n'est pas confirmée ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)).
+> Statut : version rendue le 2026-12-10 (rédaction : Sha). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée. Contenu à jour au 2026-12-04. **Le goulot en lecture est côté serveur mais n'est pas identifié** ; l'hypothèse du pool PostgreSQL n'est pas confirmée ([mesure du 4 décembre](../reports/charge-k6-pool-2026-12-04.md)).
 
 ## Ce que ce chapitre établit
 

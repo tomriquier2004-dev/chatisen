@@ -1,5 +1,7 @@
 # 7. Implémentation et intégration
 
+> Statut : version rendue le 2026-12-10 (rédaction : Mathys pour les appels, Théo pour la messagerie). La relecture croisée prévue le 7 décembre n'est pas consignée pour ce chapitre : sa relecture n'est pas attestée.
+
 Ce chapitre décrit la réalisation dans le dépôt : organisation, conventions, messagerie, appels et intégration. La vue d'ensemble des composants et des flux est présentée au [chapitre 5](05-conception-architecture.md) ; les tests et leurs résultats sont détaillés au [chapitre 8](08-tests-automatises-validation.md).
 
 ## Ce que ce chapitre établit
@@ -114,7 +116,7 @@ Les erreurs techniques sont converties en états terminaux puis en messages comp
 
 Une erreur inconnue affiche un message générique ; les détails techniques et identifiants internes ne sont pas exposés dans l'interface.
 
-**Ce qui est vérifié.** Tests unitaires et d'intégration `modules/calls/calls.test.ts`, `features/calls/callClient.test.ts`, `callState.test.ts` ; parcours Playwright à deux navigateurs `apps/web/e2e/appels.e2e.ts` (appel vocal accepté puis raccroché, appel vidéo avec image distante et caméra coupée, refus, absence de réponse, pas d'appel en groupe). Le relais coturn est testé à part ([`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) : allocation, refus des identifiants faux ou expirés, pairs privés refusés, quota, perte de 19 % à 9,6 Mbit/s par client). Ces essais valident le service TURN, **pas qu'un appel du navigateur passe par lui** : le type de candidat `relay` n'a pas été relevé pendant un vrai appel. Ce relevé (deux réseaux différents, `chrome://webrtc-internals`) est prévu par Théo et Mathys et sera consigné dans l'issue #117.
+**Ce qui est vérifié.** Tests unitaires et d'intégration `modules/calls/calls.test.ts`, `features/calls/callClient.test.ts`, `callState.test.ts` ; parcours Playwright à deux navigateurs `apps/web/e2e/appels.e2e.ts` (appel vocal accepté puis raccroché, appel vidéo avec image distante et caméra coupée, refus, absence de réponse, pas d'appel en groupe). Le relais coturn est testé à part ([`tests-turn-2026-12-02.md`](../reports/tests-turn-2026-12-02.md) : allocation, refus des identifiants faux ou expirés, pairs privés refusés, quota, perte de 19 % à 9,6 Mbit/s par client). Le passage d'un vrai appel du navigateur par le relais est **démontré le 2026-12-10** ([`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md), PR #329, issue #117) : appels audio et vidéo en production entre un partage 4G et le wifi de l'école, paire `relay` des deux côtés en UDP, sans forcer le relais.
 
 **Limites constatées dans le code.**
 
@@ -146,7 +148,7 @@ Les deux sont des **signaux éphémères** : rien n'est stocké en base ni dans 
 | Mesures de qualité WebRTC en appel réel et sous réseau dégradé | collecte implémentée ; validation en appel et campagne réseau non réalisées | [`call-quality-netem.md`](../reports/call-quality-netem.md), issue #25 ; analyse du PoC au chapitre 12 § 4 |
 | Architecture hexagonale à l'intérieur des modules | non commencée ; écarts aux règles entre modules listés | ADR-0023, [`architecture.md` § 13.2](../architecture.md#132-interfaces-entre-modules) |
 | Règle ESLint interdisant les imports entre intérieurs de modules | proposée, non écrite | ADR-0023, « Conséquences » |
-| Preuve d'un appel relayé par TURN (candidat `relay`) | à faire ; la PR #272 est déployée depuis le 2026-12-04 (11:16 UTC) | § 5, issue #117 |
+| Preuve d'un appel relayé par TURN (candidat `relay`) | **faite le 2026-12-10** (PR #329) : paire `relay` des deux côtés, sans forcer le relais ; l'adresse de relais d'exemple annoncée par coturn est corrigée par la PR #328 | § 5, issue #117, [`appel-relay-turn-2026-12-10.md`](../reports/appel-relay-turn-2026-12-10.md) |
 | Test Playwright des échantillons de qualité pendant un appel | absent | § 7 |
 | Reprise des appels après redémarrage de l'API | implémentée et couverte par trois tests d'intégration ; non vérifiée en production | § 5, issue #290 |
 | Redémarrage ICE pendant un appel | absent | § 5 |
