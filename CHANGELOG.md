@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.14.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.13.1...v0.14.0) (2026-12-10)
+
+
+### Fonctionnalités
+
+* **infra:** copy encrypted PostgreSQL backups to a Cloud Storage bucket ([#355](https://github.com/tomriquier2004-dev/chatisen/issues/355)) ([fb87574](https://github.com/tomriquier2004-dev/chatisen/commit/fb875747eb269327e299a757378bedc0e1cfd3e9))
+
+
+### Documentation
+
+* ajouter la démonstration du PoC IA ([#354](https://github.com/tomriquier2004-dev/chatisen/issues/354)) ([e9e09b4](https://github.com/tomriquier2004-dev/chatisen/commit/e9e09b4ef468e04397f2289921bc029fdcbd3313))
+* **report:** final consistency pass on ADR counts, chapter 10 status and deliverables ([#353](https://github.com/tomriquier2004-dev/chatisen/issues/353)) ([9208f87](https://github.com/tomriquier2004-dev/chatisen/commit/9208f87e477ec46bef9de4234e4bf70e565899b7))
+
 ## [0.13.1](https://github.com/tomriquier2004-dev/chatisen/compare/v0.13.0...v0.13.1) (2026-12-10)
 
 
