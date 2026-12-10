@@ -111,7 +111,7 @@ Chaque relecteur donne son avis dans le tableau « Relecture de l'équipe » ; l
 | Domaine | Date | Remarques et décisions |
 | --- | --- | --- |
 | Flex (sécurité) | à faire | |
-| Messagerie | à faire | |
+| Messagerie | Pas de menace manquante côté messagerie : l'absence d'historique des actions de groupe est rattachée à T10, et l'absence de limite de débit sur conversation:sync et message:read reste un choix écrit. Avis : A accepté; B : option 3 si le temps le permet (ne plus émettre message:read-by dans les groupes), sinon limite écrite, d'accord avec l'infra sur la présence ; C accepté après test ; D accepté ; E corrigé par #291 (fusionné le 04/12, pas encore en production) ; F non fait. SEC-01 à SEC-04 et SEC-11 gardées telles quelles. | |
 | Appels | à faire | |
 | Infra | 04/12 |Pas de menace manquante côté infra en dehors de T28 (Redis sans mot de passe sur le réseau Docker), à garder comme limite avec le réseau Docker unique (#153). Avis : A accepté ; B : ne plus afficher la presence avec des personnes avec qui on n'a jamais echangé, accepté comme limite si ce n'est pas changé d'ici la présentation ; C accepté après test ; D accepté ; E à tester puis corriger ; F non fait.|
 
