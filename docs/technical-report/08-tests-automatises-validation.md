@@ -9,13 +9,6 @@
 - La fiabilité est testée par des **pannes provoquées** : coupure réseau, deux instances, Redis ou PostgreSQL absents, restauration de 500 000 messages, échec de déploiement simulé.
 - Limites : Chromium seul, coupures franches seulement (pas de `tc netem`), pas de mesure de couverture de code.
 
-## À dire à l'oral
-
-1. « Chaque exigence fonctionnelle développée a au moins un test automatique ; le tableau du § 4 fait le lien exigence → test. »
-2. « On coupe le réseau d'un utilisateur pendant que l'autre écrit : à la reconnexion, les messages arrivent **dans l'ordre et sans doublon**. »
-3. « Nos tests ont trouvé de vrais défauts : deux onglets qui se déconnectaient, une collecte de qualité qui ne démarrait pas. Chacun a reçu un test qui le rejoue. »
-4. « Leçon retenue : un test e2e doit vérifier l'**effet** (des lignes en base), pas seulement l'écran. »
-
 ## Ce que ce chapitre établit
 
 - Quelles exigences fonctionnelles sont validées par un test automatisé, et lesquelles ne le sont pas.

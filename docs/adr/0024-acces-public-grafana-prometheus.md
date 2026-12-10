@@ -1,6 +1,6 @@
 # ADR-0024 : Accès public à Grafana et accès privé à Prometheus
 
-- **Statut** : proposé
+- **Statut** : accepté (2026-12-10, après vérification en production)
 - **Date** : 2026-12-03
 - **Auteur (domaine)** : Mathys (exploitation)
 - **Relecteurs (autres domaines)** : Sha (infra), Tom (Flex)
@@ -31,10 +31,12 @@ L'accès aux tableaux de bord Grafana depuis un navigateur ou un téléphone est
 
 ## Vérifications à effectuer après application
 
-- [ ] `https://dc-ops.isen.fedyna.fr/grafana/` redirige vers la connexion Grafana.
-- [ ] `https://dc-ops.isen.fedyna.fr/prometheus/` et `/prometheus` renvoient HTTP 404, sans redirection ni authentification.
-- [ ] Depuis la VM, `http://127.0.0.1:9090/-/healthy` renvoie `Prometheus Server is Healthy.`.
-- [ ] La datasource Grafana utilise toujours `http://prometheus:9090`.
-- [ ] Les cibles Prometheus API, coturn et Prometheus sont `UP`.
-- [ ] Les ports hôte 3000 et 9090 sont liés uniquement à `127.0.0.1`.
-- [ ] La CSP native Grafana est activée et les cookies de session sont Secure.
+- [x] `https://dc-ops.isen.fedyna.fr/grafana/` redirige vers la connexion Grafana.
+- [x] `https://dc-ops.isen.fedyna.fr/prometheus/` et `/prometheus` renvoient HTTP 404, sans redirection ni authentification.
+- [x] Depuis la VM, `http://127.0.0.1:9090/-/healthy` renvoie `Prometheus Server is Healthy.`.
+- [x] La datasource Grafana utilise toujours `http://prometheus:9090`.
+- [x] Les cibles Prometheus API, coturn et Prometheus sont `UP`.
+- [x] Les ports hôte 3000 et 9090 sont liés uniquement à `127.0.0.1`.
+- [x] La CSP native Grafana est activée et les cookies de session sont Secure.
+
+Vérifié par Sha (infra) le 2026-12-10 sur la production : `/grafana/` répond 302 vers la page de connexion, `/prometheus` et `/prometheus/` répondent 404, `/-/healthy` répond « Healthy », les 3 cibles (api, coturn, prometheus) sont `up`, les ports 3000 et 9090 sont liés à `127.0.0.1`, et le conteneur Grafana porte `GF_USERS_ALLOW_SIGN_UP=false`, `GF_AUTH_ANONYMOUS_ENABLED=false`, `GF_SECURITY_CONTENT_SECURITY_POLICY=true` et `GF_SECURITY_COOKIE_SECURE=true`. Limite : Grafana reste public derrière sa seule authentification native (SEC-10, chapitre 10).
