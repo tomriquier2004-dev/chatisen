@@ -229,9 +229,9 @@ Durée mesurée et limites : [exercice du 2026-12-03](../reports/exercice-restau
 
 ### Restaurer depuis le bucket (VM perdue)
 
-> Applicable une fois la copie activée ([ADR-0027](../adr/0027-copie-des-sauvegardes-vers-cloud-storage.md), [`infra/README.md`](../../infra/README.md#copie-des-sauvegardes-vers-cloud-storage)). **Jamais exercé avec le vrai bucket**, qui n'est pas créé au 2026-12-10 : seules les commandes Docker de restauration ont été essayées, sur un dump de test local.
+> Applicable une fois la copie activée ([ADR-0027](../adr/0027-copie-des-sauvegardes-vers-cloud-storage.md), [`infra/README.md`](../../infra/README.md#copie-des-sauvegardes-vers-cloud-storage)). **Jamais exercé avec le vrai bucket**, créé le 2026-12-10 mais encore vide : seules les commandes Docker de restauration ont été essayées, sur un dump de test local.
 
-Il faut un compte avec `roles/storage.objectViewer` sur le bucket (le compte de la VM ne peut pas lire) et la **clé privée age**, sur un poste de l'équipe, jamais sur la VM. Commandes en bash (Linux, macOS ou WSL), depuis la racine du dépôt, dans un dossier de travail vide pour les données.
+Il faut un compte qui peut lire les objets (`roles/storage.objectViewer` sur le bucket, ou un rôle Lecteur, Éditeur ou Propriétaire du projet) (le compte de la VM ne peut pas lire) et la **clé privée age**, sur un poste de l'équipe, jamais sur la VM. Commandes en bash (Linux, macOS ou WSL), depuis la racine du dépôt, dans un dossier de travail vide pour les données.
 
 1. Choisir et télécharger la sauvegarde et sa somme :
    ```bash
@@ -267,7 +267,7 @@ Le script crée une base jetable, la peuple, la sauvegarde avec une clé age jet
 
 ### Limites actuelles
 
-- **Copie hors de l'hôte pas encore en service.** Le volume `pg-backups` est distinct de celui de la base, mais sur la même machine : la perte du disque ou de la VM fait tout perdre. La copie vers un bucket Cloud Storage (consigne C5 de [`prof-qa.md`](../prof-qa.md), [ADR-0027](../adr/0027-copie-des-sauvegardes-vers-cloud-storage.md)) est écrite et testée avec des serveurs simulés ; il reste à créer le bucket, l'activer sur la VM et exercer la restauration depuis le bucket (#42).
+- **Copie hors de l'hôte pas encore en service.** Le volume `pg-backups` est distinct de celui de la base, mais sur la même machine : la perte du disque ou de la VM fait tout perdre. La copie vers un bucket Cloud Storage (consigne C5 de [`prof-qa.md`](../prof-qa.md), [ADR-0027](../adr/0027-copie-des-sauvegardes-vers-cloud-storage.md)) est écrite et testée avec des serveurs simulés ; le bucket est créé ; il reste à activer la copie sur la VM et exercer la restauration depuis le bucket (#42).
 - **Pas de restauration à un instant précis** (PITR / archivage WAL) : la granularité est l'intervalle de sauvegarde. Suffisant pour le périmètre du projet ; à reconsidérer si le RPO de 6 h devient inacceptable.
 - **Test en CI sur données synthétiques** : le schéma de `seed.sql` imite le § 4 de l'architecture ; une vraie sauvegarde de production n'a été restaurée qu'une fois, sur un poste (2026-12-03).
 - **Pas d'alerte Prometheus sur les sauvegardes** (âge de la dernière, échecs) : seul le healthcheck Docker les surveille (§ 2).

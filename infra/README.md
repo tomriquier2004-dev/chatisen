@@ -298,11 +298,11 @@ sudo docker compose $C up -d && sudo docker compose $C ps
 
 ## Copie des sauvegardes vers Cloud Storage
 
-Décision : [ADR-0027](../docs/adr/0027-copie-des-sauvegardes-vers-cloud-storage.md) (issue #42). **État au 2026-12-10 : code prêt et testé avec des serveurs simulés ; le bucket n'est pas créé et rien n'a été envoyé.** Tant que `BACKUP_GCS_BUCKET` est vide, rien ne change (journal `backup_offsite_disabled`).
+Décision : [ADR-0027](../docs/adr/0027-copie-des-sauvegardes-vers-cloud-storage.md) (issue #42). **État au 2026-12-10 : code prêt et testé avec des serveurs simulés ; bucket et droit d'écriture créés (étape 1 faite), mais la copie n'est pas activée sur la VM et rien n'a été envoyé.** Tant que `BACKUP_GCS_BUCKET` est vide, rien ne change (journal `backup_offsite_disabled`).
 
 Activation, dans cet ordre, après la fusion et un feu vert de l'équipe :
 
-1. **Créer le bucket et le droit d'écriture**, depuis `infra/terraform` sur un `main` à jour (`terraform init` comme dans [`terraform/README.md`](terraform/README.md), `TF_VAR_db_password` défini avec n'importe quelle valeur) :
+1. **Créer le bucket et le droit d'écriture** (fait le 2026-12-10 ; à refaire seulement sur un nouveau projet), depuis `infra/terraform` sur un `main` à jour (`terraform init` comme dans [`terraform/README.md`](terraform/README.md), `TF_VAR_db_password` défini avec n'importe quelle valeur) :
 
    ```powershell
    terraform plan "-target=google_storage_bucket.backups" "-target=google_storage_bucket_iam_member.vm_backup_writer" "-out=backup.tfplan"

@@ -83,7 +83,7 @@ Ils sont accordés par un administrateur IAM du projet (console : IAM et adminis
 
 ## Bucket des sauvegardes (`storage.tf`)
 
-Bucket `<ID_PROJET>-chatisen-backups` et rôle `roles/storage.objectCreator` du compte `chatisen-vm` sur ce seul bucket ([ADR-0027](../../docs/adr/0027-copie-des-sauvegardes-vers-cloud-storage.md), issue #42). **Pas encore appliqué** au 2026-12-10. Procédure : [`infra/README.md`](../README.md#copie-des-sauvegardes-vers-cloud-storage).
+Bucket `<ID_PROJET>-chatisen-backups` et rôle `roles/storage.objectCreator` du compte `chatisen-vm` sur ce seul bucket ([ADR-0027](../../docs/adr/0027-copie-des-sauvegardes-vers-cloud-storage.md), issue #42). Appliqué le 2026-12-10 (apply ciblé, 2 ressources créées) ; la copie n'est pas encore activée sur la VM. Procédure : [`infra/README.md`](../README.md#copie-des-sauvegardes-vers-cloud-storage).
 
 ## Load balancer (`lb.tf`)
 

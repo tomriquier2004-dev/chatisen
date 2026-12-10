@@ -34,5 +34,7 @@ Option 1, envoi par `curl` ([`infra/backup/offsite.sh`](../../infra/backup/offsi
 
 - La perte de la VM ne fait plus perdre les sauvegardes, **une fois la copie activée et vérifiée en production**.
 - Restaurer depuis le bucket demande un compte qui peut lire les objets (`roles/storage.objectViewer`) **et** la clé privée age : la VM n'a ni l'un ni l'autre.
+- Lecture : par les liaisons par défaut du bucket, les Lecteurs, Éditeurs et Propriétaires du projet peuvent aussi télécharger les dumps (chiffrés).
+- La suppression réversible (*soft delete*) par défaut de Cloud Storage, 7 jours, s'ajoute à la rétention : un dump supprimé peut rester récupérable jusqu'à environ 44 jours.
 - Limites assumées : même projet et même région que le reste (ni la perte du projet, ni celle de la région ne sont couvertes) ; un administrateur du projet peut supprimer les objets ; pas de verrou de rétention (il interdirait de supprimer des données personnelles à la demande) ; tout conteneur de la VM peut obtenir le jeton de son compte et donc **créer** des objets dans le bucket ; personne n'est alerté d'un échec (aucun destinataire d'alerte).
 - Coût : quelques dumps de petite taille, négligeable à l'échelle du crédit (non mesuré).
