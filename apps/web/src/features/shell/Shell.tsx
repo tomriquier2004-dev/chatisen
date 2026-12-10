@@ -3,6 +3,7 @@ import { calls, realtime, signOut, useLive } from "../../app/services";
 import type { Session } from "../../lib/api";
 import type { ConnectionState } from "../../lib/socket";
 import { ChatView } from "../chat/ChatView";
+import { Home } from "../home/Home";
 import { CallOverlay } from "../calls/CallOverlay";
 import { MembersDialog } from "../conversations/MembersDialog";
 import { NewConversationDialog } from "../conversations/NewConversationDialog";
@@ -11,7 +12,7 @@ import { useConversations } from "../conversations/useConversations";
 import { ThemeToggle } from "../theme/ThemeToggle";
 import { shortStamp } from "../chat/days";
 import { Avatar } from "../../ui/Avatar";
-import { BellIcon, LogoutIcon, OfflineIcon, PlusIcon, SearchIcon, SidebarIcon } from "../../ui/icons";
+import { BellIcon, HomeIcon, LogoutIcon, OfflineIcon, PlusIcon, SearchIcon, SidebarIcon } from "../../ui/icons";
 import { notificationSupport, type NotificationSupport } from "../../lib/notify";
 import { useUnreadSignals } from "./useUnreadSignals";
 import { Logo, Wordmark } from "../../ui/Logo";
@@ -51,12 +52,16 @@ function writeCollapsed(collapsed: boolean): void {
 }
 
 /**
- * Espace connecté : liste des conversations (sections Privées et Groupes, aperçu, non-lus en direct),
- * création d'une conversation, gestion des membres et vue de chat (issues #79 et #80).
+ * Espace connecté : page d'accueil à l'arrivée, liste des conversations (sections Privées et Groupes,
+ * aperçu, non-lus en direct), création d'une conversation, gestion des membres et vue de chat
+ * (issues #79 et #80).
  */
 export function Shell({ session }: { session: Session }) {
   const meId = session.user.id;
-  const state = useConversations(meId, { autoSelect: !isSmallScreen() });
+  // Aucune conversation ouverte à l'arrivée : on atterrit sur l'accueil, et rien n'est marqué lu sans avoir été vu.
+  const state = useConversations(meId, { autoSelect: false });
+  // Sur téléphone, sans conversation ouverte : l'accueil ou la liste (une seule colonne, § 4.1).
+  const [atHome, setAtHome] = useState(true);
   const [connection, setConnection] = useState<ConnectionState>("connecting");
   const [dialog, setDialog] = useState<"new" | "members" | null>(null);
 
@@ -65,12 +70,31 @@ export function Shell({ session }: { session: Session }) {
   const [permission, setPermission] = useState<NotificationSupport>(notificationSupport);
 
   useEffect(() => realtime.onState(setConnection), []);
-  useUnreadSignals(state.conversations, meId, state.select);
+  useUnreadSignals(state.conversations, meId, open);
   const live = useLive();
   // Présence suivie pour tous ses contacts (membres de ses conversations).
   const contactIds = state.conversations.flatMap((c) => c.members.map((m) => m.user.id)).filter((id) => id !== meId);
   const contactKey = [...new Set(contactIds)].sort().join();
   useEffect(() => live.watch(contactKey ? contactKey.split(",") : []), [contactKey]);
+
+  function open(conversationId: string) {
+    setAtHome(false);
+    state.select(conversationId);
+  }
+
+  function goHome() {
+    state.select(null);
+    setAtHome(true);
+  }
+
+  /** Téléphone : la liste ; ordinateur (liste déjà visible) : la conversation la plus récente. */
+  function openMessaging() {
+    setAtHome(false);
+    if (isSmallScreen()) return;
+    const latest = state.conversations[0];
+    if (latest) state.select(latest.id);
+    else setDialog("new");
+  }
 
   function toggleCollapsed() {
     setCollapsed((c) => {
@@ -81,14 +105,24 @@ export function Shell({ session }: { session: Session }) {
 
   const selected = state.conversations.find((c) => c.id === state.selectedId) ?? null;
   const banner = CONNECTION_LABEL[connection];
+  // L'accueil est à l'écran : toujours sans conversation sur ordinateur, sur demande sur téléphone.
+  const homeShown = !selected && (atHome || !isSmallScreen());
 
   return (
-    // Sur petit écran, une seule colonne : la liste, ou la conversation ouverte (design system § 4.1).
-    <div class={styles.shell} data-view={selected ? "chat" : "list"} data-collapsed={collapsed && !isSmallScreen() ? "" : undefined}>
+    // Sur petit écran, une seule colonne : l'accueil, la liste ou la conversation ouverte (design system § 4.1).
+    <div class={styles.shell} data-view={selected ? "chat" : atHome ? "home" : "list"} data-collapsed={collapsed && !isSmallScreen() ? "" : undefined}>
       <aside class={styles.sidebar} aria-label="Conversations">
         <h1 class={styles.visuallyHidden}>ChatISEN</h1>
         <div class={styles.brand}>
-          {collapsed ? <Logo size={32} /> : <Wordmark size={32} />}
+          <button
+            type="button"
+            class={styles.homeLink}
+            aria-label="ChatISEN, retour à l'accueil"
+            title="Retour à l'accueil"
+            onClick={goHome}
+          >
+            {collapsed ? <Logo size={32} /> : <Wordmark size={32} />}
+          </button>
           <button
             type="button"
             class={styles.collapse}
@@ -106,6 +140,18 @@ export function Shell({ session }: { session: Session }) {
             <span class={styles.visuallyHidden}>+ </span>
             Créer une conversation
           </span>
+        </button>
+        <button
+          type="button"
+          class={[styles.item, styles.homeItem, homeShown ? styles.active : ""].join(" ")}
+          aria-current={homeShown ? "page" : undefined}
+          title={collapsed ? "Accueil" : undefined}
+          onClick={goHome}
+        >
+          <span class={styles.homeIcon}>
+            <HomeIcon />
+          </span>
+          <span class={styles.itemText}>Accueil</span>
         </button>
         {!collapsed && state.conversations.length > 0 && (
           <label class={styles.search}>
@@ -166,7 +212,7 @@ export function Shell({ session }: { session: Session }) {
                           ].join(" ")}
                           aria-current={c.id === state.selectedId ? "page" : undefined}
                           title={collapsed ? titleOf(c, meId) : undefined}
-                          onClick={() => state.select(c.id)}
+                          onClick={() => open(c.id)}
                         >
                           <Avatar id={c.id} name={titleOf(c, meId)} shape={type === "group" ? "square" : "round"} online={online} />
                           {collapsed && c.unreadCount > 0 && c.id !== state.selectedId && (
@@ -258,7 +304,10 @@ export function Shell({ session }: { session: Session }) {
             onRead={(seq) => {
               if (seq > selected.lastReadSeq) state.read(selected.id, seq);
             }}
-            onBack={() => state.select(null)}
+            onBack={() => {
+              setAtHome(false);
+              state.select(null);
+            }}
             onShowMembers={selected.type === "group" ? () => setDialog("members") : undefined}
             onStartCall={selected.type === "private" ? (media) => {
               const peerId = selected.members.find((member) => member.user.id !== meId)?.user.id;
@@ -266,15 +315,16 @@ export function Shell({ session }: { session: Session }) {
             } : undefined}
           />
         ) : (
-          <div class={styles.placeholder}>
-            <Logo size={72} class={styles.placeholderLogo} />
-            <p class={styles.placeholderTitle}>Bonjour {session.user.displayName}</p>
-            <p class={styles.placeholderText}>
-              {state.conversations.length === 0
-                ? "Aucune conversation pour l'instant. Créez-en une avec le bouton « + Créer une conversation »."
-                : "Sélectionnez une conversation dans la liste, ou créez-en une nouvelle."}
-            </p>
-          </div>
+          <Home
+            class={styles.home}
+            session={session}
+            conversations={state.conversations}
+            loading={state.loading}
+            isOnline={(id) => live.isOnline(id)}
+            onOpen={open}
+            onOpenMessaging={openMessaging}
+            onCreate={() => setDialog("new")}
+          />
         )}
       </main>
 
@@ -284,7 +334,7 @@ export function Shell({ session }: { session: Session }) {
           onClose={() => setDialog(null)}
           onCreated={(view) => {
             state.put(view);
-            state.select(view.id);
+            open(view.id);
             setDialog(null);
           }}
         />
