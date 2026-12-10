@@ -49,7 +49,9 @@ Fournir la même valeur à l'API via son gestionnaire de secrets sous `TURN_SHAR
 
 Docker Compose monte le fichier comme secret dans `/run/secrets/turn_shared_secret`. L'entrypoint génère `/run/coturn/turnserver.conf` dans un `tmpfs` en mémoire, puis lance `turnserver` avec le seul chemin du fichier de configuration. La valeur du secret n'est donc pas visible dans les arguments de processus de `docker inspect` ; le fichier temporaire disparaît à l'arrêt du conteneur.
 
-Le conteneur a l'adresse privée fixe `172.30.0.10`. `external-ip=PUBLIC/172.30.0.10` permet à coturn d'annoncer l'adresse publique aux navigateurs malgré le NAT Docker. Le sous-réseau doit être libre.
+Le conteneur a l'adresse privée fixe `172.30.0.10`. `--external-ip=PUBLIC/172.30.0.10`, passé par Compose, permet à coturn d'annoncer l'adresse publique aux navigateurs malgré le NAT Docker. Le sous-réseau doit être libre. Ne pas mettre `external-ip` ni `realm` dans `turnserver.conf` : la valeur s'y ajouterait à celle de Compose. Jusqu'au 2026-12-10, la ligne d'exemple `203.0.113.10` y restait et coturn l'annonçait comme adresse de relais (issue #117).
+
+Après une mise à jour de ce fichier sur la VM TURN, recréer le conteneur (`sudo docker compose --env-file .env -f compose.yml up -d --force-recreate`, coupure de quelques secondes) puis vérifier dans `chrome://webrtc-internals` que les candidats `relay` portent l'IP publique de la VM TURN.
 
 ## Démarrage et vérification
 
