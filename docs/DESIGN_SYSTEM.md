@@ -1,6 +1,6 @@
 # Design System — ChatISEN
 
-> **Version** : 1.4 (présence, frappe et accusé « Vu ») ; 1.3 : scène d'appel, barre rétractable, recherche, notifications (mesures : `docs/reports/interface-web-2026-12-03.md`)  
+> **Version** : 1.5 (page d'accueil de l'espace connecté, § 2.8) ; 1.4 : présence, frappe et accusé « Vu » ; 1.3 : scène d'appel, barre rétractable, recherche, notifications (mesures : `docs/reports/interface-web-2026-12-03.md`)  
 > **Plateforme cible** : Ordinateur (Desktop-first, écrans $\ge 1024\text{px}$) ; affichage adapté aux téléphones (§ 4.1)  
 > **Identité** : Jeune, communautaire, dynamique et sans friction.
 
@@ -100,6 +100,15 @@ Le jaune de marque, les couleurs sémantiques et `--color-border-strong` gardent
 * **Écran moyen** (< `1024px`) : présentation au-dessus, sans l'aperçu. **Téléphone** (§ 4.1) : carte seule, avec le logo.
 * L'aperçu est décoratif (`aria-hidden`) et ne contient que des noms fictifs.
 
+### 2.8 Page d'accueil (espace connecté)
+
+* **Quand** : à la connexion et au rechargement, aucune conversation n'est ouverte : la zone principale affiche l'accueil (`apps/web/src/features/home/`). Elle revient dès qu'aucune conversation n'est ouverte, avec l'entrée `Accueil` de la sidebar ou le logo (§ 5.1).
+* **Contenu**, dans cet ordre : date du jour, salutation au prénom (« Bonjour » ou « Bonsoir » dès 18 h, heure locale) et phrase des non-lus ; actions `Ouvrir la messagerie` (principale, jaune ; sur ordinateur, ouvre la conversation la plus récente) et `Nouvelle conversation` (secondaire) ; trois chiffres (`Non lus`, `Conversations`, `En ligne`, pastille dorée à côté des non-lus s'il y en a) ; carte `Reprendre` (4 conversations les plus récentes, mêmes lignes que la sidebar) ; carte `En ligne maintenant` (contacts en ligne, un clic ouvre la conversation privée s'il y en a une) ; rappel des appels audio et vidéo sur fond `--color-brand-soft`.
+* **Données** : uniquement celles déjà chargées par la liste et la présence (aucun appel d'API en plus).
+* **Ambiance** : celle des écrans d'accueil (§ 2.6), halo en haut à gauche ; cartes à bordure `1px`, rayon `12px`, sans ombre.
+* **Disposition** : largeur max. `960px` ; sous `1024px`, les cartes passent l'une sous l'autre. **Téléphone** (§ 4.1) : l'accueil occupe tout l'écran, sans la sidebar ; `Ouvrir la messagerie` affiche la liste.
+* **Mouvement** : apparition échelonnée des blocs (`240ms`), seulement si `prefers-reduced-motion` ne la refuse pas.
+
 ---
 
 ## 3. Typographie
@@ -133,7 +142,7 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 
 * **Seuil** : `767px` de large ou moins (`@media (max-width: 767px)`, même valeur côté script dans `Shell.tsx`).
 * **Une seule colonne** : la liste des conversations **ou** la conversation ouverte, jamais les deux. Un bouton `Retour aux conversations` (icône chevron) ramène à la liste ; il est masqué au-delà du seuil.
-* **Arrivée sur la liste** : aucune conversation n'est ouverte automatiquement au chargement (sur ordinateur, la plus récente l'est).
+* **Arrivée sur l'accueil** (§ 2.8) : une vue à la fois, l'accueil, la liste ou la conversation ouverte. Aucune conversation n'est ouverte automatiquement au chargement, sur téléphone comme sur ordinateur. `Retour aux conversations` ramène à la liste ; l'entrée `Accueil` de la liste ramène à l'accueil.
 * **Marges** : `16px` au lieu de `32px` ; les actions d'en-tête (`Appel vocal`, `Appel vidéo`, `Membres`) et le bouton `Envoyer` passent en icône seule, leur libellé reste lu par les lecteurs d'écran.
 * **Cibles tactiles** : `44px` minimum (éléments de liste `56px`). Les zones basses respectent `env(safe-area-inset-bottom)`.
 
@@ -149,6 +158,7 @@ La famille typographique unique est **Geist** (accompagnée de **Geist Mono** po
 ### 5.1 Navigation & Sidebar Rétractable
 * **Largeur déployée** : `296px`.
 * **Largeur rétractée** : `76px` (affiche uniquement les icônes de navigation, l'avatar unique de chaque conversation et le badge numérique de non-lus). Bouton `Réduire / Déployer la barre latérale` à côté du logo ; choix mémorisé dans le navigateur (`localStorage`, clé `chatisen.sidebar`). Les textes restent dans le DOM, masqués visuellement, pour les lecteurs d'écran. Sans effet sur téléphone (§ 4.1).
+* **Accueil** : le logo et l'entrée `Accueil` (icône maison, sous le bouton de création) ramènent à la page d'accueil (§ 2.8) ; l'entrée porte le repère actif quand l'accueil est affiché.
 * **Recherche** : champ `Rechercher…` sous le bouton de création, filtre les deux sections par titre, sans tenir compte des majuscules ni des accents ; `Échap` l'efface.
 * **Bouton d'action unique** : `+ Créer une conversation` placé en tête de sidebar (fond `#F4C842`, texte `#18181B`). Ouvre une modale proposant explicitement le choix entre **Conversation privée** et **Groupe**.
 

@@ -1,0 +1,370 @@
+/* Page d'accueil de l'espace connecté (design system § 2.8) : même ambiance que la connexion
+   (halo doré et trame de points, § 2.6), cartes à bordure 1px, jaune réservé aux repères. */
+.home {
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 18% 0%, var(--color-brand-glow), transparent 30rem),
+    radial-gradient(var(--color-pattern) 1.2px, transparent 1.2px) 0 0 / 22px 22px,
+    var(--color-bg-surface);
+}
+
+.inner {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-8);
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+
+.logo {
+  flex: none;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px -12px var(--color-brand-glow), var(--shadow-float);
+}
+
+.heroText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.date {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-display);
+  font-size: 1.75rem;
+  line-height: 34px;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-control);
+  font: var(--text-ui);
+  transition: background var(--motion-fast), transform var(--motion-fast);
+}
+
+.primary {
+  border: 0;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-ink);
+  font-weight: 600;
+  box-shadow: 0 6px 16px -8px var(--color-brand-primary);
+}
+
+.primary:hover {
+  background: var(--color-brand-hover);
+}
+
+.secondary {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.secondary:hover {
+  background: var(--color-bg-subtle);
+}
+
+.primary:active,
+.secondary:active {
+  transform: translateY(1px);
+}
+
+/* Trois chiffres clés. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.stat {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-surface);
+}
+
+.stat dt {
+  font: var(--text-section);
+  letter-spacing: var(--tracking-section);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.stat dd {
+  margin: 0;
+  font: var(--text-display);
+  font-size: 1.75rem;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Le chiffre des non-lus porte le repère doré quand il y en a. */
+.statHot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.statHot::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-primary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-surface);
+}
+
+.cardTitle {
+  margin: 0;
+  font: var(--text-heading);
+}
+
+.empty {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.list,
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.row,
+.person {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  font: var(--text-ui);
+}
+
+button.row,
+button.person {
+  transition: background var(--motion-fast);
+}
+
+@media (hover: hover) {
+  button.row:hover,
+  button.person:hover {
+    background: var(--color-bg-subtle);
+  }
+}
+
+.rowText {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.rowTop,
+.rowBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.rowTitle,
+.personName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unread .rowTitle {
+  font-weight: 650;
+}
+
+.unread .preview {
+  color: var(--color-text-primary);
+}
+
+.stamp {
+  flex: none;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.preview {
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex: none;
+  min-width: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-ink);
+  font: var(--text-caption);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Rappel des appels : fond crème, sans aplat jaune. */
+.tip {
+  background: var(--color-brand-soft);
+  border-color: transparent;
+}
+
+.tipText {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: var(--text-caption);
+  font-weight: 500;
+  vertical-align: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inner > * {
+    animation: home-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .inner > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .inner > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .inner > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+}
+
+@keyframes home-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Écran moyen : les cartes passent l'une sous l'autre. */
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Téléphone (design system § 4.1). */
+@media (max-width: 767px) {
+  .inner {
+    gap: var(--space-5);
+    padding: var(--space-5) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
+  }
+
+  .hero {
+    gap: var(--space-4);
+    padding-top: 0;
+  }
+
+  .actions > * {
+    flex: 1 1 100%;
+  }
+
+  .stat {
+    padding: var(--space-3);
+  }
+
+  .stat dt {
+    font-size: 0.625rem;
+  }
+
+  .stat dd {
+    font-size: 1.375rem;
+    line-height: 28px;
+  }
+
+  .row {
+    min-height: 56px;
+  }
+
+  .person {
+    min-height: 44px;
+  }
+}

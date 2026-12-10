@@ -9,7 +9,7 @@ Plateforme de communication temps réel : **messagerie**, **appels voix** et **v
 
 ## État
 
-🚧 **Squelette de l'application en cours** (jalon J0 du [planning](docs/planning.md)) : outillage, contrats partagés, API et client minimaux, sans logique métier.
+Le **Core** est développé et déployé sur Google Cloud : authentification, messagerie privée et de groupe en temps réel avec historique et reprise après coupure, appels voix et vidéo 1-1 (WebRTC, relais coturn). Les extensions conférences de groupe, partage de fichiers et partage d'écran sont **suspendues et non développées** ([`docs/planning.md`](docs/planning.md), [chapitre 1 du rapport](docs/technical-report/01-analyse-specification-exigences.md)). L'état de chaque livrable, avec sa preuve, est dans [`docs/DELIVERABLES.md`](docs/DELIVERABLES.md) ; ce qui n'est pas démontré y est dit.
 
 | Livrable | Où |
 | --- | --- |
@@ -29,11 +29,11 @@ Plateforme de communication temps réel : **messagerie**, **appels voix** et **v
 ## Structure du dépôt
 
 ```
-apps/web          Client (Preact + TypeScript + Vite)        — squelette
-apps/api          API + Socket.IO (Node + TypeScript)        — squelette (Fastify, sans Socket.IO)
-packages/shared   Types partagés (contrats d'API et d'événements)
-infra/            Docker, Compose, coturn, monitoring, CI/CD
-docs/             Spécification, ADR, rapport, rapports de mesure
+apps/web          Client (Preact + TypeScript + Vite), tests E2E Playwright
+apps/api          API REST (Fastify) + Socket.IO, PostgreSQL, Redis
+packages/shared   Contrats partagés (schémas TypeBox des routes et des événements)
+infra/            Docker, Compose, coturn, Terraform, supervision, CI/CD, sauvegardes
+docs/             Spécification, ADR, interfaces (OpenAPI, AsyncAPI), rapport, rapports de mesure
 ```
 
 ## Lancer en local
@@ -46,11 +46,11 @@ pnpm db:up     # PostgreSQL 16 et Redis 7 en conteneurs (infra/compose/compose.d
 pnpm dev
 ```
 
-`pnpm dev` démarre ensemble l'API (http://127.0.0.1:3000, rechargée à chaque modification, migrations appliquées au démarrage) et le client (http://127.0.0.1:5173). Ouvrir **http://127.0.0.1:5173** : le client relaie `/api` vers l'API, et la page d'accueil affiche « API : opérationnelle » quand les deux tournent. `Ctrl+C` arrête les deux ; `pnpm db:down` arrête les conteneurs (les données restent dans le volume `pg-dev-data`).
+`pnpm dev` démarre ensemble l'API (http://127.0.0.1:3000, rechargée à chaque modification, migrations appliquées au démarrage) et le client (http://127.0.0.1:5173). Ouvrir **http://127.0.0.1:5173** : le client relaie `/api` et `/socket.io` vers l'API et affiche l'écran de connexion. `Ctrl+C` arrête les deux ; `pnpm db:down` arrête les conteneurs (les données restent dans le volume `pg-dev-data`).
 
 Les tests de l'API utilisent la même base (une base jetable par fichier de test) : lancer `pnpm db:up` avant `pnpm test`. Vérifications : voir [`CONTRIBUTING.md`](CONTRIBUTING.md#vérifications-locales).
 
-La stack ci-dessus est une **hypothèse de travail** : aucun choix n'est acté tant qu'il n'a pas d'ADR dans `docs/adr/`.
+Seuls Preact avec Vite et TypeScript avec Fastify ont été actés dès la phase 0 ; le statut de chaque autre choix (le plus souvent « proposé ») est dans son ADR, dans `docs/adr/`.
 
 ## Règles de décision
 

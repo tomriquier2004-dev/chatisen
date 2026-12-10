@@ -23,6 +23,39 @@
   padding: 0 var(--space-2);
 }
 
+/* Logo : ramène à l'accueil. */
+.homeLink {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.homeLink:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 3px;
+}
+
+/* Entrée « Accueil » au-dessus des conversations, icône à la place de l'avatar. */
+.homeItem {
+  font: var(--text-ui);
+}
+
+.homeIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--color-text-secondary);
+}
+
+.homeItem.active .homeIcon {
+  color: var(--color-text-primary);
+}
+
 .collapse {
   display: inline-grid;
   place-items: center;
@@ -368,36 +401,9 @@
   background: var(--color-status-warning-bg);
 }
 
-/* Accueil sans conversation ouverte. */
-.placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-8);
-  text-align: center;
-  /* Même ambiance que la page de connexion : halo doré et trame de points (design system § 2.6). */
-  background:
-    radial-gradient(circle at 50% 42%, var(--color-brand-glow), transparent 32rem),
-    radial-gradient(var(--color-pattern) 1.2px, transparent 1.2px) 0 0 / 22px 22px,
-    var(--color-bg-surface);
-}
-
-.placeholderLogo {
-  border-radius: 18px;
-  box-shadow: 0 16px 40px -12px var(--color-brand-glow), var(--shadow-float);
-}
-
-.placeholderTitle {
-  margin: 0;
-  font: var(--text-display);
-}
-
-.placeholderText {
-  margin: 0;
-  max-width: 40ch;
-  color: var(--color-text-secondary);
+/* Accueil dans la zone principale (features/home) : masqué en vue liste sur téléphone. */
+.home {
+  min-height: 0;
 }
 
 /* Le « + » du libellé fait doublon avec l'icône : masqué à l'œil, lu par les lecteurs d'écran. */
@@ -494,8 +500,10 @@
     padding: var(--space-5) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
   }
 
+  /* Téléphone : l'accueil, la liste ou la conversation, une vue à la fois. */
   .shell[data-view="chat"] .sidebar,
-  .shell[data-view="list"] .placeholder {
+  .shell[data-view="home"] .sidebar,
+  .shell[data-view="list"] .home {
     display: none;
   }
 

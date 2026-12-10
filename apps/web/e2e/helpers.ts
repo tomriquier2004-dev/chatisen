@@ -27,7 +27,7 @@ export async function register(page: Page, user: TestUser): Promise<void> {
   await page.getByLabel("Nom affiché").fill(user.displayName);
   await page.getByLabel("Mot de passe", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await expect(page.getByRole("button", { name: "+ Créer une conversation" })).toBeVisible();
+  await expectHome(page, user);
 }
 
 export async function login(page: Page, user: TestUser): Promise<void> {
@@ -35,7 +35,13 @@ export async function login(page: Page, user: TestUser): Promise<void> {
   await page.getByLabel("Nom d'utilisateur").fill(user.username);
   await page.getByLabel("Mot de passe", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("button", { name: "+ Créer une conversation" })).toBeVisible();
+  await expectHome(page, user);
+}
+
+/** Après connexion, on arrive sur la page d'accueil (salutation au prénom), sur ordinateur comme sur téléphone. */
+export async function expectHome(page: Page, user: TestUser): Promise<void> {
+  const name = user.displayName.split(" ")[0]!;
+  await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: name })).toContainText(/Bon(jour|soir)/);
 }
 
 export async function logout(page: Page): Promise<void> {
