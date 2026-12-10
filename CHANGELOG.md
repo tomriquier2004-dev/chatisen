@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/tomriquier2004-dev/chatisen/compare/v0.14.0...v0.14.1) (2026-12-10)
+
+
+### Documentation
+
+* **infra:** record that the off-host backup copy is live ([#358](https://github.com/tomriquier2004-dev/chatisen/issues/358)) ([54294f5](https://github.com/tomriquier2004-dev/chatisen/commit/54294f5950b681e74e3ebf92365f55a1ef5c9d85))
+
 ## [0.14.0](https://github.com/tomriquier2004-dev/chatisen/compare/v0.13.1...v0.14.0) (2026-12-10)
 
 
