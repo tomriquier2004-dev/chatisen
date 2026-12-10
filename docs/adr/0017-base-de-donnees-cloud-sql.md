@@ -13,7 +13,7 @@
 
 - **Consigne du prof** (25 novembre 2026, consignée dans [`prof-qa.md`](../prof-qa.md)) : la base de données ne doit pas être sur la VM GCP.
 - L'ADR-0006 retient PostgreSQL 16 et Kysely, avec les migrations au démarrage de l'API. Le déploiement décrit par l'ADR-0012 et `architecture.md` § 8.1 met PostgreSQL dans le Compose de la VM.
-- Les sauvegardes chiffrées (`infra/backup/`, `pg_dump` + age toutes les 6 h, #9, #31) et le test de restauration existent ; la copie hors de l'hôte (#42) n'existe pas. Aujourd'hui, perdre la VM, c'est perdre les données depuis la dernière copie, qui est sur la même VM.
+- Les sauvegardes chiffrées (`infra/backup/`, `pg_dump` + age toutes les 6 h, #9, #31) et le test de restauration existent ; la copie hors de l'hôte (#42) n'existait pas à la rédaction (2026-12-02) : perdre la VM, c'était perdre les données depuis la dernière copie, qui était sur la même VM. Elle est en service depuis le 2026-12-10 ([ADR-0027](0027-copie-des-sauvegardes-vers-cloud-storage.md)).
 - La cible ([`architecture.md`](../architecture.md) § 8.3) place déjà tout le reste dans le projet GCP `chatisen`, région `europe-west1`. L'équipe dispose d'un crédit d'environ 269 €.
 
 ## Options considérées
@@ -93,4 +93,4 @@ Tarifs en USD lus le 25 novembre 2026 sur la page [Cloud SQL pricing](https://cl
 
 Constaté sur l'instance `chatisen-pg` : PostgreSQL 16, `db-f1-micro`, zonale, **sans IP publique** (`ipv4Enabled: false`, réseau privé du VPC), SSL exigé (`requireSsl: true`), 7 sauvegardes automatiques conservées, 25 connexions maximum. La production tourne dessus depuis le 2026-12-02. La preuve de TLS est la configuration de l'instance, pas la requête `pg_stat_ssl`, qui n'a pas été exécutée.
 
-**Réserves (le statut reste « proposé »)** : la copie hors de l'hôte dans un bucket n'existe pas (#42) ; la restauration depuis une sauvegarde automatique de Cloud SQL n'a pas été testée ; le coût réel n'a pas été relevé dans le rapport de facturation ; la latence n'a pas été comparée au PostgreSQL du Compose ; l'arrêt et le redémarrage de l'instance n'ont pas été testés. **Écart avec le texte** : l'instance est en politique d'activation `ALWAYS`, donc facturée la nuit, alors que la VM s'arrête à minuit.
+**Réserves (le statut reste « proposé »)** : la copie hors de l'hôte dans un bucket, en service depuis le 2026-12-10 (#42, ADR-0027), n'a pas été restaurée depuis le bucket ; la restauration depuis une sauvegarde automatique de Cloud SQL n'a pas été testée ; le coût réel n'a pas été relevé dans le rapport de facturation ; la latence n'a pas été comparée au PostgreSQL du Compose ; l'arrêt et le redémarrage de l'instance n'ont pas été testés. **Écart avec le texte** : l'instance est en politique d'activation `ALWAYS`, donc facturée la nuit, alors que la VM s'arrête à minuit.

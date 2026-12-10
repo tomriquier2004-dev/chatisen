@@ -52,7 +52,7 @@ flowchart LR
 
     subgraph Obs["Observabilité"]
         PROM["Prometheus"]
-        LOKI["Loki"]
+        LOKI["Loki (non déployé)"]
         GRAF["Grafana"]
     end
 
@@ -85,7 +85,7 @@ flowchart LR
 | Traversée NAT | **coturn** | STUN (découverte d'IP publique) + TURN (relais de secours) ; identifiants éphémères | _proposé_ |
 | Point d'entrée | **Caddy** (ou Nginx) | Terminaison TLS, service du build statique du client, reverse proxy vers l'API | _proposé_ |
 | Métriques | **Prometheus** + `prom-client` | Collecte des métriques API, coturn, Postgres, Redis, conteneurs | _proposé_ |
-| Logs | **pino** (natif Fastify) → **Loki** | Logs JSON structurés, corrélés par `requestId` | _proposé_ |
+| Logs | **pino** (natif Fastify) → **Loki** | Logs JSON structurés, corrélés par `requestId` | _proposé, **Loki non déployé** : les logs restent dans `docker compose logs`_ |
 | Visualisation / alerting | **Grafana** | Dashboards, alertes | _proposé_ |
 | Packaging | **Docker** (multi-stage) + **Compose** | Environnement reproductible dev et déploiement | _proposé_ |
 
@@ -671,7 +671,7 @@ flowchart TB
             VBK[("volume pg-backups")]
             RD[("redis")]
             PROM["prometheus"]
-            LOKI["loki"]
+            LOKI["loki (non déployé)"]
             GRAF["grafana"]
             EXP["exporters<br/>postgres, redis, cAdvisor"]
         end
@@ -739,7 +739,7 @@ flowchart LR
         subgraph VM["VM chatisen-prod : seule VM, arrêt à minuit"]
             SSHD["sshd :22<br/>OS Login"]
             COT["coturn<br/>3478 udp/tcp, relais 49152-49252"]
-            MON["Prometheus, Grafana, Loki<br/>ports hôte loopback ; Grafana via Caddy"]
+            MON["Prometheus, Grafana (Loki non déployé)<br/>ports hôte loopback ; Grafana via Caddy"]
             subgraph DK["Réseau Docker interne : seul Caddy est publié"]
                 CAD["Caddy 80, 443<br/>client statique /srv/web"]
                 API["API Fastify :3000<br/>non publié"]
@@ -797,7 +797,7 @@ flowchart LR
         FW["Pare-feu VPC<br/>chatisen-web, chatisen-turn, chatisen-ssh-iap<br/>default-allow-ssh supprimée"]
         subgraph VW["VM web"]
             SSHD["sshd :22<br/>OS Login"]
-            MON["Prometheus, Grafana, Loki<br/>ports hôte loopback ; Grafana via Caddy"]
+            MON["Prometheus, Grafana (Loki non déployé)<br/>ports hôte loopback ; Grafana via Caddy"]
             subgraph DK["Réseau Docker interne : seul Caddy est publié"]
                 CAD["Caddy 80, 443<br/>client statique"]
                 API["API Fastify x2<br/>ADR-0011 ouvert"]
@@ -974,7 +974,7 @@ Les ressources GCP sont décrites en **Terraform**, dans `infra/terraform/` (à 
 | F10 | règle de pare-feu des sondes de santé, vérification de santé et service de backend du load balancer (cible) |
 | F11-F13 (J1) | `infra/compose/` : seul Caddy publie des ports |
 | F04-F06, F16 | `infra/coturn/turnserver.conf` (ports, `external-ip`, plage de relais, métriques) |
-| F13-F14, F21 | `DATABASE_URL`, `infra/backup/compose.yml` ; en cible, instance Cloud SQL (IP privée, accès privé aux services) et bucket Cloud Storage (#42) |
+| F13-F14, F21 | `DATABASE_URL`, `infra/backup/compose.yml` ; en cible, instance Cloud SQL (IP privée, accès privé aux services) et bucket Cloud Storage (#42, en service depuis le 2026-12-10) |
 | F09, F19-F20 | `.github/workflows/deploy.yml` (#12), images par digest (#43) |
 
 ---
@@ -1009,7 +1009,7 @@ Le modèle de menaces détaillé (STRIDE) et les exigences `SEC-xx` sont dans le
 | Clients (`getStats`) | RTT, jitter, perte de paquets, débit, type de candidat ICE | Qualité de communication, Data / IA |
 | coturn (exporter Prometheus intégré) | allocations actives, octets relayés | Part des appels relayés, coût TURN |
 | Postgres / Redis / conteneurs | connexions, latence, CPU, mémoire | Goulots d'étranglement |
-| Logs (pino → Loki) | JSON avec `requestId`, `userId`, `socketId` | Investigation d'incident |
+| Logs (pino ; Loki non déployé) | JSON avec `requestId`, `userId`, `socketId` | Investigation d'incident |
 
 Alertes de départ (à calibrer après les premiers tests de charge) : taux d'erreurs 5xx, p95 de la latence d'ack au-dessus du seuil, `/health/ready` en échec, perte de paquets moyenne élevée sur les appels en cours.
 
@@ -1050,7 +1050,7 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | NFR-03 | Sondes de santé, scénarios de panne, sauvegarde et restauration testée | § 8.1, § 10.2 |
 | NFR-04 | TLS, Argon2id, JWT + rotation, contrôle d'appartenance | § 9 |
 | NFR-05 | Monorepo TypeScript, `packages/shared`, schémas uniques | § 3, § 5 |
-| NFR-06 | Prometheus, Loki, Grafana | § 10.1 |
+| NFR-06 | Prometheus, Grafana (Loki non déployé) | § 10.1 |
 | NFR-07 | Docker Compose, CI/CD, images taguées par SHA | § 8 |
 
 ---
@@ -1063,14 +1063,14 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | [ADR-0003](adr/0003-serveur-fastify.md) | Serveur : Node + TypeScript + Fastify plutôt qu'Express / NestJS | accepté |
 | [ADR-0004](adr/0004-socketio-temps-reel.md) | Temps réel : Socket.IO plutôt que WebSocket brut / SSE | proposé, rédigé |
 | [ADR-0005](adr/0005-contrats-typebox.md) | Contrats partagés : TypeBox plutôt que Zod | proposé, rédigé |
-| [ADR-0006](adr/0006-donnees-postgresql-redis-kysely.md) | Données : PostgreSQL + Redis, accès Kysely, migrations au démarrage | proposé, rédigé |
+| [ADR-0006](adr/0006-donnees-postgresql-redis-kysely.md) | Données : PostgreSQL + Redis, accès Kysely, migrations au démarrage | accepté |
 | [ADR-0007](adr/0007-sessions-jwt-refresh-rotatif.md) | Sessions : JWT court + refresh token rotatif en cookie | proposé, rédigé |
 | [ADR-0008](adr/0008-ordre-idempotence-messages.md) | Ordre et idempotence des messages (`seq` + `client_msg_id`) | proposé, rédigé |
 | [ADR-0009](adr/0009-webrtc-p2p-coturn.md) | Média : WebRTC P2P + coturn, identifiants éphémères | proposé, rédigé |
 | ADR-0010 | Conférences : mesh vs SFU | ouvert |
 | ADR-0011 | Multi-instance : sticky sessions vs WebSocket seul | ouvert |
 | [ADR-0012](adr/0012-deploiement-et-hebergement.md) | Déploiement : Compose vs Kubernetes ; hébergement (Google Cloud) | proposé, rédigé |
-| ADR-0013 | Observabilité : Prometheus + Loki + Grafana | proposé |
+| ADR-0013 | Observabilité : Prometheus + Loki + Grafana | non rédigé ; Loki non déployé |
 | [ADR-0014](adr/0014-release-please.md) | Versionnement et releases avec release-please | proposé, rédigé |
 | [ADR-0015](adr/0015-seuils-de-blocage-du-pipeline-de-securite.md) | Seuils de blocage du pipeline de sécurité et politique d'exceptions | proposé, rédigé |
 | [ADR-0016](adr/0016-point-d-entree-caddy-et-ports-turn.md) | Point d'entrée Caddy, un seul nom d'hôte, ports de coturn | proposé, rédigé |
@@ -1081,8 +1081,10 @@ Ces scénarios servent de base aux **tests de fiabilité** (arrêt volontaire de
 | [ADR-0021](adr/0021-secrets-identites-iam.md) | Secrets : identités IAM plutôt que Secret Manager (vue cible) | proposé, rédigé |
 | [ADR-0022](adr/0022-registre-ghcr-et-deploiement-manuel-j1.md) | Registre GHCR, images taguées par SHA, scan Trivy et déploiement manuel en J1 | proposé, rédigé |
 | [ADR-0023](adr/0023-monolithe-modulaire-et-architecture-hexagonale.md) | Monolithe modulaire, puis architecture hexagonale par module | proposé, rédigé |
-| [ADR-0024](adr/0024-acces-public-grafana-prometheus.md) | Accès public à Grafana, Prometheus privé | proposé, à valider |
+| [ADR-0024](adr/0024-acces-public-grafana-prometheus.md) | Accès public à Grafana, Prometheus privé | accepté |
 | [ADR-0025](adr/0025-deploiement-lance-par-la-ci.md) | Déploiement lancé par la CI avec approbation (OIDC, IAP) | accepté |
+| [ADR-0026](adr/0026-slo-et-alertes-mwmbr.md) | SLO et alertes sur le taux de consommation du budget d'erreur | proposé, rédigé |
+| [ADR-0027](adr/0027-copie-des-sauvegardes-vers-cloud-storage.md) | Copie des sauvegardes vers un bucket Cloud Storage | proposé, rédigé (copie en service, restauration non testée) |
 
 ---
 

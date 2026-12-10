@@ -95,7 +95,7 @@ gcloud compute firewall-rules list --format="table(name,direction,sourceRanges.l
 | 3389 | TCP | _supprimée le 25/11/2026_ | RDP | fermé |
 | 9641 | TCP | aucune règle dédiée : couvert par `default-allow-internal` | Prometheus (VM web) → coturn `/metrics` (IP privée de la VM TURN) | VPC privé ; fermé depuis Internet (vérifié) ; une règle `chatisen-turn-metrics` limitée à la VM web reste à créer |
 
-Jamais publiés directement sur une IP/port public : PostgreSQL (5432), Redis (6379), l'API (3000), Grafana (3000), Prometheus (9090), Loki et les métriques coturn (9641). Les ports hôte Grafana et Prometheus restent liés à `127.0.0.1`. Seule l'interface Grafana est accessible via Caddy en HTTPS sur `/grafana/` (authentification native Grafana). Prometheus n'a aucune route publique et reste accessible localement sur la VM ou par tunnel SSH, conformément à l'[ADR-0024](../docs/adr/0024-acces-public-grafana-prometheus.md). Aucun port GCP supplémentaire n'est ouvert.
+Jamais publiés directement sur une IP/port public : PostgreSQL (5432), Redis (6379), l'API (3000), Grafana (3000), Prometheus (9090) et les métriques coturn (9641) ; Loki n'est pas déployé. Les ports hôte Grafana et Prometheus restent liés à `127.0.0.1`. Seule l'interface Grafana est accessible via Caddy en HTTPS sur `/grafana/` (authentification native Grafana). Prometheus n'a aucune route publique et reste accessible localement sur la VM ou par tunnel SSH, conformément à l'[ADR-0024](../docs/adr/0024-acces-public-grafana-prometheus.md). Aucun port GCP supplémentaire n'est ouvert.
 
 ## Restreindre le SSH avec IAP (fait le 2026-11-26)
 
