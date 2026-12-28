@@ -22,7 +22,7 @@ services:
       retries: 30
 
   redis:
-    image: redis:7-bookworm
+    image: redis:8-bookworm
     ports:
       - "127.0.0.1:6379:6379"
     healthcheck:
