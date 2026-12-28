@@ -104,7 +104,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   redis:
-    image: redis:7-bookworm@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+    image: redis:8-bookworm@sha256:af882a19a8c1a631440473ac3442aa399d0c3440a8f2634e74f3e8926d8038a8
     restart: unless-stopped
     # Rien de durable dans Redis (ADR-0006) : ni snapshot ni journal.
     command: ["redis-server", "--save", "", "--appendonly", "no"]
